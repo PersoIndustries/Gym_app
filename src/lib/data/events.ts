@@ -34,3 +34,5 @@ export async function setParticipation(event: string, tenant: string, user: stri
   assertOk(await supabase.from("event_participants").upsert({ event_id: event, tenant_id: tenant, user_id: user, ...p }, { onConflict: "event_id,user_id,tenant_id" }));
 }
 export async function clearParticipation(event: string, tenant: string, user: string) { assertOk(await supabase.from("event_participants").delete().eq("event_id", event).eq("tenant_id", tenant).eq("user_id", user)); }
+/** Eventos a los que el socio se ha apuntado (voy / me interesa) en su box. */
+export const myEventsQuery = (user: string | undefined, tenant: string | null) => queryOptions({ queryKey: ["my-events", user, tenant], enabled: !!user && !!tenant, queryFn: async () => result(await supabase.from("event_participants").select("intent, community_events(*)").eq("user_id", user!).eq("tenant_id", tenant!).neq("intent", "not_going")) });

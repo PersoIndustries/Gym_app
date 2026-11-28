@@ -56,3 +56,6 @@
 - [x] Códigos promocionales con descuento, usos y afiliados (Super Admin)
 - [x] Separación Admin / Profesor y solicitudes de eventos
 - [x] Perfil por secciones y "Mis datos" del profesor
+- [x] Bloque A: inicio sin cuota con últimas clases y tablón de eventos, etiqueta «Tu clase» superpuesta, foto en canceladas tras la hora, «Mi actividad» con eventos e historial.
+- [ ] Bloque C: salas internas ligadas a actividades/clases y calendario de salas para staff con filtro por profesor.
+- [ ] Bloque B: avatar WebP subido + restaurar Google; sticker para vídeo en foto finish.

@@ -30,7 +30,7 @@ export function AppShell({ title, children, action }: { title: string; children:
   const items = [
     { to: "/dashboard" as const, label: "Inicio", icon: Home },
     { to: "/calendar" as const, label: "Calendario", icon: CalendarDays },
-    { to: "/my-classes" as const, label: "Mis clases", icon: ListChecks },
+    { to: "/my-classes" as const, label: "Mi actividad", icon: ListChecks },
     ...(showSpaces ? [{ to: "/spaces" as const, label: "Espacios", icon: DoorOpen }] : []),
     ...(isBoxStaff(role) ? [{ to: "/admin" as const, label: "Gestión", icon: Settings2 }] : []),
     { to: "/profile" as const, label: "Perfil", icon: User },

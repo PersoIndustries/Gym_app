@@ -21,4 +21,4 @@ export async function optimizeLogo(file: File): Promise<Blob> {
   validateImage(file); const url = URL.createObjectURL(file);
   try { const img = await loadImage(url); const size = imageSize(img.naturalWidth, img.naturalHeight); const canvas = document.createElement('canvas'); canvas.width = size.width; canvas.height = size.height; const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('No se pudo preparar el logo'); ctx.drawImage(img, 0, 0, size.width, size.height); const blob = await canvasBlob(canvas, 'image/webp', 0.85); if (blob.size > 1024 * 1024) throw new Error('El logo optimizado supera 1 MB'); return blob; } finally { URL.revokeObjectURL(url); }
 }
-export function canShareClass(cls: { status: string; ends_at: string }, now = Date.now()) { return cls.status !== 'cancelled' && new Date(cls.ends_at).getTime() <= now; }
+export function canShareClass(cls: { status: string; ends_at: string }, now = Date.now()) { void cls.status; return new Date(cls.ends_at).getTime() <= now; }

@@ -1,10 +1,10 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
-import { Camera } from "lucide-react";
+import { Camera, CalendarDays, Megaphone } from "lucide-react";
+import { calendarEventsQuery } from "@/lib/data/events";
 import { Button } from "@/components/ui/button";
-import { myPlanQuery } from "@/lib/data/gym";
-import { isUpcomingEnrollment, recentFinished } from "@/lib/access/class-state";
+import { isMyClass, isUpcomingEnrollment, recentFinished } from "@/lib/access/class-state";
 import { EMPTY_COUNTS, classesQuery } from "@/lib/data/box";
 import { atRisk, confirmed, occupied } from "@/lib/access/attendance";
 import { isBoxStaff, isPlatformRole, useSession } from "@/lib/auth/session";
@@ -19,7 +19,8 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 function Dashboard() {
   const { role, user, tenantId, tenantName, loading, memberships, platformRole } = useSession();
   const { data } = useQuery(classesQuery(tenantId, 0));
-  const { data: plan } = useQuery(myPlanQuery(tenantId,user?.id));
+  const { data: events = [] } = useQuery(calendarEventsQuery(tenantId));
+  const { data: prev } = useQuery(classesQuery(tenantId, -1));
   if (loading) return null;
   if (isPlatformRole(role)) return <Navigate to="/platform" />;
   if (!memberships.length && !platformRole) return <Navigate to="/join" />;
@@ -43,16 +44,23 @@ function Dashboard() {
   }
   const upcoming = classes.filter((c) => isUpcomingEnrollment(c,data?.mine[c.id])).slice(0, 3);
   const done = recentFinished(classes, data?.mine ?? {});
+  const mineAll = { ...(prev?.mine ?? {}), ...(data?.mine ?? {}) };
+  const last = [...(prev?.classes ?? []), ...classes].filter(c => isMyClass(mineAll[c.id]) && new Date(c.ends_at) <= new Date()).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 3);
+  const nextEvent = events.find(e => new Date(e.ends_at) > new Date() && (e.status === "published" || e.status === "approved"));
+  const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
     <AppShell title={`Hola, ${name}`}>
-      <div className="rounded-xl border border-border bg-card bg-hero p-5">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">{tenantName} · tu cuota</p>
-        <p className="mt-1 font-display text-2xl font-bold">{plan?.name ?? "Sin cuota"}</p>
-      </div>
       {done && <Link to="/class/$classId" params={{ classId: done.id }} hash="foto" className="mt-4 flex items-center gap-3 rounded-xl border border-primary/60 bg-primary/10 p-4 hover:border-primary"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Camera className="h-5 w-5"/></span><span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wider text-primary">¡Entreno completado!</span><span className="block truncate font-semibold">{done.title}</span><span className="block text-sm text-muted-foreground">Haz tu foto finish y compártela</span></span></Link>}
       <h2 className="mt-6 mb-3 font-semibold">Próximas clases</h2>
       {upcoming.length ? <div className="space-y-2">{upcoming.map((c) => <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="block rounded-lg border border-border bg-card p-4 hover:border-primary"><p className="font-semibold">{c.title}{c.status === "cancelled" && " · Cancelada"}</p><p className="text-sm capitalize text-muted-foreground">{new Date(c.starts_at).toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" })} · ver WOD</p></Link>)}</div>
         : <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aún no tienes reservas.<div className="mt-3"><Button asChild size="sm"><Link to="/calendar">Ver calendario</Link></Button></div></div>}
+      <h2 className="mt-6 mb-3 font-semibold">Últimas clases</h2>
+      {last.length ? <div className="space-y-2">{last.map(c => <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 hover:border-primary"><span className="min-w-0"><span className="block truncate font-semibold">{c.title}</span><span className="block text-sm capitalize text-muted-foreground">{when(c.starts_at)}</span></span><Camera className="h-4 w-4 shrink-0 text-muted-foreground"/></Link>)}</div>
+        : <p className="text-sm text-muted-foreground">Aún no has terminado ninguna clase.</p>}
+      <h2 className="mt-6 mb-3 flex items-center gap-2 font-semibold"><Megaphone className="h-4 w-4 text-primary"/>Tablón del box</h2>
+      {nextEvent ? <Link to="/events/$eventId" params={{ eventId: nextEvent.id }} className="block rounded-xl border border-primary/40 bg-card p-4 hover:border-primary"><span className="text-xs font-semibold uppercase tracking-wider text-primary">Próximo evento</span><span className="mt-1 block font-display text-lg font-bold">{nextEvent.title}</span><span className="mt-1 flex items-center gap-1 text-sm capitalize text-muted-foreground"><CalendarDays className="h-4 w-4"/>{when(nextEvent.starts_at)}{nextEvent.location ? ` · ${nextEvent.location}` : ""}</span></Link>
+        : <p className="text-sm text-muted-foreground">No hay eventos próximos.</p>}
+      <Button asChild variant="link" className="mt-1 px-0"><Link to="/events">Ver más eventos</Link></Button>
     </AppShell>
   );
 }
