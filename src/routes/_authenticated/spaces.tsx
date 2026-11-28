@@ -23,7 +23,7 @@ const error=(e:unknown)=>toast.error(e instanceof Error?e.message:String(e));
 function Spaces(){
  const {tenantId,role,user}=useSession();const staff=isBoxStaff(role);const qc=useQueryClient();
  const [selected,setSelected]=useState("");const [day,setDay]=useState(new Date().toLocaleDateString("sv-SE"));
- const {data:facilities=[],isError}=useQuery(facilitiesQuery(tenantId));const facility=facilities.find(f=>f.id===selected) ?? facilities[0];
+ const {data:allFacilities=[],isError}=useQuery(facilitiesQuery(tenantId));const facilities=allFacilities.filter(f=>!f.internal);const facility=facilities.find(f=>f.id===selected) ?? facilities[0];
  const {data:reservations=[]}=useQuery(reservationsQuery(tenantId));const {data:busy=[]}=useQuery(availabilityQuery(facility?.id ?? "",day));
  const {data:events=[]}=useQuery(eventsQuery(tenantId));const {data:members}=useQuery({...membersQuery(tenantId),enabled:staff});
  const refresh=()=>{qc.invalidateQueries({queryKey:["facilities"]});qc.invalidateQueries({queryKey:["reservations"]});qc.invalidateQueries({queryKey:["availability"]});};

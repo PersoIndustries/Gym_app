@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarCog, CreditCard, DoorOpen, Palette, Settings, Ticket, Trophy, Users, Zap, Palmtree, ShieldCheck } from "lucide-react";
+import { LayoutGrid, CalendarCog, CreditCard, DoorOpen, Palette, Settings, Ticket, Trophy, Users, Zap, Palmtree, ShieldCheck } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth/session";
 import { hasClassManagement } from "@/lib/access/permissions";
@@ -22,6 +22,7 @@ function AdminHome() {
     { to: "/admin/activities", t: "Actividades", d: "Modos y logos", icon: Zap },
     { to: "/admin/gym-calendar", t: "Cierres", d: "Vacaciones y festivos", icon: Palmtree },
     { to: "/events", t: "Eventos", d: admin ? "Carreras y solicitudes" : "Proponer eventos", icon: Trophy, coach: true, perm: "events.manage" },
+    { to: "/admin/rooms", t: "Salas", d: "Calendario de salas", icon: LayoutGrid, coach: true, perm: "classes.manage" },
     { to: "/spaces", t: "Espacios", d: "Sauna, pistas", icon: DoorOpen },
     { to: "/admin/settings", t: "Ajustes", d: "Instalaciones y niveles", icon: Settings },
   ] as const;

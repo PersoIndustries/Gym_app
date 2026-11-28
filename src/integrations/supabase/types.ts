@@ -17,6 +17,7 @@ export type Database = {
       activity_types: {
         Row: {
           created_at: string
+          facility_id: string | null
           id: string
           kind: string
           logo_url: string | null
@@ -27,6 +28,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          facility_id?: string | null
           id?: string
           kind?: string
           logo_url?: string | null
@@ -37,6 +39,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          facility_id?: string | null
           id?: string
           kind?: string
           logo_url?: string | null
@@ -46,6 +49,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "activity_types_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "activity_types_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -116,6 +126,7 @@ export type Database = {
           coach_name: string | null
           created_at: string
           duration_min: number
+          facility_id: string | null
           id: string
           min_attendees: number
           start_time: string
@@ -133,6 +144,7 @@ export type Database = {
           coach_name?: string | null
           created_at?: string
           duration_min?: number
+          facility_id?: string | null
           id?: string
           min_attendees?: number
           start_time: string
@@ -150,6 +162,7 @@ export type Database = {
           coach_name?: string | null
           created_at?: string
           duration_min?: number
+          facility_id?: string | null
           id?: string
           min_attendees?: number
           start_time?: string
@@ -164,6 +177,13 @@ export type Database = {
             columns: ["activity_type_id"]
             isOneToOne: false
             referencedRelation: "activity_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_templates_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
@@ -185,6 +205,7 @@ export type Database = {
           coach_name: string | null
           created_at: string
           ends_at: string
+          facility_id: string | null
           id: string
           min_attendees: number
           phases: Json
@@ -205,6 +226,7 @@ export type Database = {
           coach_name?: string | null
           created_at?: string
           ends_at: string
+          facility_id?: string | null
           id?: string
           min_attendees?: number
           phases?: Json
@@ -225,6 +247,7 @@ export type Database = {
           coach_name?: string | null
           created_at?: string
           ends_at?: string
+          facility_id?: string | null
           id?: string
           min_attendees?: number
           phases?: Json
@@ -242,6 +265,13 @@ export type Database = {
             columns: ["activity_type_id"]
             isOneToOne: false
             referencedRelation: "activity_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classes_facility_id_fkey"
+            columns: ["facility_id"]
+            isOneToOne: false
+            referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
@@ -435,6 +465,7 @@ export type Database = {
           closes_at: string
           created_at: string
           id: string
+          internal: boolean
           kind: string
           name: string
           opens_at: string
@@ -448,6 +479,7 @@ export type Database = {
           closes_at?: string
           created_at?: string
           id?: string
+          internal?: boolean
           kind: string
           name: string
           opens_at?: string
@@ -461,6 +493,7 @@ export type Database = {
           closes_at?: string
           created_at?: string
           id?: string
+          internal?: boolean
           kind?: string
           name?: string
           opens_at?: string

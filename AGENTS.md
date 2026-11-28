@@ -64,3 +64,4 @@ use the editor.
 
 - Activity `mode` comes from SQL `activity_catalog()` (mirrored in `brand/activities.ts`); non-WOD programming lives in `classes.session`; why: each discipline shows only its fields.
 - Member status (`tenant_members.status` active|suspended) is admin-managed; suspension is enforced by SQL triggers on bookings, and a guard trigger forbids self role/status changes and removing the last active admin; why: blocking must hold outside the UI.
+- Internal rooms are `facilities.internal=true` (never bookable, enforced by trigger); classes/templates inherit `activity_types.facility_id` on insert; conflicts come from pure `src/lib/access/rooms.ts`; why: staff scheduling without exposing rooms to member booking.

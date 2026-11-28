@@ -92,7 +92,7 @@ export const monthClassesQuery = (tenant: string | null, year: number, month: nu
 export const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 export const BLOCKS: Record<string, string> = { warmup: "Calentamiento", strength: "Fuerza", metcon: "Metcon", accessory: "Accesorios" };
 
-export async function updateClass(id: string, values: { title?: string; status?: string; cancelled_reason?: string | null; coach_id?: string | null; coach_name?: string | null; session?: ClassSession }) { must(await supabase.from("classes").update(values as never).eq("id", id)); }
+export async function updateClass(id: string, values: { title?: string; status?: string; cancelled_reason?: string | null; coach_id?: string | null; coach_name?: string | null; facility_id?: string | null; session?: ClassSession }) { must(await supabase.from("classes").update(values as never).eq("id", id)); }
 export async function updatePhases(id: string, phases: Phase[]) { must(await supabase.from("classes").update({ phases: JSON.parse(JSON.stringify(phases)) }).eq("id", id)); }
 export async function deletePhase(id: string, key: string, phases: Phase[]) { must(await supabase.rpc("delete_class_phase", { _class: id, _key: key })); }
 export async function deleteWod(id: string) { must(await supabase.from("wod_items").delete().eq("id", id)); }
