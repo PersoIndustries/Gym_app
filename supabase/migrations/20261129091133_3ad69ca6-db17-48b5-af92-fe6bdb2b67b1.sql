@@ -1,0 +1,2 @@
+drop trigger if exists validate_profile_bio on public.profiles;
+create trigger validate_profile_bio before insert or update of bio, avatar_url on public.profiles for each row execute function public.validate_profile_bio();

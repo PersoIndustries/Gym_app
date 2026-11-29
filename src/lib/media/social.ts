@@ -6,7 +6,7 @@ export type SocialStyle = 'badge' | 'board' | 'minimal';
 export const STYLE_LABEL: Record<SocialStyle, string> = { badge: 'Insignia', board: 'Pizarra', minimal: 'Sello' };
 export interface CropArea { x: number; y: number; width: number; height: number }
 export interface SocialStat { label: string; value: string }
-export interface SocialOpts { photo: string; crop: CropArea; filter: PhotoFilter; style: SocialStyle; title: string; gym: string; activity: string; date: string; gymLogo: string | null; activityLogo?: string | null; offset?: number; stats: SocialStat[]; lines: string[] }
+export interface SocialOpts { photo: string; crop: CropArea; filter: PhotoFilter; style: SocialStyle; title: string; gym: string; activity: string; date: string; gymLogo: string | null; activityLogo?: string | null; offset?: number; sticker?: boolean; stats: SocialStat[]; lines: string[] }
 const FONT = '"Space Grotesk", "IBM Plex Sans", Arial, sans-serif';
 const M = 72;
 /** Zonas seguras de Instagram/TikTok Stories: arriba barra de perfil, abajo caja de mensaje; derecha botones de TikTok. */
@@ -33,11 +33,14 @@ async function whiteLogo(url: string, maxW: number, maxH: number) {
 function fit(ctx: CanvasRenderingContext2D, text: string, max: number, size: number, weight = 800) { let s = size; ctx.font = `${weight} ${s}px ${FONT}`; while (ctx.measureText(text).width > max && s > 24) { s -= 2; ctx.font = `${weight} ${s}px ${FONT}`; } return s; }
 export async function renderSocialPhoto(canvas: HTMLCanvasElement, o: SocialOpts, encode = true) {
   canvas.width = W; canvas.height = H; const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('No se pudo preparar la foto');
+  ctx.clearRect(0, 0, W, H);
+  if (!o.sticker) {
   const img = await loadImage(o.photo); const { x, y, width, height } = o.crop;
   ctx.filter = PHOTO_FILTERS[o.filter]; ctx.drawImage(img, x, y, width, height, 0, 0, W, H); ctx.filter = 'none';
   // Viñetas suaves
   let g = ctx.createLinearGradient(0, 0, 0, 420); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 420);
   const bottom = o.style === 'minimal' ? 620 : 1100; g = ctx.createLinearGradient(0, H - bottom, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.62)'); ctx.fillStyle = g; ctx.fillRect(0, H - bottom, W, bottom);
+  }
   ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 18;
   // Cabecera dentro de la zona segura: logo del box (o su nombre si no hay logo) + logo de la clase
   const logo = o.gymLogo ? await whiteLogo(o.gymLogo, 220, 100).catch(() => null) : null;
@@ -72,5 +75,5 @@ export async function renderSocialPhoto(canvas: HTMLCanvasElement, o: SocialOpts
     for (const l of lines) { const head = heads.has(l); ctx.fillStyle = head ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.95)'; ctx.font = `${head ? 800 : 500} ${head ? size * 0.75 : size}px ${FONT}`; ctx.fillText(l, M + 44, ly); ly += size * 1.45; }
   }
   ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.font = `600 20px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('POWERED BY MEOWSCLE', W / 2, SAFE_BOTTOM + 40); ctx.textAlign = 'left';
-  return encode ? canvasBlob(canvas, 'image/jpeg', 0.92) : null;
+  return encode ? (o.sticker ? canvasBlob(canvas, 'image/png') : canvasBlob(canvas, 'image/jpeg', 0.92)) : null;
 }
