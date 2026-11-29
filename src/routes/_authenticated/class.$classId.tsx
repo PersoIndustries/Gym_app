@@ -58,6 +58,7 @@ function ClassPage() {
   const { data: levels = [] } = useQuery(levelsQuery(tenantId));
   const { data: itemLevels = [] } = useQuery(classLevelsQuery((data?.wod ?? []).map(w => w.id)));
   const { data: prof } = useQuery(myProfileQuery(user?.id));
+  const { data: rooms = [] } = useQuery(facilitiesQuery(tenantId));
   const { data: exLevels = {} } = useQuery(myExerciseLevelsQuery(tenantId, user?.id));
   const { book, busy } = useClassActions();
   const refresh = () => { qc.invalidateQueries({ queryKey: ["item-levels"] }); qc.invalidateQueries({ queryKey: ["class", classId] }); qc.invalidateQueries({ queryKey: ["classes"] }); };
@@ -65,7 +66,6 @@ function ClassPage() {
   const mark = useMutation({ mutationFn: (v: { uid: string; attended: boolean }) => markAttendee(classId, v.uid, v.attended), onSuccess: refresh, onError: errorToast });
   if (isLoading || !data) return <AppShell title="Clase"><p className="text-sm text-muted-foreground">Cargando…</p></AppShell>;
   const { cls, wod, attendees } = data;
-  const { data: rooms = [] } = useQuery(facilitiesQuery(cls.tenant_id));
   const perms = classPermissions(can, user?.id, cls.coach_id);
   const wodStaff = staff && perms.wod;
   const activity = activities.find(a => a.id === cls.activity_type_id);
