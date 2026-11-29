@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 const save = (href: string, name: string) => { const a = document.createElement("a"); a.href = href; a.download = name; a.click(); };
 
 /** QR descargable (PNG 1024 px y SVG) del enlace de invitación de un código. */
-export function InviteQr({ code, planName }: { code: string; planName?: string }) {
+export function InviteQr({ code, planName }: { code: string; planName?: string | undefined }) {
   const [open, setOpen] = useState(false); const [png, setPng] = useState("");
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/b/${encodeURIComponent(code)}`;
   useEffect(() => { if (open && url) QRCode.toDataURL(url, { width: 1024, margin: 2 }).then(setPng); }, [open, url]);
