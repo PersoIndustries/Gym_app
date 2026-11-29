@@ -286,6 +286,7 @@ export type Database = {
       community_events: {
         Row: {
           activity_type_ids: string[]
+          allowed_plan_ids: string[]
           capacity: number | null
           categories: string[]
           created_at: string
@@ -309,6 +310,7 @@ export type Database = {
         }
         Insert: {
           activity_type_ids?: string[]
+          allowed_plan_ids?: string[]
           capacity?: number | null
           categories?: string[]
           created_at?: string
@@ -332,6 +334,7 @@ export type Database = {
         }
         Update: {
           activity_type_ids?: string[]
+          allowed_plan_ids?: string[]
           capacity?: number | null
           categories?: string[]
           created_at?: string

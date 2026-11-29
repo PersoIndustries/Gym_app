@@ -29,12 +29,12 @@ export function canAccessClass(plan: MembershipPlan | null, gymClass: GymClass, 
   return { allowed: true };
 }
 
-export function canAccessEvent(plan: MembershipPlan | null, event: { starts_at: string; activity_type_ids: string[] }): AccessResult {
-  if (!plan) return { allowed: false, reason: "Sin cuota activa" };
-  if (plan.classes_enabled === false) return { allowed: false, reason: "Tu cuota no permite participar en actividades" };
-  if (!plan.allowed_weekdays.includes(new Date(event.starts_at).getDay())) return { allowed: false, reason: "Tu cuota no incluye este día" };
-  if (plan.allowed_activity_type_ids.length > 0 && (event.activity_type_ids.length === 0 || event.activity_type_ids.some(id => !plan.allowed_activity_type_ids.includes(id)))) return { allowed: false, reason: "Tu cuota no incluye esta actividad" };
-  return { allowed: true };
+/** Eventos: los de comunidad y los del box sin cuotas elegidas son libres; si el admin elige cuotas, basta con tener una activa. */
+export function canAccessEvent(plan: MembershipPlan | null, event: { scope: string; allowed_plan_ids?: string[] | null }): AccessResult {
+  const allowed = event.allowed_plan_ids ?? [];
+  if (event.scope === "community" || allowed.length === 0) return { allowed: true };
+  const mine = plan ? plan.id.split("+") : [];
+  return mine.some(id => allowed.includes(id)) ? { allowed: true } : { allowed: false, reason: "Este evento es solo para socios con determinadas cuotas" };
 }
 
 /** Combina varias cuotas activas sumando derechos: basta con que una permita el día, la actividad o la franja. */

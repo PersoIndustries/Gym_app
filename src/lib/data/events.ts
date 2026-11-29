@@ -5,7 +5,7 @@ import { assertOk, result } from "./gym";
 import type { EventIntent } from "@/lib/access/events";
 
 export type CommunityEvent = Database["public"]["Tables"]["community_events"]["Row"];
-export type EventInput = Pick<CommunityEvent, "title" | "description" | "location" | "url" | "kind" | "format" | "scope" | "starts_at" | "ends_at" | "price_cents" | "capacity" | "categories" | "activity_type_ids">;
+export type EventInput = Pick<CommunityEvent, "title" | "description" | "location" | "url" | "kind" | "format" | "scope" | "starts_at" | "ends_at" | "price_cents" | "capacity" | "categories" | "activity_type_ids" | "allowed_plan_ids">;
 
 /** Eventos de comunidad publicados (público) + internos de mi box. */
 export const calendarEventsQuery = (tenant: string | null) => queryOptions({

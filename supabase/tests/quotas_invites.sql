@@ -22,8 +22,7 @@ begin
   perform set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true); execute 'set local role authenticated';
   blocked:=false; begin perform public.book_class(c,'going'); exception when others then blocked:=SQLERRM like 'Sin cuota activa%'; end;
   if not blocked then raise exception 'FAIL staff books without quota'; end if; checks:=checks+1;
-  blocked:=false; begin insert into public.event_participants(event_id,tenant_id,user_id,intent) values(ev,t,u,'going'); exception when others then blocked:=SQLERRM like 'Sin cuota activa%'; end;
-  if not blocked then raise exception 'FAIL staff event without quota'; end if; checks:=checks+1;
+  insert into public.event_participants(event_id,tenant_id,user_id,intent) values(ev,t,u,'going'); delete from public.event_participants where event_id=ev and user_id=u; checks:=checks+1;
   execute 'reset role';
  end loop;
  perform set_config('request.jwt.claims',json_build_object('sub',athlete,'role','authenticated')::text,true); execute 'set local role authenticated';

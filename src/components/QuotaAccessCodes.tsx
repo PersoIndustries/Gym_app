@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InfoHelp } from "@/components/InfoHelp";
+import { InviteQr } from "@/components/InviteQr";
 import { invitesQuery, plansQuery, saveInvite } from "@/lib/data/gym";
 import { useSession } from "@/lib/auth/session";
 
@@ -37,7 +38,7 @@ export function QuotaAccessCodes() {
       const expired = !!i.expires_at && new Date(i.expires_at) <= new Date();
       return <article key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
         <div className="min-w-0"><p className="break-all font-mono font-semibold text-primary">{i.code}</p><p className="mt-1 text-sm">{plans.find(p => p.id === i.membership_plan_id)?.name ?? "Sin cuota automática"}</p><p className="mt-1 text-xs text-muted-foreground">{i.uses} / {i.max_uses ?? "∞"} usos · {expired ? "Caducado" : exhausted ? "Agotado" : "Disponible"}{i.requires_approval ? " · Con aprobación" : " · Entrada directa"}</p>{i.expires_at && <p className="mt-1 text-xs text-muted-foreground">Caduca: {new Date(i.expires_at).toLocaleDateString("es-ES")}</p>}</div>
-        <div className="flex gap-1"><Button size="icon" variant="ghost" aria-label={`Copiar enlace del código ${i.code}`} onClick={async () => { try { await navigator.clipboard.writeText(`${window.location.origin}/b/${encodeURIComponent(i.code)}`); toast.success("Enlace copiado"); } catch { toast.error("No se pudo copiar el enlace"); } }}><Copy /></Button><Button size="icon" variant="ghost" aria-label={`Editar código ${i.code}`} onClick={() => { setId(i.id); setF({ code: i.code, plan: i.membership_plan_id ?? "none", approval: i.requires_approval, max: i.max_uses === null ? "" : String(i.max_uses), expires: i.expires_at ? new Date(i.expires_at).toLocaleDateString("sv-SE") : "" }); setOpen(true); }}><Pencil /></Button></div>
+        <div className="flex gap-1"><InviteQr code={i.code} planName={plans.find(p => p.id === i.membership_plan_id)?.name} /><Button size="icon" variant="ghost" aria-label={`Copiar enlace del código ${i.code}`} onClick={async () => { try { await navigator.clipboard.writeText(`${window.location.origin}/b/${encodeURIComponent(i.code)}`); toast.success("Enlace copiado"); } catch { toast.error("No se pudo copiar el enlace"); } }}><Copy /></Button><Button size="icon" variant="ghost" aria-label={`Editar código ${i.code}`} onClick={() => { setId(i.id); setF({ code: i.code, plan: i.membership_plan_id ?? "none", approval: i.requires_approval, max: i.max_uses === null ? "" : String(i.max_uses), expires: i.expires_at ? new Date(i.expires_at).toLocaleDateString("sv-SE") : "" }); setOpen(true); }}><Pencil /></Button></div>
       </article>;
     })}</div>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>{id ? "Editar código" : "Nuevo código de acceso"}</DialogTitle></DialogHeader><div className="space-y-4">

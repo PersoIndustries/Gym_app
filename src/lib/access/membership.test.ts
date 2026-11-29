@@ -42,7 +42,7 @@ describe("Saturday facilities until midday", () => {
 
 describe("event membership", () => {
  const event = { starts_at: "2026-11-23T09:00:00", activity_type_ids: ["running"] };
- it("requires a quota for event participation", () => expect(canAccessEvent(null, event).allowed).toBe(false));
- it("does not grant running to a CrossFit-only quota", () => expect(canAccessEvent({ ...base, allowed_activity_type_ids: ["crossfit"] }, event).allowed).toBe(false));
- it("allows included activities", () => expect(canAccessEvent({ ...base, allowed_activity_type_ids: ["running"] }, event).allowed).toBe(true));
+ it("community events ignore quotas", () => expect(canAccessEvent(null, { scope: "community", allowed_plan_ids: ["p1"] }).allowed).toBe(true));
+ it("box events open to every member when no quota is chosen", () => expect(canAccessEvent(null, { scope: "box", allowed_plan_ids: [] }).allowed).toBe(true));
+ it("box events restricted to chosen quotas", () => { expect(canAccessEvent(null, { scope: "box", allowed_plan_ids: ["p1"] }).allowed).toBe(false); expect(canAccessEvent({ ...base, id: "p2+p1" }, { scope: "box", allowed_plan_ids: ["p1"] }).allowed).toBe(true); expect(canAccessEvent({ ...base, id: "p2" }, { scope: "box", allowed_plan_ids: ["p1"] }).allowed).toBe(false); });
 });
