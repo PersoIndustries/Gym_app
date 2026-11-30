@@ -56,15 +56,15 @@ export async function renderSocialPhoto(canvas: HTMLCanvasElement, o: SocialOpts
   const pill = (text: string, px: number, py: number) => { ctx.font = `700 24px ${FONT}`; const w = ctx.measureText(text.toUpperCase()).width + 40; ctx.save(); ctx.shadowBlur = 0; round(ctx, px, py, w, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(text.toUpperCase(), px + 20, py + 32); ctx.restore(); };
   if (o.style === 'minimal') {
     ctx.fillStyle = '#fff'; const s = fit(ctx, o.title.toUpperCase(), W - 2 * M, 92, 900); const ty = clampOffset(SAFE_BOTTOM - 100, 100, off) + 70; ctx.fillText(o.title.toUpperCase(), M, ty);
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = `600 28px ${FONT}`; ctx.fillText([o.activity, ...stats.map(s2 => s2.value)].join('  ·  '), M, ty + 56 + (92 - s) * 0);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = `600 28px ${FONT}`; void s; wrap(ctx, [o.activity, ...stats.map(s2 => s2.value)].join('  ·  '), W - 2 * M).slice(0, 2).forEach((l, i) => ctx.fillText(l, M, ty + 56 + i * 38));
   } else if (o.style === 'badge') {
-    const bw = W - 2 * M - SAFE_RIGHT + M; const bh = stats.length ? 400 : 290; const by = clampOffset(SAFE_BOTTOM - bh, bh, off); glass(ctx, M, by, bw, bh);
+    const bw = W - 2 * M; const bh = stats.length ? 400 : 290; const by = clampOffset(SAFE_BOTTOM - bh, bh, off); glass(ctx, M, by, bw, bh);
     ctx.shadowBlur = 0; pill(o.activity, M + 44, by + 44);
     ctx.fillStyle = '#fff'; fit(ctx, o.title.toUpperCase(), bw - 88, 76, 900); ctx.fillText(o.title.toUpperCase(), M + 44, by + 180);
     if (stats.length) drawStats(by + 262, M + 44, bw - 88);
     else { ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = `500 30px ${FONT}`; ctx.fillText(o.lines.filter(Boolean)[0]?.slice(0, 60) ?? 'Sesión completada', M + 44, by + 236); }
   } else {
-    const bw = W - 2 * M - SAFE_RIGHT + M; const maxH = SAFE_BOTTOM - SAFE_TOP - 170; ctx.shadowBlur = 0;
+    const bw = W - 2 * M; const maxH = SAFE_BOTTOM - SAFE_TOP - 170; ctx.shadowBlur = 0;
     let size = 34; let lines: string[] = []; ctx.font = `500 ${size}px ${FONT}`;
     while (size >= 20) { ctx.font = `500 ${size}px ${FONT}`; lines = o.lines.flatMap(l => l ? wrap(ctx, l, bw - 88) : ['']); if (lines.length * size * 1.45 <= maxH - 330) break; size -= 2; }
     if (size < 20) throw new Error('El entreno es muy largo; elige una fase');
