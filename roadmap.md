@@ -59,3 +59,7 @@
 - [x] Bloque A: inicio sin cuota con últimas clases y tablón de eventos, etiqueta «Tu clase» superpuesta, foto en canceladas tras la hora, «Mi actividad» con eventos e historial.
 - [ ] Bloque C: salas internas ligadas a actividades/clases y calendario de salas para staff con filtro por profesor.
 - [ ] Bloque B: avatar WebP subido + restaurar Google; sticker para vídeo en foto finish.
+# Avisos al teléfono
+- [x] Perfil → Avisos, cola en SQL, envío y botón «Avisar del entreno» (sin probar en un teléfono real).
+- [ ] Probar en Android e iPhone instalado; los avisos por hora solo arrancan tras publicar la app en Lovable.
+- [ ] Ampliar `supabase/tests/tenant_isolation.sql` con `notifications`.
