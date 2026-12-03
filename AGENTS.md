@@ -65,3 +65,5 @@ use the editor.
 - Activity `mode` comes from SQL `activity_catalog()` (mirrored in `brand/activities.ts`); non-WOD programming lives in `classes.session`; why: each discipline shows only its fields.
 - Member status (`tenant_members.status` active|suspended) is admin-managed; suspension is enforced by SQL triggers on bookings, and a guard trigger forbids self role/status changes and removing the last active admin; why: blocking must hold outside the UI.
 - Internal rooms: `facilities.internal` (trigger blocks booking), classes inherit activity room; conflicts in `access/rooms.ts`; why: staff-only scheduling.
+- Push notices are queued in SQL (`notifications`, triggers + `enqueue_due_notifications`, prefs in `notification_prefs`) and sent by `src/lib/push/push.server.ts` from the `send-notifications` App Workflow and `flushPush`; `public/push-sw.js` is push-only; why: rules and dedupe hold outside the UI, one sender.
+- Server functions get the Supabase bearer from `attachSupabaseAuth` in `src/start.ts`; why: `requireSupabaseAuth` needs it.

@@ -1,4 +1,7 @@
 import { SocialPhoto } from "@/components/SocialPhoto";
+import { WodNotice } from "@/components/WodNotice";
+import { useServerFn } from "@tanstack/react-start";
+import { flushPush } from "@/lib/push/push.functions";
 import { facilitiesQuery } from "@/lib/data/facilities";
 import { MapPin } from "lucide-react";
 import { visibleWorkoutPhases } from "@/lib/access/content";
@@ -62,7 +65,8 @@ function ClassPage() {
   const { data: exLevels = {} } = useQuery(myExerciseLevelsQuery(tenantId, user?.id));
   const { book, busy } = useClassActions();
   const refresh = () => { qc.invalidateQueries({ queryKey: ["item-levels"] }); qc.invalidateQueries({ queryKey: ["class", classId] }); qc.invalidateQueries({ queryKey: ["classes"] }); };
-  const cancel = useMutation({ mutationFn: (s: string) => updateClass(classId, { status: s, cancelled_reason: s === "cancelled" ? "Cancelada por el box" : null }), onSuccess: refresh, onError: errorToast });
+  const flush = useServerFn(flushPush);
+  const cancel = useMutation({ mutationFn: (s: string) => updateClass(classId, { status: s, cancelled_reason: s === "cancelled" ? "Cancelada por el box" : null }), onSuccess: () => { refresh(); flush().catch(() => undefined); }, onError: errorToast });
   const mark = useMutation({ mutationFn: (v: { uid: string; attended: boolean }) => markAttendee(classId, v.uid, v.attended), onSuccess: refresh, onError: errorToast });
   if (isLoading || !data) return <AppShell title="Clase"><p className="text-sm text-muted-foreground">Cargando…</p></AppShell>;
   const { cls, wod, attendees } = data;
@@ -111,6 +115,7 @@ function ClassPage() {
       {cls.status === "cancelled" && <p className="mt-3 text-sm text-destructive">Clase cancelada. {cls.cancelled_reason}</p>}
       {!staff && cls.status !== "cancelled" && new Date(cls.starts_at) > new Date() && <div className="mt-4"><IntentSwitch value={me?.intent} disabled={busy} blockedReason={access.allowed ? undefined : (access.reason || "No tienes una cuota activa que cubra esta clase. Pide al box que te la asigne.")} onChange={i => book.mutate({id:cls.id,intent:i})}/></div>}
       {staff && perms.cancel && <Button className="mt-4" size="sm" variant="outline" disabled={cancel.isPending} onClick={() => (cls.status==="cancelled" || confirm("¿Cancelar esta clase?")) && cancel.mutate(cls.status==="cancelled" ? "scheduled" : "cancelled")}>{cls.status==="cancelled" ? "Reactivar clase" : "Cancelar clase"}</Button>}
+      {wodStaff && cls.status !== "cancelled" && new Date(cls.starts_at) > new Date() && <WodNotice classId={cls.id} startsAt={cls.starts_at} scheduledAt={cls.notify_wod_at} onDone={refresh}/>}
     </section>
     {mode !== "wod" && <ClassSessionPanel classId={cls.id} mode={mode} session={cls.session ?? {}} staff={wodStaff} onDone={refresh}/>}
     {canShareClass(cls) && (mode !== "wod" || wod.length > 0) && <SocialPhoto activityLogo={activity?.logo_url} title={cls.title} gym={tenantName ?? "Mi gimnasio"} activity={activity?.name ?? MODE_LABEL[mode]} date={new Date(cls.starts_at).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })} gymLogo={settings && "logo_url" in settings ? settings.logo_url as string | null : null}
