@@ -211,6 +211,7 @@ export type Database = {
           facility_id: string | null
           id: string
           min_attendees: number
+          notify_wod_at: string | null
           phases: NonNullable<Json>
           session: NonNullable<Json>
           starts_at: string
@@ -219,6 +220,7 @@ export type Database = {
           tenant_id: string
           title: string
           updated_at: string
+          wod_notified_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -233,6 +235,7 @@ export type Database = {
           facility_id?: string | null
           id?: string
           min_attendees?: number
+          notify_wod_at?: string | null
           phases?: NonNullable<Json>
           session?: NonNullable<Json>
           starts_at: string
@@ -241,6 +244,7 @@ export type Database = {
           tenant_id: string
           title: string
           updated_at?: string
+          wod_notified_at?: string | null
         }
         Update: {
           activity_type_id?: string | null
@@ -254,6 +258,7 @@ export type Database = {
           facility_id?: string | null
           id?: string
           min_attendees?: number
+          notify_wod_at?: string | null
           phases?: NonNullable<Json>
           session?: NonNullable<Json>
           starts_at?: string
@@ -262,6 +267,7 @@ export type Database = {
           tenant_id?: string
           title?: string
           updated_at?: string
+          wod_notified_at?: string | null
         }
         Relationships: [
           {
@@ -721,6 +727,82 @@ export type Database = {
           },
         ]
       }
+      notification_prefs: {
+        Row: {
+          created_at: string
+          disabled: string[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          disabled?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          disabled?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string
+          claimed_at: string | null
+          created_at: string
+          dedupe_key: string
+          id: string
+          kind: string
+          sent_at: string | null
+          tenant_id: string | null
+          title: string
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          claimed_at?: string | null
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          kind: string
+          sent_at?: string | null
+          tenant_id?: string | null
+          title: string
+          updated_at?: string
+          url?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          claimed_at?: string | null
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          sent_at?: string | null
+          tenant_id?: string | null
+          title?: string
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       personal_records: {
         Row: {
           created_at: string
@@ -934,6 +1016,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       roadmap_items: {
         Row: {
@@ -1709,6 +1822,29 @@ export type Database = {
           plan_id: string
         }[]
       }
+      claim_notifications: {
+        Args: { _limit: number }
+        Returns: {
+          body: string
+          claimed_at: string | null
+          created_at: string
+          dedupe_key: string
+          id: string
+          kind: string
+          sent_at: string | null
+          tenant_id: string | null
+          title: string
+          updated_at: string
+          url: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       class_attendance: {
         Args: { _from: string; _tenant: string; _to: string }
         Returns: {
@@ -1790,6 +1926,22 @@ export type Database = {
         Args: { _class: string; _key: string }
         Returns: undefined
       }
+      enqueue_due_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      enqueue_notification: {
+        Args: {
+          _body: string
+          _key: string
+          _kind: string
+          _tenant: string
+          _title: string
+          _url: string
+          _user: string
+        }
+        Returns: undefined
+      }
       event_attendees: {
         Args: { _event: string; _tenant: string }
         Returns: {
@@ -1846,6 +1998,7 @@ export type Database = {
           used: number
         }[]
       }
+      notify_wod: { Args: { _at: string; _class: string }; Returns: number }
       promote_waitlist: { Args: { _class: string }; Returns: undefined }
       request_facility: {
         Args: { _facility: string; _start: string }
@@ -1853,6 +2006,10 @@ export type Database = {
       }
       review_join_request: {
         Args: { _approve: boolean; _id: string }
+        Returns: undefined
+      }
+      save_push_subscription: {
+        Args: { _auth: string; _endpoint: string; _p256dh: string }
         Returns: undefined
       }
     }
