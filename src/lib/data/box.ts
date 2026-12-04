@@ -111,16 +111,17 @@ export async function deleteGroupItems(classId: string, groupKey: string) { must
 /** Copia/pega la programación (fases, bloques, ejercicios y pesos por nivel) entre clases. */
 const CLIP = "boxflow-class-clipboard";
 type ClipItem = Omit<WodItem, "id" | "class_id"> & { ref: string; levels: { level_id: string; load_kg: number | null; percent_rm: number | null; reps: string | null; notes: string | null }[] };
+type ClassClip = { phases: Phase[]; items: ClipItem[] };
 export function hasClassClipboard() { try { return !!localStorage.getItem(CLIP); } catch { return false; } }
 export function clipboardTitle() { try { return (JSON.parse(localStorage.getItem(CLIP) ?? "null") as { title?: string } | null)?.title ?? null; } catch { return null; } }
-export async function copyClassSetup(classId: string, title: string, phases: Phase[], wod: WodItem[]) {
+
+async function buildClassClip(classId: string, phases: Phase[], wod: WodItem[]): Promise<ClassClip> {
   const lv = wod.length ? must<{ wod_item_id: string; level_id: string; load_kg: number | null; percent_rm: number | null; reps: string | null; notes: string | null }[]>(await supabase.from("wod_item_levels").select("wod_item_id,level_id,load_kg,percent_rm,reps,notes").in("wod_item_id", wod.map(w => w.id))) : [];
   const items: ClipItem[] = wod.map(({ id, class_id: _c, ...rest }) => ({ ...rest, ref: id, levels: lv.filter(l => l.wod_item_id === id).map(({ wod_item_id: _w, ...l }) => l) }));
-  localStorage.setItem(CLIP, JSON.stringify({ from: classId, title, phases, items }));
+  return { phases, items };
 }
-export async function pasteClassSetup(tenant: string, classId: string) {
-  const clip = JSON.parse(localStorage.getItem(CLIP) ?? "null") as { phases: Phase[]; items: ClipItem[] } | null;
-  if (!clip) throw new Error("No hay ninguna clase copiada");
+
+async function applyClipToClass(tenant: string, classId: string, clip: ClassClip) {
   must(await supabase.from("wod_items").delete().eq("class_id", classId));
   await updatePhases(classId, clip.phases);
   const ids = new Map<string, string>();
@@ -130,6 +131,52 @@ export async function pasteClassSetup(tenant: string, classId: string) {
     ids.set(it.ref, row.id);
     if (it.levels.length) must(await supabase.from("wod_item_levels").insert(it.levels.map(l => ({ ...l, tenant_id: tenant, wod_item_id: row.id }))));
   }
+}
+
+/** Local civil day bounds for a class start (same convention as calendar dateKey). */
+function localDayBounds(iso: string) {
+  const d = new Date(iso);
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+export async function countSameActivityDayPeers(source: Pick<BoxClass, "id" | "tenant_id" | "activity_type_id" | "starts_at">): Promise<number> {
+  if (!source.activity_type_id) return 0;
+  const { start, end } = localDayBounds(source.starts_at);
+  const rows = must<{ id: string }[] | null>(await supabase.from("classes").select("id").eq("tenant_id", source.tenant_id).eq("activity_type_id", source.activity_type_id).neq("id", source.id).neq("status", "cancelled").gte("starts_at", start).lt("starts_at", end));
+  return rows?.length ?? 0;
+}
+
+/** Applies title/coach/session/WOD from source to other same-activity classes on the same local day (keeps each target's time). */
+export async function applyClassContentToSameActivityDay(source: BoxClass, wod: WodItem[]): Promise<number> {
+  if (!source.activity_type_id) throw new Error("Esta clase no tiene actividad");
+  const { start, end } = localDayBounds(source.starts_at);
+  const peers = must<{ id: string }[] | null>(await supabase.from("classes").select("id").eq("tenant_id", source.tenant_id).eq("activity_type_id", source.activity_type_id).neq("id", source.id).neq("status", "cancelled").gte("starts_at", start).lt("starts_at", end));
+  if (!peers?.length) return 0;
+  const clip = await buildClassClip(source.id, source.phases ?? [], wod);
+  let n = 0;
+  for (const p of peers) {
+    await updateClass(p.id, {
+      title: source.title,
+      coach_id: source.coach_id,
+      coach_name: source.coach_name,
+      session: source.session ?? {},
+    });
+    await applyClipToClass(source.tenant_id, p.id, clip);
+    n++;
+  }
+  return n;
+}
+
+export async function copyClassSetup(classId: string, title: string, phases: Phase[], wod: WodItem[]) {
+  const clip = await buildClassClip(classId, phases, wod);
+  localStorage.setItem(CLIP, JSON.stringify({ from: classId, title, ...clip }));
+}
+export async function pasteClassSetup(tenant: string, classId: string) {
+  const clip = JSON.parse(localStorage.getItem(CLIP) ?? "null") as ClassClip | null;
+  if (!clip?.phases || !clip.items) throw new Error("No hay ninguna clase copiada");
+  await applyClipToClass(tenant, classId, clip);
 }
 
 export async function reorderWod(ids: string[]) { for (const [i, id] of ids.entries()) must(await supabase.from("wod_items").update({ position: i }).eq("id", id)); }
