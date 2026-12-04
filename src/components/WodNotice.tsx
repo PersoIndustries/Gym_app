@@ -16,8 +16,29 @@ export function WodNotice({ classId, startsAt, scheduledAt, onDone }: { classId:
   const [when, setWhen] = useState("");
   const flush = useServerFn(flushPush);
   const send = useMutation({
-    mutationFn: async (at: Date | null) => { const n = await notifyWod(classId, at); if (!at) await flush().catch(() => undefined); return { n, at }; },
-    onSuccess: ({ n, at }) => { toast.success(at ? `Aviso programado para el ${at.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : n > 0 ? `Aviso enviado a ${n} ${n === 1 ? "persona" : "personas"}` : "Nadie apuntado a quien avisar"); setOpen(false); onDone(); },
+    mutationFn: async (at: Date | null) => {
+      const n = await notifyWod(classId, at);
+      if (at) return { n, at, sent: 0, readiness: null as null | { booked: number; withSubscription: number; disabled: number; ready: number; recentCount: number } };
+      const flushResult = await flush({ data: { classId } }).catch(() => null);
+      return { n, at, sent: flushResult?.sent ?? 0, readiness: flushResult?.readiness ?? null };
+    },
+    onSuccess: ({ n, at, sent, readiness }) => {
+      if (at) {
+        toast.success(`Aviso programado para el ${at.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`);
+      } else if (sent > 0) {
+        toast.success(`Aviso enviado a ${sent} ${sent === 1 ? "persona" : "personas"}`);
+      } else if (n === 0) {
+        toast.success("Nadie apuntado a quien avisar");
+      } else if (readiness && readiness.withSubscription === 0) {
+        toast.error("Hay gente apuntada, pero nadie tiene avisos push activados en su dispositivo. Que lo activen en Perfil → Avisos.");
+      } else if (readiness && readiness.ready === 0 && readiness.disabled > 0) {
+        toast.error("Los apuntados tienen desactivado el aviso de entreno publicado.");
+      } else {
+        toast.error(n > 0 ? "No se pudo entregar el aviso (cola vacía). Revisa avisos push en el móvil." : "Nadie apuntado a quien avisar");
+      }
+      setOpen(false);
+      onDone();
+    },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo avisar"),
   });
   const date = when ? new Date(when) : null;

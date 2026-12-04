@@ -52,6 +52,9 @@ export async function disablePush() {
 /** Sends the WOD notice now (at = null) or schedules it. Returns how many people were notified now. */
 export async function notifyWod(classId: string, at: Date | null): Promise<number> {
   const { data, error } = await supabase.rpc("notify_wod", { _class: classId, _at: (at ? at.toISOString() : null) as string });
+  // #region agent log
+  fetch('http://127.0.0.1:7364/ingest/d0235065-e337-40ce-b73f-66ddc4547e1c',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'01314c'},body:JSON.stringify({sessionId:'01314c',runId:'wod-notice-debug',hypothesisId:'H2',location:'src/lib/data/notifications.ts:56',message:'notify_wod RPC result',data:{classId,scheduledAt:at?at.toISOString():null,hasError:!!error,errorMessage:error?.message??null,returnedCount:data??0},timestamp:Date.now()})}).catch(()=>{});
+  // #endregion
   if (error) throw new Error(error.message);
   return data ?? 0;
 }

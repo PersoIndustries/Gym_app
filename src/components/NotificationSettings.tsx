@@ -34,7 +34,8 @@ export function NotificationSettings() {
         <div className="flex min-w-0 items-center gap-3"><Bell className="h-5 w-5 shrink-0 text-primary"/><div className="min-w-0"><p className="font-semibold">Avisos en este dispositivo</p><p className="text-sm text-muted-foreground">{here ? "Activados. Recibirás aquí los avisos que elijas abajo." : "Actívalos para recibir avisos aunque la app esté cerrada."}</p></div></div>
         <Switch aria-label="Avisos en este dispositivo" checked={here} disabled={!supported || device.isPending} onCheckedChange={(v) => device.mutate(v)} />
       </div>
-      {supported === false && <p className="mt-3 text-sm text-warning">Este navegador no admite avisos. En iPhone, abre la app en Safari, pulsa Compartir → «Añadir a pantalla de inicio» y actívalos desde la app instalada.</p>}
+      {supported === false && <p className="mt-3 text-sm text-warning">Este navegador no admite avisos. En iPhone, abre la app en Safari, pulsa Compartir → «Añadir a pantalla de inicio» y actívalos desde la app instalada. En Android, usa Chrome (no el navegador del sistema) e inicia sesión con la cuenta del atleta antes de activarlos.</p>}
+      {supported && !here && <p className="mt-3 text-sm text-muted-foreground">Sin este interruptor, el box no puede avisarte del entreno en este móvil.</p>}
     </section>
     {NOTICE_GROUPS.map((g) => <section key={g.title}>
       <h2 className="mb-1 font-semibold">{g.title}</h2>
