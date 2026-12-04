@@ -1,50 +1,238 @@
-// Datos operativos de la plataforma (ejemplo). TODO Supabase: tablas saas_subscriptions, saas_invoices, audit_log.
-import type { Tenant, TenantRole } from "@/lib/domain/types";
+/** Operaciones de plataforma sobre Supabase (tenants, suscripciones, roadmap). Sin facturación: no hay tabla de invoices. */
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { discounted, getPlan, type SaasPlanId } from "@/lib/access/saas-plans";
+import type { RoadmapItem, RoadmapStatus, TaskPriority, TenantRole } from "@/lib/domain/types";
 
-export type SaasPlan = "starter" | "pro" | "enterprise";
-export const SAAS_PLANS: Record<SaasPlan, { label: string; price_cents: number }> = {
-  starter: { label: "Starter", price_cents: 4900 }, pro: { label: "Pro", price_cents: 9900 }, enterprise: { label: "Enterprise", price_cents: 24900 },
-};
 export type TenantStatus = "active" | "trial" | "paused" | "cancelled";
-export interface TenantOps extends Omit<Tenant, "status"> { status: TenantStatus; plan: SaasPlan; invite_code: string; owner_email: string; created_at: string; renews_at: string; notes: string; }
-export type InvoiceStatus = "paid" | "pending" | "failed" | "refunded";
-export interface Invoice { id: string; tenant_id: string; number: string; date: string; amount_cents: number; status: InvoiceStatus; method: string; }
-export interface PlatformUser { id: string; tenant_id: string; name: string; email: string; role: TenantRole; last_seen: string; blocked: boolean; }
-export interface AuditEntry { id: string; at: string; action: string; target: string; }
+export type SubBilling = "month" | "year";
 
-export const TENANTS_OPS: TenantOps[] = [
-  { id: "t1", name: "Iron Harbor CrossFit", slug: "iron-harbor", city: "Valencia", status: "active", members: 184, plan: "pro", invite_code: "IRON24", owner_email: "marta@ironharbor.es", created_at: "2025-03-02", renews_at: "2026-12-02", notes: "" },
-  { id: "t2", name: "Norte HIIT Studio", slug: "norte-hiit", city: "Bilbao", status: "trial", members: 62, plan: "starter", invite_code: "NORTE", owner_email: "ane@nortehiit.com", created_at: "2026-11-05", renews_at: "2026-11-26", notes: "" },
-  { id: "t3", name: "Club Atlántico", slug: "club-atlantico", city: "A Coruña", status: "active", members: 410, plan: "enterprise", invite_code: "ATL410", owner_email: "admin@clubatlantico.gal", created_at: "2024-09-14", renews_at: "2026-12-14", notes: "Cliente grande, soporte prioritario." },
-  { id: "t4", name: "Box 41", slug: "box-41", city: "Madrid", status: "paused", members: 37, plan: "starter", invite_code: "BOX41", owner_email: "hola@box41.es", created_at: "2025-06-20", renews_at: "2026-11-20", notes: "Impago octubre." },
-];
+export interface PlatformTenant {
+  id: string;
+  name: string;
+  slug: string;
+  city: string | null;
+  status: TenantStatus;
+  members: number;
+  plan_id: SaasPlanId | null;
+  plan_label: string;
+  billing: SubBilling | null;
+  invite_code: string | null;
+  owner_id: string | null;
+  owner_name: string | null;
+  created_at: string;
+  trial_ends_on: string | null;
+  discount_pct: number;
+  monthly_cents: number;
+}
 
-const months = ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
-export const INVOICES: Invoice[] = TENANTS_OPS.filter((t) => t.id !== "t2").flatMap((t) =>
-  months.map((m, i) => ({
-    id: `${t.id}-${m}`, tenant_id: t.id, number: `BF-${m.replace("-", "")}-${t.id.toUpperCase()}`, date: `${m}-0${(Number(t.id.slice(1)) % 9) + 1}`,
-    amount_cents: SAAS_PLANS[t.plan].price_cents,
-    status: (t.id === "t4" && i >= 4 ? "failed" : i === 5 && t.id === "t1" ? "pending" : "paid") as InvoiceStatus,
-    method: t.id === "t3" ? "Transferencia" : "Tarjeta •• 4242",
-  })));
+export interface PlatformMember {
+  id: string;
+  user_id: string;
+  role: TenantRole;
+  status: string;
+  name: string;
+}
 
-const names = ["Lucía Martín", "Diego Sanz", "Marta Ruiz", "Pablo Gil", "Irene Vega", "Ane Etxeberria", "Jon Uribe", "Sara Pazos", "Iago Rey", "Nerea López", "Carlos Díaz", "Alba Mora"];
-export const PLATFORM_USERS: PlatformUser[] = names.map((n, i) => ({
-  id: `pu${i}`, tenant_id: ["t1", "t1", "t1", "t1", "t1", "t2", "t2", "t3", "t3", "t3", "t4", "t4"][i]!, name: n,
-  email: n.split(" ")[0]!.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") + "@example.com",
-  role: (i % 5 === 2 ? "admin" : i % 4 === 1 ? "coach" : "athlete") as TenantRole, last_seen: `2026-11-${String(19 - (i % 9) * 3 > 0 ? 19 - (i % 9) * 3 : 1).padStart(2, "0")}`, blocked: false,
-}));
+const STATUS_SET = new Set<TenantStatus>(["active", "trial", "paused", "cancelled"]);
+const asStatus = (s: string): TenantStatus => (STATUS_SET.has(s as TenantStatus) ? (s as TenantStatus) : "active");
+const asPlan = (id: string | null): SaasPlanId | null => {
+  if (id === "starter" || id === "pro" || id === "elite") return id;
+  return null;
+};
 
-/** Serie mensual de actividad de la red (ejemplo). */
-export const ACTIVITY_SERIES = months.map((m, i) => ({ month: m, signups: [28, 35, 22, 41, 47, 39][i]!, bookings: [2100, 2380, 1720, 2650, 2910, 2780][i]!, occupancy: [68, 71, 59, 74, 78, 76][i]! }));
+/** Cuota mensual efectiva (anual prorrateada; descuento si aplica). */
+export function monthlyCents(opts: {
+  plan_id: SaasPlanId | null;
+  billing: string | null;
+  discount_pct: number;
+  discount_until: string | null;
+  now?: Date;
+}) {
+  if (!opts.plan_id) return 0;
+  const plan = getPlan(opts.plan_id);
+  const base = opts.billing === "year" ? Math.round((plan.year * 100) / 12) : plan.month * 100;
+  const until = opts.discount_until ? new Date(opts.discount_until) : null;
+  const now = opts.now ?? new Date();
+  const pct = until && until < now ? 0 : opts.discount_pct;
+  return discounted(base, pct);
+}
+
+/** MRR = suma de cuotas de boxes con estado active (trial/paused/cancelled no cuentan). */
+export function computeMrr(tenants: Pick<PlatformTenant, "status" | "monthly_cents">[]) {
+  return tenants.filter((t) => t.status === "active").reduce((a, t) => a + t.monthly_cents, 0);
+}
 
 export const fmtEUR = (c: number) => (c / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 
-/** MRR = suma de la cuota SaaS de los boxes activos (los de prueba, pausados o de baja no cuentan). */
-export function computeMrr(tenants: TenantOps[]) {
-  return tenants.filter((t) => t.status === "active").reduce((a, t) => a + SAAS_PLANS[t.plan].price_cents, 0);
+type SubRow = {
+  plan_id: string;
+  status: string;
+  billing: string;
+  trial_ends_on: string;
+  discount_pct: number;
+  discount_until: string | null;
+  owner_id: string;
+  saas_plans: { name: string; price_month_cents: number; price_year_cents: number } | null;
+};
+
+type TenantRow = {
+  id: string;
+  name: string;
+  slug: string;
+  city: string | null;
+  status: string;
+  created_at: string;
+  tenant_invites: { code: string }[] | null;
+  tenant_members: { count: number }[] | null;
+  /** PostgREST: 1:1 puede venir como objeto; 1:n como array. */
+  tenant_subscriptions: SubRow | SubRow[] | null;
+};
+
+function firstRel<T>(v: T | T[] | null | undefined): T | null {
+  if (!v) return null;
+  return Array.isArray(v) ? (v[0] ?? null) : v;
 }
-export function invoiceTotals(invoices: Invoice[]) {
-  const sum = (s: InvoiceStatus) => invoices.filter((i) => i.status === s).reduce((a, i) => a + i.amount_cents, 0);
-  return { paid: sum("paid"), pending: sum("pending"), failed: sum("failed"), refunded: sum("refunded") };
+
+function mapTenant(row: TenantRow, ownerName: string | null): PlatformTenant {
+  const sub = firstRel(row.tenant_subscriptions);
+  const plan_id = asPlan(sub?.plan_id ?? null);
+  const billing = sub?.billing === "year" ? "year" : sub ? "month" : null;
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    city: row.city,
+    status: asStatus(row.status),
+    members: firstRel(row.tenant_members)?.count ?? 0,
+    plan_id,
+    plan_label: sub?.saas_plans?.name ?? (plan_id ? getPlan(plan_id).name : "—"),
+    billing,
+    invite_code: firstRel(row.tenant_invites)?.code ?? null,
+    owner_id: sub?.owner_id ?? null,
+    owner_name: ownerName,
+    created_at: row.created_at.slice(0, 10),
+    trial_ends_on: sub?.trial_ends_on ?? null,
+    discount_pct: sub?.discount_pct ?? 0,
+    monthly_cents: monthlyCents({
+      plan_id,
+      billing: sub?.billing ?? null,
+      discount_pct: sub?.discount_pct ?? 0,
+      discount_until: sub?.discount_until ?? null,
+    }),
+  };
+}
+
+export const platformTenantsQuery = () =>
+  queryOptions({
+    queryKey: ["platform-tenants"],
+    queryFn: async (): Promise<PlatformTenant[]> => {
+      const t = await supabase
+        .from("tenants")
+        .select(
+          "id, name, slug, city, status, created_at, tenant_invites(code), tenant_members(count), tenant_subscriptions(plan_id, status, billing, trial_ends_on, discount_pct, discount_until, owner_id, saas_plans(name, price_month_cents, price_year_cents))",
+        )
+        .order("created_at");
+      if (t.error) throw t.error;
+      const rows = t.data as unknown as TenantRow[];
+      const ownerIds = [...new Set(rows.map((r) => firstRel(r.tenant_subscriptions)?.owner_id).filter(Boolean))] as string[];
+      const names = new Map<string, string>();
+      if (ownerIds.length) {
+        const p = await supabase.from("profiles").select("id, full_name").in("id", ownerIds);
+        if (p.error) throw p.error;
+        for (const row of p.data ?? []) names.set(row.id, row.full_name ?? "Sin nombre");
+      }
+      return rows.map((r) => {
+        const ownerId = firstRel(r.tenant_subscriptions)?.owner_id;
+        return mapTenant(r, ownerId ? (names.get(ownerId) ?? null) : null);
+      });
+    },
+  });
+
+export const platformMembersQuery = (tenantId: string | null) =>
+  queryOptions({
+    queryKey: ["platform-members", tenantId],
+    enabled: !!tenantId,
+    queryFn: async (): Promise<PlatformMember[]> => {
+      const m = await supabase.from("tenant_members").select("id, user_id, role, status").eq("tenant_id", tenantId!).order("created_at");
+      if (m.error) throw m.error;
+      const ids = m.data.map((x) => x.user_id);
+      const names = new Map<string, string>();
+      if (ids.length) {
+        const p = await supabase.from("profiles").select("id, full_name").in("id", ids);
+        if (p.error) throw p.error;
+        for (const row of p.data ?? []) names.set(row.id, row.full_name ?? "Sin nombre");
+      }
+      return m.data.map((x) => ({
+        id: x.id,
+        user_id: x.user_id,
+        role: x.role as TenantRole,
+        status: x.status,
+        name: names.get(x.user_id) ?? "Sin nombre",
+      }));
+    },
+  });
+
+export async function createPlatformTenant(input: { name: string; city: string; code: string; requires_approval: boolean }) {
+  const slug = input.name
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const r = await supabase.rpc("create_tenant", {
+    _name: input.name,
+    _slug: slug,
+    _city: input.city,
+    _code: input.code,
+    _requires_approval: input.requires_approval,
+  });
+  if (r.error) throw r.error;
+}
+
+const PRIO_TO_N: Record<TaskPriority, number> = { low: 1, medium: 2, high: 3, urgent: 4 };
+const N_TO_PRIO = (n: number): TaskPriority => (n >= 4 ? "urgent" : n === 3 ? "high" : n === 1 ? "low" : "medium");
+
+function mapRoadmap(row: { id: string; title: string; description: string | null; status: RoadmapStatus; sort_order: number; priority: number }): RoadmapItem {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description ?? "",
+    status: row.status,
+    sort_order: row.sort_order,
+    priority: N_TO_PRIO(row.priority),
+    tags: [],
+    notes: "",
+  };
+}
+
+export const roadmapQuery = () =>
+  queryOptions({
+    queryKey: ["roadmap-items"],
+    queryFn: async () => {
+      const r = await supabase.from("roadmap_items").select("id, title, description, status, sort_order, priority").order("sort_order");
+      if (r.error) throw r.error;
+      return r.data.map(mapRoadmap);
+    },
+  });
+
+export async function saveRoadmapItem(item: RoadmapItem) {
+  const row = {
+    title: item.title,
+    description: item.description || null,
+    status: item.status,
+    sort_order: item.sort_order,
+    priority: PRIO_TO_N[item.priority ?? "medium"],
+  };
+  const exists = await supabase.from("roadmap_items").select("id").eq("id", item.id).maybeSingle();
+  if (exists.error) throw exists.error;
+  const r = exists.data
+    ? await supabase.from("roadmap_items").update(row).eq("id", item.id)
+    : await supabase.from("roadmap_items").insert({ id: item.id, ...row });
+  if (r.error) throw r.error;
+}
+
+export async function deleteRoadmapItem(id: string) {
+  const r = await supabase.from("roadmap_items").delete().eq("id", id);
+  if (r.error) throw r.error;
 }
