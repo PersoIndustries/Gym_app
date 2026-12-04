@@ -18,6 +18,7 @@ import { pageHead } from "@/lib/seo";
 import { BrandImage } from "@/components/BrandImage";
 import { brandingByCodeQuery, useApplyTheme } from "@/lib/brand/use-box-theme";
 import { getPushKey } from "@/lib/push/push.functions";
+import { offerAppInstall } from "@/lib/pwa/install";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: validateAuthFlow,
@@ -63,11 +64,16 @@ function AuthPage() {
     e.preventDefault(); setLoading(true);
     if (forgot) { try { await requestPasswordReset(email); setResetSent(true); } catch (err) { toast.error(err && typeof err === "object" && "message" in err ? String(err.message) : "No se pudo enviar el enlace"); } finally { setLoading(false); } return; }
     try {
-      if (mode === "login") await signIn(email, password);
-      else {
+      if (mode === "login") {
+        await signIn(email, password);
+        await offerAppInstall();
+      } else {
         const newSession = await signUp(email, password, name, flow);
         if (!newSession) setSent(true);
-        else await tryEnablePushOnSignup();
+        else {
+          await tryEnablePushOnSignup();
+          await offerAppInstall();
+        }
       }
     } catch (error) { toast.error(mode === "login" ? "No hemos podido entrar" : "No hemos podido crear la cuenta", { description: error && typeof error === "object" && "message" in error ? String(error.message) : "Inténtalo de nuevo" }); }
     finally { setLoading(false); }

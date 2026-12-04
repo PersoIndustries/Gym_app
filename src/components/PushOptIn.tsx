@@ -8,6 +8,7 @@ import { useSession } from "@/lib/auth/session";
 import { enablePush, pushEnabledHere, pushSupported } from "@/lib/data/notifications";
 import { clearPushOptInSkip, hasSkippedPushOptIn, skipPushOptIn } from "@/lib/push/opt-in";
 import { getPushKey } from "@/lib/push/push.functions";
+import { offerAppInstall } from "@/lib/pwa/install";
 
 /** Asks once (until enabled or skipped) so athletes get cancellations and WOD notices on this device. */
 export function PushOptIn() {
@@ -50,6 +51,7 @@ export function PushOptIn() {
       clearPushOptInSkip(user.id);
       setOpen(false);
       toast.success("Avisos activados en este dispositivo");
+      await offerAppInstall();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "No se pudieron activar los avisos");
     } finally {

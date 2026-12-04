@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { ensurePushServiceWorker, PUSH_SW } from "@/lib/pwa/install";
 
 export const noticePrefsQuery = (userId?: string) => queryOptions({
   queryKey: ["notice-prefs", userId], enabled: !!userId,
@@ -18,19 +19,17 @@ export async function saveNoticePrefs(userId: string, disabled: string[]) {
 
 export const pushSupported = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
-const SW = "/push-sw.js";
-
 export async function pushEnabledHere(): Promise<boolean> {
   if (!pushSupported() || Notification.permission !== "granted") return false;
-  const reg = await navigator.serviceWorker.getRegistration(SW);
+  const reg = await navigator.serviceWorker.getRegistration(PUSH_SW);
   return !!(await reg?.pushManager.getSubscription());
 }
 
 export async function enablePush(getKey: () => Promise<{ key: string }>) {
   if (!pushSupported()) throw new Error("Este navegador no admite avisos");
   if ((await Notification.requestPermission()) !== "granted") throw new Error("Has bloqueado los avisos. Actívalos en los ajustes del navegador.");
-  const reg = await navigator.serviceWorker.register(SW);
-  await navigator.serviceWorker.ready;
+  await ensurePushServiceWorker();
+  const reg = await navigator.serviceWorker.ready;
   const { key } = await getKey();
   const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   const json = sub.toJSON();
@@ -41,7 +40,7 @@ export async function enablePush(getKey: () => Promise<{ key: string }>) {
 }
 
 export async function disablePush() {
-  const reg = await navigator.serviceWorker.getRegistration(SW);
+  const reg = await navigator.serviceWorker.getRegistration(PUSH_SW);
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
   const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
