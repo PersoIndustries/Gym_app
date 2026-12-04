@@ -125,7 +125,17 @@
     border-color: var(--color-border);
   }
 
+  html {
+    height: 100%;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: none;
     background-color: var(--color-background);
     background-image: var(--brand-background);
     background-size: 180% 180%;
@@ -134,7 +144,22 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    /* App-like: no accidental text selection / copy on chrome and titles. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
+
+  input,
+  textarea,
+  select,
+  [contenteditable="true"],
+  .select-text {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
   h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 }
 
