@@ -31,9 +31,27 @@ function Dashboard() {
     const today = classes.filter((c) => new Date(c.starts_at).toDateString() === new Date().toDateString());
     const risky = classes.filter((c) => atRisk(c, cnt(c.id)));
     const occ = today.reduce((a, c) => a + occupied(cnt(c.id)), 0); const cap = today.reduce((a, c) => a + c.capacity, 0);
+    const mineTeaching = classes
+      .filter((c) => c.coach_id === user?.id && c.status !== "cancelled" && new Date(c.ends_at) > new Date())
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+      .slice(0, 6);
+    const whenStaff = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
     return (
       <AppShell title={tenantName ?? "Panel del box"}>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <section className="mt-2">
+          <h2 className="mb-3 font-semibold">Tus clases</h2>
+          {mineTeaching.length ? (
+            <div className="space-y-2">{mineTeaching.map((c) => (
+              <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="flex items-center justify-between gap-3 rounded-lg border border-border border-l-4 border-l-primary bg-card p-4 hover:border-primary">
+                <span className="min-w-0"><span className="block truncate font-semibold">{c.title}</span><span className="block text-sm capitalize text-muted-foreground">{whenStaff(c.starts_at)} · {confirmed(cnt(c.id))}/{c.min_attendees} mín. · {occupied(cnt(c.id))}/{c.capacity} plazas</span></span>
+                <span className="shrink-0 text-xs font-medium text-primary">Abrir</span>
+              </Link>
+            ))}</div>
+          ) : (
+            <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">No tienes clases asignadas esta semana.</p>
+          )}
+        </section>
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Clases hoy" value={today.length} /><Stat label="Clases semana" value={classes.length} /><Stat label="En riesgo de cancelarse" value={risky.length} /><Stat label="Ocupación hoy" value={`${cap ? Math.round((occ / cap) * 100) : 0}%`} />
         </div>
         {risky.length > 0 && <section className="mt-6"><h2 className="mb-2 font-semibold">Clases sin mínimo</h2><div className="space-y-2">{risky.map((c) => (
