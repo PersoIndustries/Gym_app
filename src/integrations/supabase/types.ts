@@ -1845,6 +1845,29 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_user_notifications: {
+        Args: { _limit: number; _user: string }
+        Returns: {
+          body: string
+          claimed_at: string | null
+          created_at: string
+          dedupe_key: string
+          id: string
+          kind: string
+          sent_at: string | null
+          tenant_id: string | null
+          title: string
+          updated_at: string
+          url: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       class_attendance: {
         Args: { _from: string; _tenant: string; _to: string }
         Returns: {

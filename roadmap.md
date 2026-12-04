@@ -62,4 +62,4 @@
 # Avisos al teléfono
 - [x] Perfil → Avisos, cola en SQL, envío y botón «Avisar del entreno» (sin probar en un teléfono real).
 - [ ] Probar en Android e iPhone instalado; los avisos por hora solo arrancan tras publicar la app en Lovable.
-- [ ] Ampliar `supabase/tests/tenant_isolation.sql` con `notifications`.
+- [ ] Comprobar aislamiento de avisos, dispositivos, preferencias y funciones de envío con `supabase/tests/tenant_isolation.sql`.

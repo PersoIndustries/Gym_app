@@ -44,6 +44,14 @@ begin
   insert into public.tenant_settings(tenant_id,facilities_enabled) values(ta,false) on conflict (tenant_id) do update set facilities_enabled=false;
   insert into public.facilities(id,tenant_id,name,kind) values(fa,ta,'Sauna A','sauna');
 
+  insert into public.push_subscriptions(user_id,endpoint,p256dh,auth) values
+    (a_ath,'https://fcm.googleapis.com/isolation-a-'||ta,'test','test'),
+    (b_ath,'https://fcm.googleapis.com/isolation-b-'||tb,'test','test');
+  insert into public.notification_prefs(user_id,disabled) values (a_ath,'{}'),(b_ath,array['weekly_digest']);
+  insert into public.notifications(user_id,tenant_id,kind,title,body,dedupe_key) values
+    (a_ath,ta,'class_reminder','A','A','isolation-a'),
+    (b_ath,tb,'class_reminder','B','B','isolation-b');
+
   foreach u in array array[a_ath, a_adm] loop
     perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
     execute 'set local role authenticated';
@@ -59,6 +67,18 @@ begin
     select count(*) into n from public.class_attendees(cb);                 if n <> 0 then raise exception 'FAIL % ve asistentes B', u; end if;
     select count(*) into n from public.class_attendance(tb, now() - interval '1 day', now() + interval '9 day'); if n <> 0 then raise exception 'FAIL % ve contadores B', u; end if;
     checks := checks + 9;
+
+    select count(*) into n from public.notifications where tenant_id=tb; if n<>0 then raise exception 'FAIL % lee avisos B',u; end if;
+    select count(*) into n from public.push_subscriptions where user_id=b_ath; if n<>0 then raise exception 'FAIL % lee dispositivos B',u; end if;
+    select count(*) into n from public.notification_prefs where user_id=b_ath; if n<>0 then raise exception 'FAIL % lee preferencias B',u; end if;
+    select count(*) into n from public.notifications where user_id=a_ath;
+    if (u=a_ath and n<>1) or (u=a_adm and n<>0) then raise exception 'FAIL % privacidad de avisos del atleta A',u; end if;
+    update public.notification_prefs set disabled='{}' where user_id=b_ath; get diagnostics n=row_count; if n<>0 then raise exception 'FAIL modifica preferencias B'; end if;
+    delete from public.push_subscriptions where user_id=b_ath; get diagnostics n=row_count; if n<>0 then raise exception 'FAIL borra dispositivos B'; end if;
+    blocked:=false; begin perform public.claim_notifications(1); exception when insufficient_privilege then blocked:=true; end; if not blocked then raise exception 'FAIL reclama cola global'; end if;
+    blocked:=false; begin perform public.claim_user_notifications(b_ath,1); exception when insufficient_privilege then blocked:=true; end; if not blocked then raise exception 'FAIL reclama cola B'; end if;
+    blocked:=false; begin perform public.notify_wod(cb,null); exception when others then blocked:=true; end; if not blocked then raise exception 'FAIL avisa WOD de B'; end if;
+    checks:=checks+9;
 
     select count(*) into n from public.activity_types where tenant_id=tb; if n<>0 then raise exception 'FAIL lee logos de tipos B'; end if;
     update public.activity_types set logo_url='https://example.com/hack.webp' where tenant_id=tb; get diagnostics n=row_count; if n<>0 then raise exception 'FAIL modifica logos de tipos B'; end if;

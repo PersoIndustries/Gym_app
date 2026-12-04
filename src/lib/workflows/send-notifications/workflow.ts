@@ -23,7 +23,9 @@ export const sendNotifications = createWorkflow({
 - Envía como máximo 200 avisos por ejecución; el resto sale en la siguiente.
 - No envía avisos preparados hace más de 6 horas.
 - Si un dispositivo ya no acepta avisos, lo da de baja.
-- Marca cada aviso como enviado para no repetirlo.`,
+- Respeta las preferencias actuales aunque el aviso ya estuviera en cola.
+- Conserva los fallos temporales para intentarlo de nuevo; un dispositivo que ya recibió el aviso puede recibirlo otra vez si otro dispositivo falla.
+- Cierra cada aviso solo cuando todos sus dispositivos lo aceptan o ya no están disponibles.`,
   } });
   return { sent };
 });
