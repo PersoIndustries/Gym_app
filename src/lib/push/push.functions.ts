@@ -55,5 +55,17 @@ export const flushPush = createServerFn({ method: "POST" })
   }
   // WOD notices are queued for attendees, so flushing must process the shared queue, not only caller's user_id.
   const sent = await sendPending();
-  return { sent, readiness };
+  // People reached for this class WOD (unique users), not device deliveries or other queued kinds.
+  let people = 0;
+  if (classId) {
+    const { data: delivered } = await supabaseAdmin
+      .from("notifications")
+      .select("user_id")
+      .eq("kind", "wod_published")
+      .eq("url", `/class/${classId}`)
+      .not("sent_at", "is", null)
+      .gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString());
+    people = new Set((delivered ?? []).map((r) => r.user_id)).size;
+  }
+  return { sent, readiness, people };
 });

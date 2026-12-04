@@ -10,6 +10,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { notifyWod } from "@/lib/data/notifications";
 import { flushPush } from "@/lib/push/push.functions";
 
+type Readiness = { booked: number; withSubscription: number; disabled: number; ready: number; recentCount: number };
+
 /** Staff control: tell the people going to a class that its content is ready, now or at a chosen time. */
 export function WodNotice({ classId, startsAt, scheduledAt, onDone }: { classId: string; startsAt: string; scheduledAt?: string | null; onDone: () => void }) {
   const [open, setOpen] = useState(false);
@@ -18,15 +20,15 @@ export function WodNotice({ classId, startsAt, scheduledAt, onDone }: { classId:
   const send = useMutation({
     mutationFn: async (at: Date | null) => {
       const n = await notifyWod(classId, at);
-      if (at) return { n, at, sent: 0, readiness: null as null | { booked: number; withSubscription: number; disabled: number; ready: number; recentCount: number } };
+      if (at) return { n, at, people: 0, readiness: null as Readiness | null };
       const flushResult = await flush({ data: { classId } }).catch(() => null);
-      return { n, at, sent: flushResult?.sent ?? 0, readiness: flushResult?.readiness ?? null };
+      return { n, at, people: flushResult?.people ?? 0, readiness: flushResult?.readiness ?? null };
     },
-    onSuccess: ({ n, at, sent, readiness }) => {
+    onSuccess: ({ n, at, people, readiness }) => {
       if (at) {
         toast.success(`Aviso programado para el ${at.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`);
-      } else if (sent > 0) {
-        toast.success(`Aviso enviado a ${sent} ${sent === 1 ? "persona" : "personas"}`);
+      } else if (people > 0) {
+        toast.success(`Aviso enviado a ${people} ${people === 1 ? "persona" : "personas"}`);
       } else if (n === 0) {
         toast.success("Nadie apuntado a quien avisar");
       } else if (readiness && readiness.withSubscription === 0) {
@@ -34,7 +36,7 @@ export function WodNotice({ classId, startsAt, scheduledAt, onDone }: { classId:
       } else if (readiness && readiness.ready === 0 && readiness.disabled > 0) {
         toast.error("Los apuntados tienen desactivado el aviso de entreno publicado.");
       } else {
-        toast.error(n > 0 ? "No se pudo entregar el aviso (cola vacía). Revisa avisos push en el móvil." : "Nadie apuntado a quien avisar");
+        toast.error(n > 0 ? "No se pudo entregar el aviso. Revisa avisos push en el móvil." : "Nadie apuntado a quien avisar");
       }
       setOpen(false);
       onDone();
