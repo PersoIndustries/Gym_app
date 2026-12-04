@@ -125,17 +125,7 @@
     border-color: var(--color-border);
   }
 
-  html {
-    height: 100%;
-    overflow-x: hidden;
-    -webkit-text-size-adjust: 100%;
-  }
-
   body {
-    min-height: 100%;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior-y: none;
     background-color: var(--color-background);
     background-image: var(--brand-background);
     background-size: 180% 180%;
