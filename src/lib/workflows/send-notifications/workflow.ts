@@ -17,7 +17,7 @@ export const sendNotifications = createWorkflow({
 - No prepara avisos para quien ha apagado ese tipo en su perfil ni para quien no tiene los avisos activados en ningún dispositivo.
 - Borra los avisos con más de 30 días.`,
   } });
-  const sent = await ctx.step("send-pending-notices", () => sendPending(), { meta: {
+  const sent = await ctx.step("send-pending-notices", () => sendPending(), { timeout: 600000, meta: {
     title: "Enviar avisos pendientes",
     description: `Envía al teléfono o navegador de cada persona los avisos que hay en cola, incluidos los de plaza liberada, clase cancelada y evento nuevo.
 - Envía como máximo 200 avisos por ejecución; el resto sale en la siguiente.

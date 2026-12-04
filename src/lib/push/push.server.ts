@@ -26,7 +26,7 @@ export async function queueDue(): Promise<void> {
 export async function sendPending(userId?: string): Promise<number> {
   const keys = await vapid();
   const { data: rows, error } = userId
-    ? await supabaseAdmin.rpc("claim_user_notifications", { _user: userId, _limit: 20 })
+    ? await supabaseAdmin.rpc("claim_user_notifications", { _user: userId, _limit: 200 })
     : await supabaseAdmin.rpc("claim_notifications", { _limit: 200 });
   if (error) throw new Error(error.message);
   if (!rows || rows.length === 0) return 0;

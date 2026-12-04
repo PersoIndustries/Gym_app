@@ -28,10 +28,10 @@ describe("queued push sender", () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-  it("claims only the signed-in user's immediate notices", async () => {
+  it("scopes immediate claims to the signed-in user and their gyms", async () => {
     mocks.fetch.mockResolvedValue({ status: 201 });
     expect(await sendPending("user-a")).toBe(1);
-    expect(mocks.rpc).toHaveBeenCalledWith("claim_user_notifications", { _user: "user-a", _limit: 20 });
+    expect(mocks.rpc).toHaveBeenCalledWith("claim_user_notifications", { _user: "user-a", _limit: 200 });
     expect(completed).toEqual(["notice-a"]);
     expect(mocks.fetch).toHaveBeenCalledWith("https://fcm.googleapis.com/a", expect.objectContaining({ redirect: "error", signal: expect.any(AbortSignal) }));
   });
