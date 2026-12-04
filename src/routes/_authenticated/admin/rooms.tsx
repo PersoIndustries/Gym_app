@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Plus, AlertTriangle } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, AlertTriangle, Pencil, Trash2, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { ActivityMark } from "@/components/ActivityMark";
@@ -31,6 +31,8 @@ function Rooms() {
   const [day, setDay] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; });
   const [coach, setCoach] = useState("all");
   const [name, setName] = useState("");
+  const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
+  const [editingRoomName, setEditingRoomName] = useState("");
   const offset = Math.floor((day.getTime() - weekRange(0).from.getTime()) / (7 * 864e5));
   const { data } = useQuery(classesQuery(tenantId, offset));
   const { data: facilities = [] } = useQuery(facilitiesQuery(tenantId));
@@ -43,6 +45,18 @@ function Rooms() {
   const cols = [...rooms.map(r => ({ id: r.id as string | null, name: r.name })), ...(list.some(c => !c.facility_id) ? [{ id: null, name: "Sin sala" }] : [])];
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["facilities", tenantId] }); void qc.invalidateQueries({ queryKey: ["activities", tenantId] }); };
   const addRoom = useMutation({ mutationFn: async () => { if (!tenantId || !name.trim()) throw new Error("Escribe el nombre de la sala"); const r = await supabase.from("facilities").insert({ tenant_id: tenantId, name: name.trim(), kind: "other", internal: true, active: false }); if (r.error) throw r.error; }, onSuccess: () => { setName(""); refresh(); toast.success("Sala creada"); }, onError: err });
+  const renameRoom = useMutation({ mutationFn: async (v: { id: string; name: string }) => { if (!tenantId || !v.name.trim()) throw new Error("Escribe el nombre de la sala"); const r = await supabase.from("facilities").update({ name: v.name.trim() }).eq("id", v.id).eq("tenant_id", tenantId); if (r.error) throw r.error; }, onSuccess: () => { setEditingRoomId(null); setEditingRoomName(""); refresh(); toast.success("Sala actualizada"); }, onError: err });
+  const removeRoom = useMutation({ mutationFn: async (id: string) => {
+    if (!tenantId) throw new Error("No hay box activo");
+    const a = await supabase.from("activity_types").update({ facility_id: null }).eq("tenant_id", tenantId).eq("facility_id", id);
+    if (a.error) throw a.error;
+    const t = await supabase.from("class_templates").update({ facility_id: null }).eq("tenant_id", tenantId).eq("facility_id", id);
+    if (t.error) throw t.error;
+    const c = await supabase.from("classes").update({ facility_id: null }).eq("tenant_id", tenantId).eq("facility_id", id);
+    if (c.error) throw c.error;
+    const d = await supabase.from("facilities").delete().eq("id", id).eq("tenant_id", tenantId);
+    if (d.error) throw d.error;
+  }, onSuccess: () => { refresh(); toast.success("Sala eliminada"); }, onError: err });
   const setDefault = useMutation({ mutationFn: async (v: { activity: string; room: string | null }) => { const r = await supabase.from("activity_types").update({ facility_id: v.room }).eq("id", v.activity); if (r.error) throw r.error; }, onSuccess: refresh, onError: err });
   const move = (n: number) => setDay(d => { const x = new Date(d); x.setDate(x.getDate() + n); return x; });
   const top = (iso: string) => { const d = new Date(iso); return (d.getHours() + d.getMinutes() / 60 - START_H) * PX; };
@@ -67,7 +81,23 @@ function Rooms() {
               <section className="space-y-4">
                 <div><h2 className="mb-2 font-semibold">Salas del box</h2><p className="mb-2 text-sm text-muted-foreground">Uso interno: los socios no las reservan, solo ven en su clase dónde se hace.</p>
                   <div className="flex gap-2"><Input placeholder="Box principal, Sala 2…" value={name} onChange={e => setName(e.target.value)} /><Button disabled={addRoom.isPending} onClick={() => addRoom.mutate()}><Plus className="mr-1 h-4 w-4" />Sala</Button></div>
-                  {rooms.length > 0 && <p className="mt-2 text-sm text-muted-foreground">{rooms.map(r => r.name).join(" · ")}</p>}</div>
+                  {rooms.length > 0 && <div className="mt-3 space-y-2">{rooms.map((r) => (
+                    <div key={r.id} className="flex items-center gap-2 rounded-lg border border-border bg-card p-2">
+                      {editingRoomId === r.id ? (
+                        <>
+                          <Input value={editingRoomName} onChange={(e) => setEditingRoomName(e.target.value)} aria-label={`Nombre de ${r.name}`} />
+                          <Button size="icon" variant="ghost" aria-label="Guardar sala" disabled={renameRoom.isPending} onClick={() => renameRoom.mutate({ id: r.id, name: editingRoomName })}><Check className="h-4 w-4" /></Button>
+                          <Button size="icon" variant="ghost" aria-label="Cancelar edición" onClick={() => { setEditingRoomId(null); setEditingRoomName(""); }}><X className="h-4 w-4" /></Button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="min-w-0 flex-1 truncate text-sm">{r.name}</span>
+                          <Button size="icon" variant="ghost" aria-label={`Editar ${r.name}`} onClick={() => { setEditingRoomId(r.id); setEditingRoomName(r.name); }}><Pencil className="h-4 w-4" /></Button>
+                          <Button size="icon" variant="ghost" aria-label={`Eliminar ${r.name}`} onClick={() => confirm(`¿Eliminar ${r.name}?`) && removeRoom.mutate(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        </>
+                      )}
+                    </div>
+                  ))}</div>}</div>
                 {rooms.length > 0 && <div><h2 className="mb-2 font-semibold">Sala habitual por actividad</h2><p className="mb-2 text-sm text-muted-foreground">Las clases nuevas de esa actividad se colocan en su sala automáticamente.</p>
                   <div className="space-y-2">{activities.map(a => <div key={a.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3"><span className="flex min-w-0 items-center gap-2 text-sm font-medium"><ActivityMark url={a.logo_url} name={a.name} className="h-7 w-7 shrink-0" /><span className="truncate">{a.name}</span></span><div className="w-44"><Select value={a.facility_id ?? "none"} onValueChange={v => setDefault.mutate({ activity: a.id, room: v === "none" ? null : v })}><SelectTrigger aria-label={`Sala de ${a.name}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin sala</SelectItem>{rooms.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></div></div>)}</div></div>}
               </section>
