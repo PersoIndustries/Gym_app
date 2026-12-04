@@ -24,36 +24,11 @@ export async function queueDue(): Promise<void> {
 
 /** Sends queued notices to every device of each recipient; returns how many were delivered. */
 export async function sendPending(userId?: string): Promise<number> {
-  // #region agent log
-  fetch('http://127.0.0.1:7364/ingest/d0235065-e337-40ce-b73f-66ddc4547e1c',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'01314c'},body:JSON.stringify({sessionId:'01314c',runId:'wod-notice-debug',hypothesisId:'H1',location:'src/lib/push/push.server.ts:27',message:'sendPending entered',data:{userFilter:userId??null},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
-  let keys: Awaited<ReturnType<typeof vapid>>;
-  try {
-    keys = await vapid();
-  } catch (e) {
-    // #region agent log
-    fetch('http://127.0.0.1:7364/ingest/d0235065-e337-40ce-b73f-66ddc4547e1c',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'01314c'},body:JSON.stringify({sessionId:'01314c',runId:'wod-notice-debug',hypothesisId:'H6',location:'src/lib/push/push.server.ts:34',message:'vapid init failed',data:{error:e instanceof Error?e.message:String(e)},timestamp:Date.now()})}).catch(()=>{});
-    // #endregion
-    throw e;
-  }
-  // #region agent log
-  fetch('http://127.0.0.1:7364/ingest/d0235065-e337-40ce-b73f-66ddc4547e1c',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'01314c'},body:JSON.stringify({sessionId:'01314c',runId:'wod-notice-debug',hypothesisId:'H1',location:'src/lib/push/push.server.ts:39',message:'vapid init ok',data:{userFilter:userId??null},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
-  const { count: pendingCount } = await supabaseAdmin
-    .from("notifications")
-    .select("id", { head: true, count: "exact" })
-    .is("sent_at", null)
-    .gt("created_at", new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString());
-  // #region agent log
-  fetch('http://127.0.0.1:7364/ingest/d0235065-e337-40ce-b73f-66ddc4547e1c',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'01314c'},body:JSON.stringify({sessionId:'01314c',runId:'wod-notice-debug',hypothesisId:'H7',location:'src/lib/push/push.server.ts:47',message:'pending notifications before claim',data:{userFilter:userId??null,pendingCount:pendingCount??0},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
+  const keys = await vapid();
   const { data: rows, error } = userId
     ? await supabaseAdmin.rpc("claim_user_notifications", { _user: userId, _limit: 200 })
     : await supabaseAdmin.rpc("claim_notifications", { _limit: 200 });
   if (error) throw new Error(error.message);
-  // #region agent log
-  fetch('http://127.0.0.1:7364/ingest/d0235065-e337-40ce-b73f-66ddc4547e1c',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'01314c'},body:JSON.stringify({sessionId:'01314c',runId:'wod-notice-debug',hypothesisId:'H3',location:'src/lib/push/push.server.ts:35',message:'claimed notifications',data:{userFilter:userId??null,claimedCount:rows?.length??0,kinds:[...new Set((rows??[]).map(r=>r.kind))]},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
   if (!rows || rows.length === 0) return 0;
   const users = [...new Set(rows.map((r) => r.user_id))];
   const { data: subs, error: subError } = await supabaseAdmin.from("push_subscriptions").select("id,user_id,endpoint,p256dh,auth").in("user_id", users).limit(1000);
@@ -66,9 +41,6 @@ export async function sendPending(userId?: string): Promise<number> {
     if (prefs?.some((p) => p.user_id === n.user_id && p.disabled.includes(n.kind))) return [];
     return (subs ?? []).filter((s) => s.user_id === n.user_id).map((s) => ({ n, s }));
   });
-  // #region agent log
-  fetch('http://127.0.0.1:7364/ingest/d0235065-e337-40ce-b73f-66ddc4547e1c',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'01314c'},body:JSON.stringify({sessionId:'01314c',runId:'wod-notice-debug',hypothesisId:'H4',location:'src/lib/push/push.server.ts:49',message:'delivery job sizing',data:{userFilter:userId??null,notifications:rows.length,users:users.length,subscriptions:subs?.length??0,prefs:prefs?.length??0,jobs:jobs.length},timestamp:Date.now()})}).catch(()=>{});
-  // #endregion
   const outcomes = new Map<string, DeliveryOutcome[]>();
   for (const row of rows) outcomes.set(row.id, []);
   const dead = new Set<string>();
