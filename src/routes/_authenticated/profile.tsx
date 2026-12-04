@@ -24,12 +24,13 @@ import { PersonAvatar } from "@/components/PersonAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { changePassword } from "@/lib/data/passwords";
 import { isBoxStaff } from "@/lib/auth/session";
-import { useNavigate } from "@tanstack/react-router";
-import { LogOut } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { BarChart3, Code2, LayoutDashboard, LogOut } from "lucide-react";
 import { signOut } from "@/lib/data/auth";
 import { avatarDataUrl, isValidAvatar } from "@/lib/media/avatar";
 import { useRef } from "react";
 import { NotificationSettings } from "@/components/NotificationSettings";
+import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
 
 function SignOutButton() {
   const qc = useQueryClient(); const navigate = useNavigate(); const { user } = useSession();
@@ -40,7 +41,7 @@ function SignOutButton() {
 export const Route = createFileRoute("/_authenticated/profile")({ head: pageHead("Perfil", "Tu ficha, tus RMs y tu privacidad."), component: Profile });
 
 function Profile() {
-  const { user, tenantId, tenantName, role } = useSession();
+  const { user, tenantId, tenantName, role, platformRole, memberships } = useSession();
   const { data: plan } = useQuery(myPlanQuery(tenantId,user?.id));
   const qc = useQueryClient();
   const { data: rms = {} } = useQuery(myRmsQuery());
@@ -62,11 +63,12 @@ function Profile() {
     if ((rms[lift] ?? null) !== kg) save.mutate({ lift, kg });
   };
   const staff = isBoxStaff(role);
+  const canSwitchContext = memberships.length + (platformRole ? 1 : 0) >= 2;
   return (
     <AppShell title="Perfil">
       <Tabs defaultValue="me">
         <TabsList className="mb-5 flex h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="me">Mi perfil</TabsTrigger><TabsTrigger value="level">Mi nivel</TabsTrigger><TabsTrigger value="notices">Avisos</TabsTrigger><TabsTrigger value="privacy">Privacidad y cuenta</TabsTrigger>{staff && <TabsTrigger value="stats">Mis datos</TabsTrigger>}
+          <TabsTrigger value="me">Mi perfil</TabsTrigger><TabsTrigger value="level">Mi nivel</TabsTrigger><TabsTrigger value="notices">Avisos</TabsTrigger><TabsTrigger value="privacy">Privacidad y cuenta</TabsTrigger>{staff && <TabsTrigger value="stats">Mis datos</TabsTrigger>}{platformRole && <TabsTrigger value="dev">Dev</TabsTrigger>}
         </TabsList>
         <TabsContent value="me"><AccountForm prof={prof} />
       <section className="rounded-xl border border-border bg-card p-5">
@@ -90,13 +92,46 @@ function Profile() {
         </TabsContent>
         <TabsContent value="notices"><NotificationSettings /></TabsContent>
         <TabsContent value="privacy">
+      {!platformRole && canSwitchContext && <ContextSwitcher />}
       <div className="my-5 flex items-center justify-between gap-4 border-y border-border py-4"><div className="flex items-center gap-1"><span>Ocultar mi asistencia</span><InfoHelp label="Privacidad de asistencia">Seguirás apareciendo en la lista, pero los demás verán Anónimo y un icono de interrogación en lugar de tu nombre y foto.</InfoHelp></div><Switch aria-label="Ocultar mi asistencia" checked={prof?.hide_attendance ?? false} disabled={!prof || privacy.isPending} onCheckedChange={v => privacy.mutate(v)} /></div>
           <div className="mb-5 flex items-center justify-between gap-4 border-b border-border pb-4"><div className="flex items-center gap-1"><span>Mostrar mi alias en lugar del nombre</span><InfoHelp label="Alias o nombre">Los demás atletas verán tu alias. Profesores y administradores verán tu alias junto a tu nombre completo.</InfoHelp></div><Switch aria-label="Mostrar mi alias" checked={prof?.show_alias ?? false} disabled={!prof || !prof.alias || alias.isPending} onCheckedChange={v => alias.mutate(v)} /></div>
           <PasswordForm /><HelpForm /><SignOutButton />
         </TabsContent>
         {staff && <TabsContent value="stats"><CoachStats /></TabsContent>}
+        {platformRole && <TabsContent value="dev"><DevPanel platformRole={platformRole} /></TabsContent>}
       </Tabs>
     </AppShell>
+  );
+}
+
+function ContextSwitcher() {
+  return (
+    <section className="mb-5 rounded-xl border border-border bg-card p-5">
+      <h2 className="font-semibold">Cambiar de box</h2>
+      <p className="mb-3 text-sm text-muted-foreground">Elige el gimnasio o la vista con la que quieres trabajar.</p>
+      <RoleSwitcher className="w-full" />
+    </section>
+  );
+}
+
+function DevPanel({ platformRole }: { platformRole: string }) {
+  return (
+    <div className="space-y-5">
+      <section className="rounded-xl border border-border bg-card p-5">
+        <h2 className="font-semibold">Contexto</h2>
+        <p className="mb-1 text-sm text-muted-foreground">Rol de plataforma: <span className="font-medium text-foreground">{platformRole}</span></p>
+        <p className="mb-3 text-sm text-muted-foreground">Cambia entre boxes o abre la consola.</p>
+        <RoleSwitcher className="w-full" />
+      </section>
+      <section className="rounded-xl border border-border bg-card p-5">
+        <h2 className="mb-3 font-semibold">Herramientas</h2>
+        <div className="grid gap-2">
+          <Button asChild variant="outline" className="justify-start"><Link to="/platform"><LayoutDashboard className="h-4 w-4" />Consola plataforma</Link></Button>
+          <Button asChild variant="outline" className="justify-start"><Link to="/metrics"><BarChart3 className="h-4 w-4" />Métricas</Link></Button>
+          <Button asChild variant="outline" className="justify-start"><Link to="/dev"><Code2 className="h-4 w-4" />Dev / Roadmap</Link></Button>
+        </div>
+      </section>
+    </div>
   );
 }
 

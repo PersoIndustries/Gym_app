@@ -34,7 +34,7 @@ export function ViewPickerDialog() {
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) { sessionStorage.setItem("bf.viewPicked", "1"); setOpen(false); } }}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>¿Cómo quieres entrar?</DialogTitle><DialogDescription>Puedes cambiarlo cuando quieras desde el menú.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>¿Cómo quieres entrar?</DialogTitle><DialogDescription>Puedes cambiarlo cuando quieras desde Perfil.</DialogDescription></DialogHeader>
         <div className="space-y-2">
           {options.map((o) => { const Icon = ICON[o.mode]; return (
             <button key={o.key} onClick={() => pick(o)} className="flex w-full items-center gap-3 rounded-lg border border-border bg-card p-3 text-left hover:border-primary">

@@ -66,7 +66,7 @@ export const myRmsQuery = () => queryOptions({
 
 export const templatesQuery = (tenantId: string | null) => queryOptions({
   queryKey: ["templates", tenantId], enabled: !!tenantId,
-  queryFn: async () => tenantId ? must<{ id: string; title: string; weekday: number; start_time: string; duration_min: number; coach_name: string | null; coach_id: string | null; capacity: number; min_attendees: number; cancel_hours_before: number; active: boolean }[]>(
+  queryFn: async () => tenantId ? must<{ id: string; title: string; weekday: number; start_time: string; duration_min: number; coach_name: string | null; coach_id: string | null; activity_type_id: string | null; facility_id: string | null; capacity: number; min_attendees: number; cancel_hours_before: number; active: boolean }[]>(
     await supabase.from("class_templates").select("*").eq("tenant_id", tenantId).order("weekday").order("start_time")) : [],
 });
 

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,6 +21,8 @@ import { pageHead } from "@/lib/seo";
 import { GymCalendar } from "@/components/GymCalendar";
 import { InfoHelp } from "@/components/InfoHelp";
 import { coachesQuery, activitiesQuery } from "@/lib/data/gym";
+import { PersonAvatar } from "@/components/PersonAvatar";
+import { facilitiesQuery } from "@/lib/data/facilities";
 
 export const Route = createFileRoute("/_authenticated/admin/classes")({ head: pageHead("Clases", "Horario, WODs, ejercicios y reglas del box."), component: AdminClasses });
 
@@ -75,41 +78,88 @@ function Schedule({ tenantId }: { tenantId: string }) {
   const { data = [] } = useQuery(templatesQuery(tenantId));
   const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
   const { data: activities = [] } = useQuery(activitiesQuery(tenantId));
-  const blank = { title: "WOD", weekday: 1, start_time: "18:00", duration_min: 60, coach_name: "", coach_id: null as string | null, activity_type_id: null as string | null, capacity: 16, min_attendees: 3, cancel_hours_before: 4 };
+  const { data: facilities = [] } = useQuery(facilitiesQuery(tenantId));
+  const rooms = facilities.filter((r) => r.internal);
+  const blank = { title: "WOD", weekday: 1, start_time: "18:00", duration_min: 60, coach_name: "", coach_id: null as string | null, activity_type_id: null as string | null, facility_id: null as string | null, capacity: 16, min_attendees: 3, cancel_hours_before: 4 };
   const [f, setF] = useState(blank);
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const inv = () => qc.invalidateQueries({ queryKey: ["templates"] });
-  const add = useMutation({ mutationFn: async () => { const row = { ...f, coach_name: f.coach_name || null }; return editing ? ok(await supabase.from("class_templates").update(row).eq("id", editing)) : ok(await supabase.from("class_templates").insert({ ...row, tenant_id: tenantId })); }, onSuccess: () => { toast.success(editing ? "Clase actualizada · se aplica a las próximas semanas generadas" : "Clase añadida al horario"); if (editing) { setEditing(null); setF(blank); } inv(); }, onError: err });
-  const startEdit = (t: (typeof data)[number]) => { setEditing(t.id); setF({ title: t.title, weekday: t.weekday, start_time: t.start_time.slice(0, 5), duration_min: t.duration_min, coach_name: t.coach_name ?? "", coach_id: t.coach_id, activity_type_id: (t as { activity_type_id?: string | null }).activity_type_id ?? null, capacity: t.capacity, min_attendees: t.min_attendees, cancel_hours_before: t.cancel_hours_before }); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const add = useMutation({ mutationFn: async () => { const row = { ...f, coach_name: f.coach_name || null }; return editing ? ok(await supabase.from("class_templates").update(row).eq("id", editing)) : ok(await supabase.from("class_templates").insert({ ...row, tenant_id: tenantId })); }, onSuccess: () => { toast.success(editing ? "Clase actualizada · se aplica a las próximas semanas generadas" : "Clase añadida al horario"); setOpen(false); setEditing(null); setF(blank); inv(); }, onError: err });
+  const startEdit = (t: (typeof data)[number]) => { setEditing(t.id); setF({ title: t.title, weekday: t.weekday, start_time: t.start_time.slice(0, 5), duration_min: t.duration_min, coach_name: t.coach_name ?? "", coach_id: t.coach_id, activity_type_id: t.activity_type_id ?? null, facility_id: t.facility_id ?? null, capacity: t.capacity, min_attendees: t.min_attendees, cancel_hours_before: t.cancel_hours_before }); setOpen(true); };
+  const startCreate = () => { setEditing(null); setF(blank); setOpen(true); };
+  const close = () => { setOpen(false); setEditing(null); setF(blank); };
   const upd = useMutation({ mutationFn: async (v: { id: string; patch: { active: boolean } }) => ok(await supabase.from("class_templates").update(v.patch).eq("id", v.id)), onSuccess: inv, onError: err });
-  const del = useMutation({ mutationFn: async (id: string) => ok(await supabase.from("class_templates").delete().eq("id", id)), onSuccess: inv, onError: err });
+  const del = useMutation({ mutationFn: async (id: string) => ok(await supabase.from("class_templates").delete().eq("id", id)), onSuccess: () => { close(); inv(); }, onError: err });
+  const current = editing ? data.find((t) => t.id === editing) : null;
   return (
     <div className="mt-4 space-y-4">
-      <section className={`rounded-xl border bg-card p-4 ${editing ? "border-primary" : "border-border"}`}>
-        <p className="mb-3 text-sm font-semibold">{editing ? "Editar clase del horario" : "Nueva clase semanal"}</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Nombre" />
-          <Select value={String(f.weekday)} onValueChange={(v) => setF({ ...f, weekday: Number(v) })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{[1, 2, 3, 4, 5, 6, 0].map((d) => <SelectItem key={d} value={String(d)}>{WEEKDAYS[d]}</SelectItem>)}</SelectContent></Select>
-          <Input type="time" value={f.start_time} onChange={(e) => setF({ ...f, start_time: e.target.value })} />
-          <Select value={f.coach_id ?? "none"} onValueChange={id=>{const c=coaches.find(p=>p.user_id===id);setF({...f,coach_id:c?.user_id ?? null,coach_name:c?.full_name ?? ""});}}><SelectTrigger><SelectValue placeholder="Profesor" /></SelectTrigger><SelectContent><SelectItem value="none">Sin profesor</SelectItem>{coaches.map(c=><SelectItem key={c.user_id} value={c.user_id}>{c.full_name}</SelectItem>)}</SelectContent></Select>
-          <label className="text-xs text-muted-foreground">Actividad<Select value={f.activity_type_id ?? "none"} onValueChange={v=>setF({...f,activity_type_id:v==="none"?null:v})}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="none">Sin actividad</SelectItem>{activities.map(a=><SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select></label>
-          <label className="text-xs text-muted-foreground">Minutos<Input type="number" value={f.duration_min} onChange={(e) => setF({ ...f, duration_min: Number(e.target.value) })} /></label>
-          <label className="text-xs text-muted-foreground">Aforo máx.<Input type="number" value={f.capacity} onChange={(e) => setF({ ...f, capacity: Number(e.target.value) })} /></label>
-          <label className="text-xs text-muted-foreground">Mínimo<Input type="number" value={f.min_attendees} onChange={(e) => setF({ ...f, min_attendees: Number(e.target.value) })} /></label>
-          <label className="text-xs text-muted-foreground">Cancelar (h antes)<Input type="number" value={f.cancel_hours_before} onChange={(e) => setF({ ...f, cancel_hours_before: Number(e.target.value) })} /></label>
+      <section className="rounded-xl border border-border bg-card p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Horario fijo</h2>
+            <p className="text-sm text-muted-foreground">Gestiona plantillas semanales y abre cada clase para editarla.</p>
+          </div>
+          <Button size="sm" onClick={startCreate}>Crear nueva clase</Button>
         </div>
-        <div className="mt-3 flex gap-2"><Button size="sm" disabled={add.isPending} onClick={() => add.mutate()}>{editing ? "Guardar cambios" : "Añadir al horario"}</Button>{editing && <Button size="sm" variant="ghost" onClick={() => { setEditing(null); setF(blank); }}>Cancelar</Button>}</div>
       </section>
       {[1, 2, 3, 4, 5, 6, 0].map((d) => { const rows = data.filter((t) => t.weekday === d); if (!rows.length) return null; return (
         <section key={d}><h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{WEEKDAYS[d]}</h3>
           <div className="space-y-1.5">{rows.map((t) => (
-            <div key={t.id} className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm">
-              <span className="w-12 font-display font-bold">{t.start_time.slice(0, 5)}</span>
-              <span className="min-w-0 flex-1 truncate">{t.title} · {t.coach_name ?? "—"} <span className="text-xs text-muted-foreground">({t.min_attendees}-{t.capacity}, {t.cancel_hours_before} h)</span></span>
-              <label className="flex items-center gap-2 text-xs"><Switch checked={t.active} onCheckedChange={(v) => upd.mutate({ id: t.id, patch: { active: v } })} aria-label={`Generar ${t.title} cada semana`} />{t.active ? "Se genera cada semana" : "Pausada"}</label>
-              <button aria-label={`Editar ${t.title}`} onClick={() => startEdit(t)} className="text-muted-foreground hover:text-primary"><Pencil className="h-4 w-4" /></button>
-              <button aria-label="Borrar" onClick={() => confirm("¿Quitar del horario?") && del.mutate(t.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
-            </div>))}</div></section>); })}
+            <button key={t.id} type="button" onClick={() => startEdit(t)} className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm text-left transition-colors hover:border-primary/50 hover:bg-accent/30">
+              <span className="w-12 shrink-0 font-display font-bold">{t.start_time.slice(0, 5)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{t.title}</p>
+                <p className="text-xs text-muted-foreground">{t.min_attendees}-{t.capacity} plazas · cierre {t.cancel_hours_before} h</p>
+              </div>
+              <PersonAvatar name={t.coach_name ?? "Sin profesor"} url={coaches.find(c => c.user_id === t.coach_id)?.avatar_url ?? null} className="h-7 w-7 shrink-0" />
+              {!t.active && <Badge variant="secondary" className="shrink-0">Pausada</Badge>}
+            </button>))}</div></section>); })}
+
+      <Dialog open={open} onOpenChange={(v) => { if (!v) close(); else setOpen(true); }}>
+        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editing ? "Editar clase del horario" : "Crear nueva clase"}</DialogTitle>
+            <DialogDescription>Los cambios se aplican en las próximas semanas generadas desde el horario fijo.</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Nombre" />
+            <Select value={String(f.weekday)} onValueChange={(v) => setF({ ...f, weekday: Number(v) })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{[1, 2, 3, 4, 5, 6, 0].map((d) => <SelectItem key={d} value={String(d)}>{WEEKDAYS[d]}</SelectItem>)}</SelectContent></Select>
+            <Input type="time" value={f.start_time} onChange={(e) => setF({ ...f, start_time: e.target.value })} />
+            <Select value={f.coach_id ?? "none"} onValueChange={id => { const c = coaches.find(p => p.user_id === id); setF({ ...f, coach_id: c?.user_id ?? null, coach_name: c?.full_name ?? "" }); }}><SelectTrigger><SelectValue placeholder="Profesor" /></SelectTrigger><SelectContent><SelectItem value="none">Sin profesor</SelectItem>{coaches.map(c => <SelectItem key={c.user_id} value={c.user_id}>{c.full_name}</SelectItem>)}</SelectContent></Select>
+            <label className="text-xs text-muted-foreground">Actividad<Select value={f.activity_type_id ?? "none"} onValueChange={v => setF({ ...f, activity_type_id: v === "none" ? null : v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin actividad</SelectItem>{activities.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select></label>
+            <label className="text-xs text-muted-foreground">Sala<Select value={f.facility_id ?? "none"} onValueChange={v => setF({ ...f, facility_id: v === "none" ? null : v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin sala</SelectItem>{rooms.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></label>
+            <label className="text-xs text-muted-foreground">Minutos<Input type="number" value={f.duration_min} onChange={(e) => setF({ ...f, duration_min: Number(e.target.value) })} /></label>
+            <label className="text-xs text-muted-foreground">Aforo máx.<Input type="number" value={f.capacity} onChange={(e) => setF({ ...f, capacity: Number(e.target.value) })} /></label>
+            <label className="text-xs text-muted-foreground">Mínimo<Input type="number" value={f.min_attendees} onChange={(e) => setF({ ...f, min_attendees: Number(e.target.value) })} /></label>
+            <label className="text-xs text-muted-foreground">Cancelar (h antes)<Input type="number" value={f.cancel_hours_before} onChange={(e) => setF({ ...f, cancel_hours_before: Number(e.target.value) })} /></label>
+          </div>
+
+          {editing && current && (
+            <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
+              <div>
+                <p className="text-sm font-medium">Estado de la plantilla</p>
+                <p className="text-xs text-muted-foreground">{current.active ? "Activa para nuevas semanas" : "Pausada, no se generará"}</p>
+              </div>
+              <Switch checked={current.active} onCheckedChange={(v) => upd.mutate({ id: current.id, patch: { active: v } })} aria-label={`Activar plantilla ${current.title}`} />
+            </div>
+          )}
+
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+            <div>
+              {editing && (
+                <Button variant="destructive" disabled={del.isPending} onClick={() => confirm("¿Quitar del horario? Esta plantilla ya no se usará al generar semanas.") && del.mutate(editing)}>
+                  <Trash2 className="h-4 w-4" />Eliminar
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={close}>Cancelar</Button>
+              <Button disabled={add.isPending} onClick={() => add.mutate()}>{editing ? "Guardar cambios" : "Crear clase"}</Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
