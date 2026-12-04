@@ -35,7 +35,7 @@ export function NotificationSettings() {
         <Switch aria-label="Avisos en este dispositivo" checked={here} disabled={!supported || device.isPending} onCheckedChange={(v) => device.mutate(v)} />
       </div>
       {supported === false && <p className="mt-3 text-sm text-warning">Este navegador no admite avisos. En iPhone, abre la app en Safari, pulsa Compartir → «Añadir a pantalla de inicio» y actívalos desde la app instalada. En Android, usa Chrome (no el navegador del sistema) e inicia sesión con la cuenta del atleta antes de activarlos.</p>}
-      {supported && !here && <p className="mt-3 text-sm text-muted-foreground">Sin este interruptor, el box no puede avisarte del entreno en este móvil.</p>}
+      {supported && !here && <p className="mt-3 text-sm text-muted-foreground">Actívalo para enterarte de cancelaciones, plazas liberadas y cuando publiquen el entreno.</p>}
     </section>
     {NOTICE_GROUPS.map((g) => <section key={g.title}>
       <h2 className="mb-1 font-semibold">{g.title}</h2>

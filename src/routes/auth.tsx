@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { signIn, signUp, signInWithGoogle } from "@/lib/data/auth";
 import { authDestination, validateAuthFlow } from "@/lib/auth/flow";
@@ -11,10 +12,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { Logo } from "@/components/layout/Logo";
 import { appVersionLabel } from "@/lib/app-version";
+import { enablePush, pushSupported } from "@/lib/data/notifications";
 import { requestPasswordReset } from "@/lib/data/passwords";
 import { pageHead } from "@/lib/seo";
 import { BrandImage } from "@/components/BrandImage";
 import { brandingByCodeQuery, useApplyTheme } from "@/lib/brand/use-box-theme";
+import { getPushKey } from "@/lib/push/push.functions";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: validateAuthFlow,
@@ -30,6 +33,7 @@ function AuthPage() {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [name, setName] = useState("");
   const [loading, setLoading] = useState(false); const [sent, setSent] = useState(false);
   const navigate = useNavigate();
+  const getKey = useServerFn(getPushKey);
   const pendingCode = flow.code ?? null;
   const { data: brand } = useQuery(brandingByCodeQuery(pendingCode));
   useApplyTheme(brand?.theme_preset);
@@ -40,6 +44,17 @@ function AuthPage() {
     if (!session.user || session.loading) return;
     void navigate({ ...authDestination(flow, session.realRole, session.platformRole), replace: true });
   }, [flow, session.user, session.loading, session.realRole, session.platformRole, navigate]);
+
+  async function tryEnablePushOnSignup() {
+    if (!pushSupported()) return;
+    try {
+      await enablePush(() => getKey());
+      toast.success("Avisos activados: te avisaremos de cancelaciones y entrenos");
+    } catch {
+      // PushOptIn dialog will ask again after login if permission was not granted.
+    }
+  }
+
   async function google() {
     try { await signInWithGoogle(flow); } catch (error) { toast.error("No se pudo iniciar con Google", { description: error && typeof error === "object" && "message" in error ? String(error.message) : "Inténtalo de nuevo" }); }
   }
@@ -49,7 +64,11 @@ function AuthPage() {
     if (forgot) { try { await requestPasswordReset(email); setResetSent(true); } catch (err) { toast.error(err && typeof err === "object" && "message" in err ? String(err.message) : "No se pudo enviar el enlace"); } finally { setLoading(false); } return; }
     try {
       if (mode === "login") await signIn(email, password);
-      else { const newSession = await signUp(email, password, name, flow); if (!newSession) setSent(true); }
+      else {
+        const newSession = await signUp(email, password, name, flow);
+        if (!newSession) setSent(true);
+        else await tryEnablePushOnSignup();
+      }
     } catch (error) { toast.error(mode === "login" ? "No hemos podido entrar" : "No hemos podido crear la cuenta", { description: error && typeof error === "object" && "message" in error ? String(error.message) : "Inténtalo de nuevo" }); }
     finally { setLoading(false); }
   }
@@ -71,6 +90,7 @@ function AuthPage() {
             {!forgot && mode === "signup" && <div className="space-y-1.5"><Label htmlFor="name">Nombre</Label><Input id="name" value={name} onChange={(e) => setName(e.target.value)} required /></div>}
             <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
             {!forgot && <div className="space-y-1.5"><Label htmlFor="password">Contraseña</Label><Input id="password" type="password" minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} required /></div>}
+            {!forgot && mode === "signup" && <p className="text-xs text-muted-foreground">Al crear la cuenta te pediremos activar avisos en este dispositivo para cancelaciones, plazas liberadas y entrenos publicados.</p>}
             <Button type="submit" className="w-full" disabled={loading || (!!session.user && session.loading)}>{loading || (!!session.user && session.loading) ? "…" : forgot ? "Enviar enlace" : mode === "login" ? "Entrar" : "Crear cuenta"}</Button>
             <Button type="button" variant="link" className="w-full" onClick={() => setForgot(!forgot)}>{forgot ? "Volver a entrar" : "He olvidado mi contraseña"}</Button>
             </>}
