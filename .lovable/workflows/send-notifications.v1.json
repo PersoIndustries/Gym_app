@@ -44,12 +44,13 @@
         "label": "Enviar avisos pendientes",
         "step": {
           "stepId": "send-pending-notices",
-          "description": "Envía al teléfono o navegador de cada persona los avisos que hay en cola, incluidos los de plaza liberada, clase cancelada y evento nuevo.\n- Envía como máximo 200 avisos por ejecución; el resto sale en la siguiente.\n- No envía avisos preparados hace más de 6 horas.\n- Si un dispositivo ya no acepta avisos, lo da de baja.\n- Marca cada aviso como enviado para no repetirlo.",
+          "description": "Envía al teléfono o navegador de cada persona los avisos que hay en cola, incluidos los de plaza liberada, clase cancelada y evento nuevo.\n- Envía como máximo 200 avisos por ejecución; el resto sale en la siguiente.\n- No envía avisos preparados hace más de 6 horas.\n- Si un dispositivo ya no acepta avisos, lo da de baja.\n- Respeta las preferencias actuales aunque el aviso ya estuviera en cola.\n- Conserva los fallos temporales para intentarlo de nuevo; un dispositivo que ya recibió el aviso puede recibirlo otra vez si otro dispositivo falla.\n- Cierra cada aviso solo cuando todos sus dispositivos lo aceptan o ya no están disponibles.",
           "executionPolicy": {
             "maxAttempts": 1,
             "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
             "retryBaseMs": 500,
-            "hasCustomShouldRetry": false
+            "hasCustomShouldRetry": false,
+            "timeoutMs": 600000
           }
         }
       }
