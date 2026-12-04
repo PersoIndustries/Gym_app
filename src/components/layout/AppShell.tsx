@@ -51,7 +51,7 @@ export function AppShell({ title, children, action }: { title: string; children:
         </div>
         <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">{action}{canToggle && <button onClick={toggle} aria-label="Cambiar vista" className="rounded-md p-2 text-muted-foreground"><Eye className="h-5 w-5" /></button>}</div>
       </header>
-      <main className="mx-auto w-full max-w-lg flex-1 overflow-y-auto overscroll-contain px-4 py-5">
+      <main className="mx-auto min-h-0 w-full max-w-lg flex-1 overflow-y-auto overscroll-y-contain px-4 py-5 [-webkit-overflow-scrolling:touch]">
         {canToggle && role === "athlete" && !quota.isPending && !quota.data && <p className="mb-4 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm text-warning">Vista previa como usuario del gym: no tienes cuota asignada, así que verás las clases bloqueadas como un socio sin cuota.</p>}
         {children}
         {tenantName && <footer className="mt-10 flex flex-col items-center gap-2 pb-4">{brand?.logo_url && <BrandImage url={brand.logo_url} alt="" className="h-5 max-w-[5rem] object-contain opacity-70" />}<AppCredit prefix={tenantName} /></footer>}
