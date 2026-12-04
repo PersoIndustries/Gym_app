@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 export const noticePrefsQuery = (userId?: string) => queryOptions({
   queryKey: ["notice-prefs", userId], enabled: !!userId,
   queryFn: async () => {
-    const { data, error } = await supabase.from("notification_prefs").select("disabled").eq("user_id", userId!).maybeSingle();
+    if (!userId) return [];
+    const { data, error } = await supabase.from("notification_prefs").select("disabled").eq("user_id", userId).maybeSingle();
     if (error) throw new Error(error.message);
     return data?.disabled ?? [];
   },
@@ -43,8 +44,9 @@ export async function disablePush() {
   const reg = await navigator.serviceWorker.getRegistration(SW);
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
-  await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
-  await sub.unsubscribe();
+  const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+  if (error) throw new Error(error.message);
+  if (!(await sub.unsubscribe())) throw new Error("No se pudieron desactivar los avisos del navegador");
 }
 
 /** Sends the WOD notice now (at = null) or schedules it. Returns how many people were notified now. */
