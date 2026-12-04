@@ -7,11 +7,22 @@
 // the build fails. Never add compression (compressPublicAssets, vite-plugin-compression):
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+import { readFileSync } from "node:fs";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { workflowsPlugin } from "@lovable.dev/workflows-sdk/vite";
 
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version?: string };
+const appVersion = pkg.version ?? "0.0.0";
+const appBuild = (process.env["COMMIT_REF"] ?? process.env["GITHUB_SHA"] ?? "dev").slice(0, 7);
+
 export default defineConfig({
   plugins: [workflowsPlugin()],
+  vite: {
+    define: {
+      "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
+      "import.meta.env.VITE_APP_BUILD": JSON.stringify(appBuild),
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

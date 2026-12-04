@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { BarChart3, Building2, Code2, LogOut, Ticket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { AppCredit } from "./AppCredit";
 import { Logo } from "./Logo";
 import { RoleSwitcher } from "./RoleSwitcher";
 import { ScreenHelp } from "@/components/ScreenHelp";
@@ -14,7 +15,7 @@ export function ConsoleShell({ title, subtitle, children, action }: { title: str
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 flex h-screen w-16 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-3 lg:w-64 lg:p-5">
-        <div className="hidden lg:block"><Logo /><p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">Consola plataforma</p></div>
+        <div className="hidden lg:block"><Logo /><p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">Consola plataforma</p><div className="mt-3"><AppCredit /></div></div>
         <nav className="mt-2 flex flex-1 flex-col gap-1 lg:mt-8">
           {items.map(({ to, label, icon: Icon }) => (
             <Link key={to} to={to} title={label} className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent" activeProps={{ className: "bg-sidebar-accent text-primary" }}>

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { Logo } from "@/components/layout/Logo";
+import { appVersionLabel } from "@/lib/app-version";
 import { requestPasswordReset } from "@/lib/data/passwords";
 import { pageHead } from "@/lib/seo";
 import { BrandImage } from "@/components/BrandImage";
@@ -76,7 +77,10 @@ function AuthPage() {
             <p className="text-center text-xs text-muted-foreground">Al continuar aceptas los <Link to="/terminos" className="underline hover:text-foreground">términos de uso</Link> y la <Link to="/privacidad" className="underline hover:text-foreground">política de privacidad</Link>.</p>
           </form>
         )}
-        <p className="mt-8 text-center text-[11px] text-muted-foreground">Powered by <span className="font-semibold tracking-wide">JARDIPER</span></p>
+        <div className="mt-8 text-center text-[11px] text-muted-foreground">
+          <p>Powered by <span className="font-semibold tracking-wide">JARDIPER</span></p>
+          <p className="mt-0.5 tabular-nums opacity-70">{appVersionLabel()}</p>
+        </div>
       </div>
     </div>
   );
