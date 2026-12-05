@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSeeEvent, facilitiesVisible, isRelevantForPlan, preferredVariant } from "./events";
+import { canSeeEvent, eventLevelLabel, nextEventStatus, facilitiesVisible, isRelevantForPlan, preferredVariant } from "./events";
 
 describe("eventos", () => {
   it("un evento de comunidad publicado lo ve cualquiera, incluso sin sesión", () => {
@@ -30,4 +30,36 @@ describe("niveles por ejercicio", () => {
   const v = [{ level: "RX ♂", load_kg: 60, percent_rm: null, reps: null }, { level: "RX ♀", load_kg: 40, percent_rm: null, reps: null }];
   it("resalta el peso del nivel preferido", () => expect(preferredVariant(v, "RX ♀")?.load_kg).toBe(40));
   it("sin nivel preferido no resalta ninguno", () => expect(preferredVariant(v, null)).toBeNull());
+});
+
+describe("niveles y revisión de eventos", () => {
+  const pub = (scope: string, origin = "gym") => ({ scope, origin, status: "published" });
+  it("un gimnasio no publica directamente para toda la comunidad: queda en revisión", () => {
+    expect(nextEventStatus("admin", pub("community"))).toBe("review");
+    expect(nextEventStatus("admin", pub("community", "external"))).toBe("review");
+  });
+  it("el evento privado del gimnasio lo publica su admin sin revisión", () => {
+    expect(nextEventStatus("admin", pub("box"))).toBe("published");
+  });
+  it("un evento de gimnasio ya aprobado sigue publicado al editarlo", () => {
+    expect(nextEventStatus("admin", pub("community"), pub("community"))).toBe("published");
+  });
+  it("pasar un evento privado a comunidad, o republicar uno oculto, vuelve a revisión", () => {
+    expect(nextEventStatus("admin", pub("community"), pub("box"))).toBe("review");
+    expect(nextEventStatus("admin", pub("community"), { scope: "community", origin: "gym", status: "hidden" })).toBe("review");
+  });
+  it("la propuesta de un profesor espera primero a su gimnasio y, al aprobarla para la comunidad, a Meowscle", () => {
+    expect(nextEventStatus("coach", pub("community"))).toBe("pending");
+    expect(nextEventStatus("admin", pub("community"), { scope: "community", origin: "gym", status: "pending" })).toBe("review");
+  });
+  it("un evento externo publicado no tiene dueño: solo la plataforma lo cambia", () => {
+    expect(() => nextEventStatus("admin", pub("community", "external"), pub("community", "external"))).toThrow();
+    expect(nextEventStatus("platform", pub("community", "external"), pub("community", "external"))).toBe("published");
+  });
+  it("nombra los cuatro niveles", () => {
+    expect(eventLevelLabel({ scope: "community", origin: "official" })).toBe("Oficial Meowscle");
+    expect(eventLevelLabel({ scope: "community", origin: "external" })).toBe("Evento externo");
+    expect(eventLevelLabel({ scope: "community", origin: "gym" }, "Dys")).toBe("Comunidad · Dys");
+    expect(eventLevelLabel({ scope: "box", origin: "gym" })).toBe("Solo socios del box");
+  });
 });

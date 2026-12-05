@@ -5,7 +5,7 @@ import { assertOk, result } from "./gym";
 import type { EventIntent } from "@/lib/access/events";
 
 export type CommunityEvent = Database["public"]["Tables"]["community_events"]["Row"];
-export type EventInput = Pick<CommunityEvent, "title" | "description" | "location" | "url" | "kind" | "format" | "scope" | "starts_at" | "ends_at" | "price_cents" | "capacity" | "categories" | "activity_type_ids" | "allowed_plan_ids">;
+export type EventInput = Pick<CommunityEvent, "title" | "description" | "location" | "url" | "kind" | "format" | "scope" | "origin" | "starts_at" | "ends_at" | "price_cents" | "capacity" | "categories" | "activity_type_ids" | "allowed_plan_ids">;
 
 /** Eventos de comunidad publicados (público) + internos de mi box. */
 export const calendarEventsQuery = (tenant: string | null) => queryOptions({
@@ -20,6 +20,8 @@ export const calendarEventsQuery = (tenant: string | null) => queryOptions({
 export const moderationEventsQuery = () => queryOptions({ queryKey: ["community-events", "moderation"], queryFn: async () => result(await supabase.from("community_events").select("*, tenants(name)").eq("scope", "community").order("starts_at")) });
 export const eventQuery = (id: string) => queryOptions({ queryKey: ["community-event", id], queryFn: async () => { const r = await supabase.from("community_events").select("*, tenants(name)").eq("id", id).maybeSingle(); if (r.error) throw r.error; return r.data; } });
 export const eventAttendeesQuery = (event: string, tenant: string | null) => queryOptions({ queryKey: ["event-attendees", event, tenant], enabled: !!tenant, queryFn: async () => tenant ? result(await supabase.rpc("event_attendees", { _event: event, _tenant: tenant })) : [] });
+/** Total de personas que van, de todos los gimnasios y sin nombres. */
+export const eventGoingCountQuery = (event: string) => queryOptions({ queryKey: ["event-going", event], queryFn: async () => { const r = await supabase.rpc("event_going_count", { _event: event }); if (r.error) throw r.error; return r.data ?? 0; } });
 export const myParticipationQuery = (event: string, user: string | undefined, tenant: string | null) => queryOptions({ queryKey: ["event-me", event, user, tenant], enabled: !!user && !!tenant, queryFn: async () => (await supabase.from("event_participants").select("*").eq("event_id", event).eq("user_id", user!).eq("tenant_id", tenant!).maybeSingle()).data });
 
 export async function saveEvent(tenant: string | null, id: string | null, e: EventInput) {
@@ -29,7 +31,7 @@ export async function saveEvent(tenant: string | null, id: string | null, e: Eve
   else assertOk(await supabase.from("community_events").insert({ ...e, tenant_id: tenant }));
 }
 export async function deleteEvent(id: string) { assertOk(await supabase.from("community_events").delete().eq("id", id)); }
-export async function moderateEvent(id: string, patch: { status?: string; featured?: boolean }) { assertOk(await supabase.from("community_events").update(patch).eq("id", id)); }
+export async function moderateEvent(id: string, patch: { status?: string; featured?: boolean; review_note?: string | null }) { assertOk(await supabase.from("community_events").update(patch).eq("id", id)); }
 export async function setParticipation(event: string, tenant: string, user: string, p: { intent: EventIntent; looking_for_partner: boolean; category: string | null; note: string | null }) {
   assertOk(await supabase.from("event_participants").upsert({ event_id: event, tenant_id: tenant, user_id: user, ...p }, { onConflict: "event_id,user_id,tenant_id" }));
 }

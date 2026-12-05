@@ -16,7 +16,7 @@ export function EventCard({ e, to, highlight }: { e: CommunityEvent; to: "public
   const body = <>
     <div className="flex flex-wrap items-center gap-2">
       <ActivityMark name="Evento" className="h-9 w-9" />
-      <Badge variant={e.scope === "community" ? "default" : "secondary"}>{e.scope === "community" ? "Comunidad" : "Mi box"}</Badge>
+      <Badge variant={e.scope === "community" ? "default" : "secondary"}>{e.origin === "official" ? "Oficial" : e.origin === "external" ? "Externo" : e.scope === "community" ? "Comunidad" : "Mi box"}</Badge>
       <span className="text-xs text-muted-foreground">{EVENT_KIND_LABEL[e.kind] ?? e.kind} · {EVENT_FORMAT_LABEL[e.format] ?? e.format}</span>
       {e.featured && <Star className="h-4 w-4 text-primary" aria-label="Destacado" />}
       {highlight && <Badge variant="outline" className="border-primary text-primary">Para ti</Badge>}

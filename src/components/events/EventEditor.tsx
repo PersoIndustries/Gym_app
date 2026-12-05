@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { saveEvent, type CommunityEvent } from "@/lib/data/events";
@@ -22,7 +21,7 @@ export function EventEditor({ tenant, event, activities = [] }: { tenant: string
   const start = new Date(Date.now() + 7 * 864e5);
   const [f, setF] = useState(() => ({
     title: event?.title ?? "", description: event?.description ?? "", location: event?.location ?? "", url: event?.url ?? "",
-    kind: event?.kind ?? "competition", format: event?.format ?? "individual", community: tenant ? event?.scope === "community" : true,
+    kind: event?.kind ?? "competition", format: event?.format ?? "individual", level: event ? (event.origin !== "gym" ? event.origin : event.scope === "community" ? "community" : "box") : tenant ? "box" : "external",
     starts_at: local(event?.starts_at ?? start.toISOString()), ends_at: local(event?.ends_at ?? new Date(start.getTime() + 4 * 36e5).toISOString()),
     price: event?.price_cents != null ? String(event.price_cents / 100) : "", capacity: event?.capacity != null ? String(event.capacity) : "",
     categories: (event?.categories ?? ["RX", "Scaled"]).join(", "), activity_type_ids: event?.activity_type_ids ?? [], allowed_plan_ids: event?.allowed_plan_ids ?? [] as string[],
@@ -30,11 +29,11 @@ export function EventEditor({ tenant, event, activities = [] }: { tenant: string
   const save = useMutation({
     mutationFn: () => saveEvent(tenant, event?.id ?? null, {
       title: f.title, description: f.description || null, location: f.location || null, url: f.url || null, kind: f.kind, format: f.format,
-      scope: f.community ? "community" : "box", starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString(),
+      scope: f.level === "box" ? "box" : "community", origin: f.level === "box" || f.level === "community" ? "gym" : f.level, starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString(),
       price_cents: f.price ? Math.round(Number(f.price.replace(",", ".")) * 100) : null, capacity: f.capacity ? Number(f.capacity) : null,
-      categories: f.categories.split(",").map(s => s.trim()).filter(Boolean), activity_type_ids: f.activity_type_ids, allowed_plan_ids: f.community ? [] : f.allowed_plan_ids,
+      categories: f.categories.split(",").map(s => s.trim()).filter(Boolean), activity_type_ids: f.activity_type_ids, allowed_plan_ids: f.level === "box" ? f.allowed_plan_ids : [],
     }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["community-events"] }); qc.invalidateQueries({ queryKey: ["community-event"] }); setOpen(false); toast.success("Evento guardado"); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["community-events"] }); qc.invalidateQueries({ queryKey: ["community-event"] }); setOpen(false); toast.success(tenant && f.level !== "box" && event?.status !== "published" ? "Guardado: se mostrará a la comunidad cuando se apruebe" : "Evento guardado"); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar"),
   });
   return <>
@@ -55,8 +54,14 @@ export function EventEditor({ tenant, event, activities = [] }: { tenant: string
       <label className="text-sm">Categorías (separadas por comas)<Input value={f.categories} onChange={e => setF({ ...f, categories: e.target.value })} /></label>
       <label className="text-sm">Descripción<Textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></label>
       {activities.length > 0 && <fieldset className="text-sm"><legend className="mb-1">Anunciar a socios de</legend><div className="flex flex-wrap gap-2">{activities.map(a => { const on = f.activity_type_ids.includes(a.id); return <Button key={a.id} type="button" size="sm" variant={on ? "default" : "outline"} onClick={() => setF({ ...f, activity_type_ids: on ? f.activity_type_ids.filter(x => x !== a.id) : [...f.activity_type_ids, a.id] })}>{a.name}</Button>; })}</div><p className="mt-1 text-xs text-muted-foreground">Sin selección: se anuncia a todo el box.</p></fieldset>}
-      {tenant && <label className="flex items-center justify-between gap-3 text-sm">Publicar en la comunidad (visible para todos)<Switch checked={f.community} onCheckedChange={community => setF({ ...f, community })} /></label>}
-      {tenant && !f.community && plans.length > 0 && <fieldset className="text-sm"><legend className="mb-1">Quién puede apuntarse</legend><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant={f.allowed_plan_ids.length === 0 ? "default" : "outline"} onClick={() => setF({ ...f, allowed_plan_ids: [] })}>Todo el box</Button>{plans.map(p => { const on = f.allowed_plan_ids.includes(p.id); return <Button key={p.id} type="button" size="sm" variant={on ? "default" : "outline"} onClick={() => setF({ ...f, allowed_plan_ids: on ? f.allowed_plan_ids.filter(x => x !== p.id) : [...f.allowed_plan_ids, p.id] })}>{p.name}</Button>; })}</div><p className="mt-1 text-xs text-muted-foreground">Sin cuotas elegidas puede apuntarse cualquier socio del box. Los eventos de comunidad no piden cuota.</p></fieldset>}
+      <label className="text-sm">Quién lo ve<Select value={f.level} onValueChange={level => setF({ ...f, level })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
+        {tenant ? <><SelectItem value="box">Solo los socios de mi gimnasio</SelectItem><SelectItem value="community">Toda la comunidad · evento de mi gimnasio</SelectItem><SelectItem value="external">Toda la comunidad · evento externo (lo organiza otra entidad)</SelectItem></>
+          : <><SelectItem value="official">Oficial Meowscle</SelectItem><SelectItem value="external">Evento externo, sin dueño</SelectItem></>}
+      </SelectContent></Select>
+        {tenant && f.level === "community" && <span className="mt-1 block text-xs text-muted-foreground">Meowscle lo revisa antes de mostrarlo a toda la comunidad. Tu gimnasio sigue siendo el responsable.</span>}
+        {tenant && f.level === "external" && <span className="mt-1 block text-xs text-muted-foreground">Meowscle lo revisa. Una vez publicado queda sin dueño y solo Meowscle puede cambiarlo.</span>}
+      </label>
+      {tenant && f.level === "box" && plans.length > 0 && <fieldset className="text-sm"><legend className="mb-1">Quién puede apuntarse</legend><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant={f.allowed_plan_ids.length === 0 ? "default" : "outline"} onClick={() => setF({ ...f, allowed_plan_ids: [] })}>Todo el box</Button>{plans.map(p => { const on = f.allowed_plan_ids.includes(p.id); return <Button key={p.id} type="button" size="sm" variant={on ? "default" : "outline"} onClick={() => setF({ ...f, allowed_plan_ids: on ? f.allowed_plan_ids.filter(x => x !== p.id) : [...f.allowed_plan_ids, p.id] })}>{p.name}</Button>; })}</div><p className="mt-1 text-xs text-muted-foreground">Sin cuotas elegidas puede apuntarse cualquier socio del box. Los eventos de comunidad no piden cuota.</p></fieldset>}
       <Button disabled={save.isPending || !f.title.trim()} onClick={() => save.mutate()}>Guardar evento</Button>
     </DialogContent></Dialog>
   </>;
