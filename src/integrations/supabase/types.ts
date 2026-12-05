@@ -308,6 +308,7 @@ export type Database = {
           id: string
           kind: string
           location: string | null
+          origin: string
           price_cents: number | null
           review_note: string | null
           scope: string
@@ -333,6 +334,7 @@ export type Database = {
           id?: string
           kind?: string
           location?: string | null
+          origin?: string
           price_cents?: number | null
           review_note?: string | null
           scope?: string
@@ -357,6 +359,7 @@ export type Database = {
           id?: string
           kind?: string
           location?: string | null
+          origin?: string
           price_cents?: number | null
           review_note?: string | null
           scope?: string
@@ -1977,6 +1980,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      event_going_count: { Args: { _event: string }; Returns: number }
       facility_availability: {
         Args: { _facility: string; _from: string; _to: string }
         Returns: {
