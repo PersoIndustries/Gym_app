@@ -380,6 +380,152 @@ export type Database = {
           },
         ]
       }
+      event_activities: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          ends_at: string | null
+          event_id: string
+          id: string
+          links: string[]
+          location: string | null
+          show_participants: boolean
+          starts_at: string
+          tenant_id: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_at?: string | null
+          event_id: string
+          id?: string
+          links?: string[]
+          location?: string | null
+          show_participants?: boolean
+          starts_at: string
+          tenant_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          ends_at?: string | null
+          event_id?: string
+          id?: string
+          links?: string[]
+          location?: string | null
+          show_participants?: boolean
+          starts_at?: string
+          tenant_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_activities_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "community_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_activities_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_activity_managers: {
+        Row: {
+          activity_id: string
+          created_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          created_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_activity_managers_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "event_activities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_activity_participants: {
+        Row: {
+          activity_id: string
+          created_at: string
+          id: string
+          intent: string
+          looking_for_partner: boolean
+          note: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          created_at?: string
+          id?: string
+          intent: string
+          looking_for_partner?: boolean
+          note?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          id?: string
+          intent?: string
+          looking_for_partner?: boolean
+          note?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_activity_participants_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "event_activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_activity_participants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_participants: {
         Row: {
           category: string | null
@@ -1771,11 +1917,29 @@ export type Database = {
         Args: { _tenant: string; _week_start: string }
         Returns: number
       }
+      activity_attendees: {
+        Args: { _activity: string; _tenant: string }
+        Returns: {
+          avatar_url: string
+          full_name: string
+          looking_for_partner: boolean
+          note: string
+          user_id: string
+        }[]
+      }
       activity_catalog: {
         Args: Record<PropertyKey, never>
         Returns: {
           mode: string
           name: string
+        }[]
+      }
+      activity_manager_options: {
+        Args: { _activity: string }
+        Returns: {
+          full_name: string
+          is_manager: boolean
+          user_id: string
         }[]
       }
       add_class_attendee: {
@@ -1803,11 +1967,21 @@ export type Database = {
           user_id: string
         }[]
       }
+      can_admin_activity_id: { Args: { _activity: string }; Returns: boolean }
+      can_admin_event_activity: {
+        Args: { _event: string; _tenant: string }
+        Returns: boolean
+      }
+      can_edit_event_activity: { Args: { _activity: string }; Returns: boolean }
       can_manage_class: {
         Args: { _action: string; _class: string }
         Returns: boolean
       }
       can_manage_item_levels: { Args: { _item: string }; Returns: boolean }
+      can_see_event_activity: {
+        Args: { _event: string; _tenant: string }
+        Returns: boolean
+      }
       cancel_underfilled_classes: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -1968,6 +2142,22 @@ export type Database = {
         }
         Returns: undefined
       }
+      event_activity_info: {
+        Args: { _event: string }
+        Returns: {
+          activity_id: string
+          can_admin: boolean
+          can_edit: boolean
+          going: number
+        }[]
+      }
+      event_activity_rights: {
+        Args: { _event: string; _tenant: string }
+        Returns: {
+          gym: boolean
+          official: boolean
+        }[]
+      }
       event_attendees: {
         Args: { _event: string; _tenant: string }
         Returns: {
@@ -1981,6 +2171,15 @@ export type Database = {
         }[]
       }
       event_going_count: { Args: { _event: string }; Returns: number }
+      event_gym_activities: {
+        Args: { _event: string }
+        Returns: {
+          ends_at: string
+          gym: string
+          starts_at: string
+          title: string
+        }[]
+      }
       facility_availability: {
         Args: { _facility: string; _from: string; _to: string }
         Returns: {
@@ -2006,6 +2205,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_event_owner: { Args: { _event: string }; Returns: boolean }
       is_member_suspended: {
         Args: { _tenant: string; _uid: string }
         Returns: boolean
