@@ -65,3 +65,8 @@
 - [x] Ampliar aislamiento de avisos en `tenant_isolation.sql`; prueba específica real `notifications.sql`: NOTIFICATIONS_OK, 12 comprobaciones sin conservar datos.
 - [x] Envío: respetar preferencias actuales, conservar fallos temporales, restringir destinos y aislar el envío inmediato por usuario/gimnasio; 10 pruebas pasan.
 - [ ] Ejecutar un aviso real tras publicar y comprobar recepción en Android e iOS; requiere publicación y teléfono con avisos activados.
+# Eventos por niveles
+- [x] Niveles (oficial, externo, gimnasio general, privado), revisión de plataforma antes de publicar a la comunidad, contador global sin nombres y nota oculta: EVENT_LEVELS_OK (17 comprobaciones reales), 177 pruebas pasan.
+- [ ] Comprobar las pantallas de eventos con sesión: Supabase externo no permite sesión de prueba.
+- [ ] Actividades dentro de un evento (oficiales y de cada gimnasio) con «Participaré» y «Busco pareja» solo interna.
+- [ ] Panel del organizador y reclamar la autoría de un evento externo.
