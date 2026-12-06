@@ -89,9 +89,8 @@ BEGIN
  SELECT count(*) INTO n FROM public.activity_attendees(act1,tb); IF n<>0 THEN RAISE EXCEPTION 'FAIL 13a hidden list shown'; END IF;
  SELECT going INTO n FROM public.event_activity_info(e1) WHERE activity_id=act1; IF n<>2 THEN RAISE EXCEPTION 'FAIL 13b count lost'; END IF;
  -- 14. Leaving the event clears activity answers
- PERFORM set_config('request.jwt.claims',json_build_object('sub',m,'role','authenticated')::text,true);
- UPDATE public.event_participants SET intent='interested' WHERE event_id=e1 AND user_id=m;
- SELECT count(*) INTO n FROM public.event_activity_participants WHERE user_id=m; IF n<>0 THEN RAISE EXCEPTION 'FAIL 14 answers kept after leaving'; END IF;
+ UPDATE public.event_participants SET intent='interested' WHERE event_id=e1 AND user_id=b;
+ SELECT count(*) INTO n FROM public.event_activity_participants WHERE user_id=b; IF n<>0 THEN RAISE EXCEPTION 'FAIL 14 answers kept after leaving'; END IF;
  EXECUTE 'reset role';
  RAISE EXCEPTION 'EVENT_ACTIVITIES_OK: 24 checks';
 END $test$;
