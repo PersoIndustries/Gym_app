@@ -163,7 +163,7 @@ function ClassSettingsEditor({cls,rooms,coaches,canAssignCoach,onDone}:{cls:{id:
     const start = new Date(cls.starts_at);
     const [h,m] = time.split(":").map(Number);
     if (!Number.isFinite(h) || !Number.isFinite(m)) throw new Error("Hora no válida");
-    start.setHours(h, m, 0, 0);
+    start.setHours(h ?? 0, m ?? 0, 0, 0);
     const durationMs = new Date(cls.ends_at).getTime() - new Date(cls.starts_at).getTime();
     const end = new Date(start.getTime() + durationMs);
     const cap = Number(capacity);
@@ -173,13 +173,12 @@ function ClassSettingsEditor({cls,rooms,coaches,canAssignCoach,onDone}:{cls:{id:
     const coach = coaches.find((p) => p.user_id === coachId);
     await updateClass(cls.id,{
       title: name.trim(),
-      session: { ...(cls.session ?? {}), subtitle: subtitle.trim() || undefined },
+      session: (() => { const { subtitle: _old, ...rest } = cls.session ?? {}; const sub = subtitle.trim(); return sub ? { ...rest, subtitle: sub } : rest; })(),
       starts_at:start.toISOString(),
       ends_at:end.toISOString(),
       capacity:cap,
       min_attendees:minAtt,
-      coach_id: canAssignCoach ? (coachId === "none" ? null : coachId) : undefined,
-      coach_name: canAssignCoach ? (coach?.full_name ?? null) : undefined,
+      ...(canAssignCoach ? { coach_id: coachId === "none" ? null : coachId, coach_name: coach?.full_name ?? null } : {}),
       facility_id: roomId === "none" ? null : roomId,
     });
   },onSuccess:()=>{onDone();setOpen(false);},onError:errorToast});
