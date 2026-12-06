@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { EventEditor } from "@/components/events/EventEditor";
+import { EventActivities } from "@/components/events/EventActivities";
 import { fmtEventDate } from "@/components/events/EventCard";
 import { clearParticipation, deleteEvent, eventAttendeesQuery, eventGoingCountQuery, eventQuery, myParticipationQuery, setParticipation } from "@/lib/data/events";
 import { activitiesQuery, myPlanQuery } from "@/lib/data/gym";
@@ -36,7 +37,7 @@ function EventPage() {
   const { data: plan } = useQuery(myPlanQuery(tenantId, user?.id));
   const [partner, setPartner] = useState(false); const [category, setCategory] = useState(""); const [note, setNote] = useState("");
   useEffect(() => { setPartner(mine?.looking_for_partner ?? false); setCategory(mine?.category ?? ""); setNote(mine?.note ?? ""); }, [mine]);
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["event-attendees", eventId] }); qc.invalidateQueries({ queryKey: ["event-me", eventId] }); qc.invalidateQueries({ queryKey: ["event-going", eventId] }); qc.invalidateQueries({ queryKey: ["my-events"] }); };
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["event-attendees", eventId] }); qc.invalidateQueries({ queryKey: ["event-me", eventId] }); qc.invalidateQueries({ queryKey: ["event-going", eventId] }); qc.invalidateQueries({ queryKey: ["my-events"] }); qc.invalidateQueries({ queryKey: ["event-activities", eventId] }); };
   const join = useMutation({ mutationFn: (intent: EventIntent) => { if (!tenantId || !user) throw new Error("Inicia sesión"); return setParticipation(eventId, tenantId, user.id, { intent, looking_for_partner: intent !== "not_going" && partner, category: category || null, note: note || null }); }, onSuccess: () => { refresh(); toast.success("Guardado"); }, onError: err });
   const leave = useMutation({ mutationFn: () => { if (!tenantId || !user) throw new Error("Inicia sesión"); return clearParticipation(eventId, tenantId, user.id); }, onSuccess: refresh, onError: err });
   const del = useMutation({ mutationFn: () => deleteEvent(eventId), onSuccess: () => { qc.invalidateQueries({ queryKey: ["community-events"] }); history.back(); }, onError: err });
@@ -75,6 +76,7 @@ function EventPage() {
       <p className="text-xs text-muted-foreground">Pulsa Voy / Me interesa de nuevo para guardar los cambios.</p>
       {mine && <Button size="sm" variant="ghost" onClick={() => leave.mutate()}>Quitar mi respuesta</Button>}
     </section>}
+    <EventActivities eventId={eventId} eventStart={e.starts_at} tenantId={tenantId} userId={user?.id} myIntent={mine?.intent} />
     {seekers.length > 0 && <section className="mt-5"><h3 className="mb-2 flex items-center gap-2 font-semibold"><Users className="h-4 w-4 text-primary" />Buscan pareja ({seekers.length})</h3><div className="space-y-2">{seekers.map((p, i) => <div key={i} className="flex items-center gap-3 rounded-lg border border-primary/40 p-3"><PersonAvatar name={p.full_name} url={p.avatar_url} anonymous={p.full_name === "Anónimo"} /><div><p className="text-sm font-medium">{p.full_name}{p.category ? ` · ${p.category}` : ""}</p>{p.note && <p className="text-xs text-muted-foreground">{p.note}</p>}</div></div>)}</div></section>}
     <section className="mt-5"><h3 className="mb-2 font-semibold">Quién va de mi box</h3>
       {(["going", "interested", "not_going"] as EventIntent[]).map(i => { const l = people.filter(p => p.intent === i); return l.length ? <div key={i} className="mb-3"><p className="mb-1 text-xs text-muted-foreground">{EVENT_INTENT_LABEL[i]} ({l.length})</p><div className="flex flex-wrap gap-3">{l.map((p, k) => <div key={k} className="flex items-center gap-2"><PersonAvatar name={p.full_name} url={p.avatar_url} anonymous={p.full_name === "Anónimo"} className="h-7 w-7" /><span className="text-sm">{p.full_name}{p.category ? ` (${p.category})` : ""}</span></div>)}</div></div> : null; })}

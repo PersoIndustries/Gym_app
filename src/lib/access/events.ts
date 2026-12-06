@@ -54,3 +54,15 @@ export interface LevelVariant { level: string; load_kg: number | null; percent_r
 export function preferredVariant<T extends LevelVariant>(variants: T[], preferred: string | null | undefined): T | null {
   return (preferred && variants.find(v => v.level === preferred)) || null;
 }
+
+export type ActivityIntent = "going" | "not_going";
+export const ACTIVITY_INTENT_LABEL: Record<ActivityIntent, string> = { going: "Asistiré", not_going: "No asistiré" };
+/** Solo quien ha marcado «Voy» en el evento responde a sus actividades; espejo de `validate_activity_participant`. */
+export function canAnswerActivity(eventIntent: string | null | undefined): boolean { return eventIntent === "going"; }
+/** Enlaces de una actividad: uno por línea, solo https y como máximo 5; espejo de `validate_event_activity`. */
+export function parseActivityLinks(text: string): string[] {
+  const links = text.split(/\s+/).map(s => s.trim()).filter(Boolean);
+  if (links.length > 5) throw new Error("Máximo 5 enlaces");
+  for (const l of links) if (!/^https:\/\/\S+$/.test(l) || l.length > 500) throw new Error("Los enlaces deben empezar por https://");
+  return links;
+}

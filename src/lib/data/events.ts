@@ -38,3 +38,33 @@ export async function setParticipation(event: string, tenant: string, user: stri
 export async function clearParticipation(event: string, tenant: string, user: string) { assertOk(await supabase.from("event_participants").delete().eq("event_id", event).eq("tenant_id", tenant).eq("user_id", user)); }
 /** Eventos a los que el socio se ha apuntado (voy / me interesa) en su box. */
 export const myEventsQuery = (user: string | undefined, tenant: string | null) => queryOptions({ queryKey: ["my-events", user, tenant], enabled: !!user && !!tenant, queryFn: async () => result(await supabase.from("event_participants").select("intent, community_events(*)").eq("user_id", user!).eq("tenant_id", tenant!).neq("intent", "not_going")) });
+
+// ---- Actividades dentro de un evento (oficiales o de un gimnasio) ----
+export type EventActivity = Database["public"]["Tables"]["event_activities"]["Row"];
+export type ActivityInput = Pick<EventActivity, "title" | "description" | "location" | "links" | "starts_at" | "ends_at" | "show_participants">;
+const actKey = (event: string) => ["event-activities", event] as const;
+export const eventActivitiesQuery = (event: string) => queryOptions({ queryKey: [...actKey(event), "list"], queryFn: async () => result(await supabase.from("event_activities").select("*, tenants(name)").eq("event_id", event).order("starts_at")) });
+/** Recuento global y lo que puedo hacer con cada actividad; lo decide la base de datos. */
+export const eventActivityInfoQuery = (event: string) => queryOptions({ queryKey: [...actKey(event), "info"], queryFn: async () => result(await supabase.rpc("event_activity_info", { _event: event })) });
+export const eventActivityRightsQuery = (event: string, tenant: string | null) => queryOptions({ queryKey: [...actKey(event), "rights", tenant], queryFn: async () => { const r = result(await supabase.rpc("event_activity_rights", tenant ? { _event: event, _tenant: tenant } : { _event: event, _tenant: null as unknown as string })); return r[0] ?? { official: false, gym: false }; } });
+export const myActivityAnswersQuery = (event: string, user: string | undefined) => queryOptions({ queryKey: [...actKey(event), "mine", user], enabled: !!user, queryFn: async () => result(await supabase.from("event_activity_participants").select("*, event_activities!inner(event_id)").eq("user_id", user!).eq("event_activities.event_id", event)) });
+/** Quién va de mi gimnasio a una actividad (nunca nombres de otros gimnasios). */
+export const activityAttendeesQuery = (event: string, activity: string, tenant: string | null, enabled: boolean) => queryOptions({ queryKey: [...actKey(event), "people", activity, tenant], enabled: enabled && !!tenant, queryFn: async () => tenant ? result(await supabase.rpc("activity_attendees", { _activity: activity, _tenant: tenant })) : [] });
+/** Para el organizador: gimnasio, título y horario de las actividades de gimnasios. */
+export const eventGymActivitiesQuery = (event: string, enabled: boolean) => queryOptions({ queryKey: [...actKey(event), "gyms"], enabled, queryFn: async () => result(await supabase.rpc("event_gym_activities", { _event: event })) });
+export const activityManagerOptionsQuery = (event: string, activity: string, enabled: boolean) => queryOptions({ queryKey: [...actKey(event), "managers", activity], enabled, queryFn: async () => result(await supabase.rpc("activity_manager_options", { _activity: activity })) });
+
+export async function saveActivity(event: string, tenant: string | null, id: string | null, a: ActivityInput) {
+  if (!a.title.trim()) throw new Error("Escribe un título");
+  if (a.ends_at && new Date(a.ends_at) < new Date(a.starts_at)) throw new Error("La hora de fin es anterior al inicio");
+  if (id) assertOk(await supabase.from("event_activities").update(a).eq("id", id));
+  else assertOk(await supabase.from("event_activities").insert({ ...a, event_id: event, tenant_id: tenant }));
+}
+export async function deleteActivity(id: string) { assertOk(await supabase.from("event_activities").delete().eq("id", id)); }
+export async function setActivityAnswer(activity: string, tenant: string, user: string, p: { intent: "going" | "not_going"; looking_for_partner: boolean; note: string | null }) {
+  assertOk(await supabase.from("event_activity_participants").upsert({ activity_id: activity, tenant_id: tenant, user_id: user, ...p }, { onConflict: "activity_id,user_id" }));
+}
+export async function setActivityManager(activity: string, user: string, on: boolean) {
+  if (on) assertOk(await supabase.from("event_activity_managers").insert({ activity_id: activity, user_id: user }));
+  else assertOk(await supabase.from("event_activity_managers").delete().eq("activity_id", activity).eq("user_id", user));
+}

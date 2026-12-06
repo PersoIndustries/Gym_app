@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSeeEvent, eventLevelLabel, nextEventStatus, facilitiesVisible, isRelevantForPlan, preferredVariant } from "./events";
+import { canAnswerActivity, parseActivityLinks, canSeeEvent, eventLevelLabel, nextEventStatus, facilitiesVisible, isRelevantForPlan, preferredVariant } from "./events";
 
 describe("eventos", () => {
   it("un evento de comunidad publicado lo ve cualquiera, incluso sin sesión", () => {
@@ -61,5 +61,19 @@ describe("niveles y revisión de eventos", () => {
     expect(eventLevelLabel({ scope: "community", origin: "external" })).toBe("Evento externo");
     expect(eventLevelLabel({ scope: "community", origin: "gym" }, "Dys")).toBe("Comunidad · Dys");
     expect(eventLevelLabel({ scope: "box", origin: "gym" })).toBe("Solo socios del box");
+  });
+});
+
+describe("actividades de un evento", () => {
+  it("solo quien ha marcado «Voy» en el evento responde a sus actividades", () => {
+    expect(canAnswerActivity("going")).toBe(true);
+    expect(canAnswerActivity("interested")).toBe(false);
+    expect(canAnswerActivity("not_going")).toBe(false);
+    expect(canAnswerActivity(null)).toBe(false);
+  });
+  it("los enlaces son https y como máximo cinco", () => {
+    expect(parseActivityLinks("https://a.es\n https://b.es ")).toEqual(["https://a.es", "https://b.es"]);
+    expect(() => parseActivityLinks("http://a.es")).toThrow();
+    expect(() => parseActivityLinks(Array.from({ length: 6 }, (_, i) => `https://a.es/${i}`).join("\n"))).toThrow();
   });
 });
