@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { EventEditor } from "@/components/events/EventEditor";
 import { EventActivities } from "@/components/events/EventActivities";
+import { OwnershipRequest } from "@/components/events/EventOwnership";
 import { fmtEventDate } from "@/components/events/EventCard";
 import { clearParticipation, deleteEvent, eventAttendeesQuery, eventGoingCountQuery, eventQuery, myParticipationQuery, setParticipation } from "@/lib/data/events";
 import { activitiesQuery, myPlanQuery } from "@/lib/data/gym";
@@ -60,6 +61,7 @@ function EventPage() {
       <div className="mt-4 flex flex-wrap gap-2">
         {e.url && <Button asChild size="sm" variant="outline"><a href={e.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-4 w-4" />Inscripción</a></Button>}
         {e.scope === "community" && <Button size="sm" variant="outline" onClick={share}><Copy className="mr-1 h-4 w-4" />Invitar a un compañero</Button>}
+        {e.origin === "external" && e.status === "published" && tenantId && <OwnershipRequest eventId={e.id} tenantId={tenantId} />}
         {canEdit && <EventEditor tenant={tenantId} event={e} activities={activities} />}
         {canEdit && <Button size="sm" variant="ghost" onClick={() => confirm("¿Borrar este evento?") && del.mutate()}><Trash2 className="h-4 w-4" /></Button>}
       </div>

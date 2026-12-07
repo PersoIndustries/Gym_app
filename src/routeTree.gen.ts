@@ -28,6 +28,7 @@ import { Route as AuthenticatedDevRouteImport } from './routes/_authenticated/de
 import { Route as AuthenticatedJoinRouteImport } from './routes/_authenticated/join'
 import { Route as AuthenticatedMetricsRouteImport } from './routes/_authenticated/metrics'
 import { Route as AuthenticatedMyClassesRouteImport } from './routes/_authenticated/my-classes'
+import { Route as AuthenticatedOrganizerRouteImport } from './routes/_authenticated/organizer'
 import { Route as AuthenticatedPlatformRouteImport } from './routes/_authenticated/platform'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedSpacesRouteImport } from './routes/_authenticated/spaces'
@@ -143,6 +144,11 @@ const AuthenticatedMetricsRoute = AuthenticatedMetricsRouteImport.update({
 const AuthenticatedMyClassesRoute = AuthenticatedMyClassesRouteImport.update({
   id: '/my-classes',
   path: '/my-classes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedOrganizerRoute = AuthenticatedOrganizerRouteImport.update({
+  id: '/organizer',
+  path: '/organizer',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPlatformRoute = AuthenticatedPlatformRouteImport.update({
@@ -285,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/join': typeof AuthenticatedJoinRoute
   '/metrics': typeof AuthenticatedMetricsRoute
   '/my-classes': typeof AuthenticatedMyClassesRoute
+  '/organizer': typeof AuthenticatedOrganizerRoute
   '/platform': typeof AuthenticatedPlatformRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/spaces': typeof AuthenticatedSpacesRoute
@@ -326,6 +333,7 @@ export interface FileRoutesByTo {
   '/join': typeof AuthenticatedJoinRoute
   '/metrics': typeof AuthenticatedMetricsRoute
   '/my-classes': typeof AuthenticatedMyClassesRoute
+  '/organizer': typeof AuthenticatedOrganizerRoute
   '/platform': typeof AuthenticatedPlatformRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/spaces': typeof AuthenticatedSpacesRoute
@@ -370,6 +378,7 @@ export interface FileRoutesById {
   '/_authenticated/join': typeof AuthenticatedJoinRoute
   '/_authenticated/metrics': typeof AuthenticatedMetricsRoute
   '/_authenticated/my-classes': typeof AuthenticatedMyClassesRoute
+  '/_authenticated/organizer': typeof AuthenticatedOrganizerRoute
   '/_authenticated/platform': typeof AuthenticatedPlatformRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/spaces': typeof AuthenticatedSpacesRoute
@@ -414,6 +423,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/metrics'
     | '/my-classes'
+    | '/organizer'
     | '/platform'
     | '/profile'
     | '/spaces'
@@ -455,6 +465,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/metrics'
     | '/my-classes'
+    | '/organizer'
     | '/platform'
     | '/profile'
     | '/spaces'
@@ -498,6 +509,7 @@ export interface FileRouteTypes {
     | '/_authenticated/join'
     | '/_authenticated/metrics'
     | '/_authenticated/my-classes'
+    | '/_authenticated/organizer'
     | '/_authenticated/platform'
     | '/_authenticated/profile'
     | '/_authenticated/spaces'
@@ -672,6 +684,13 @@ declare module '@tanstack/react-router' {
       path: '/my-classes'
       fullPath: '/my-classes'
       preLoaderRoute: typeof AuthenticatedMyClassesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/organizer': {
+      id: '/_authenticated/organizer'
+      path: '/organizer'
+      fullPath: '/organizer'
+      preLoaderRoute: typeof AuthenticatedOrganizerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/platform': {
@@ -873,6 +892,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedJoinRoute: typeof AuthenticatedJoinRoute
   AuthenticatedMetricsRoute: typeof AuthenticatedMetricsRoute
   AuthenticatedMyClassesRoute: typeof AuthenticatedMyClassesRoute
+  AuthenticatedOrganizerRoute: typeof AuthenticatedOrganizerRoute
   AuthenticatedPlatformRoute: typeof AuthenticatedPlatformRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedSpacesRoute: typeof AuthenticatedSpacesRoute
@@ -892,6 +912,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedJoinRoute: AuthenticatedJoinRoute,
   AuthenticatedMetricsRoute: AuthenticatedMetricsRoute,
   AuthenticatedMyClassesRoute: AuthenticatedMyClassesRoute,
+  AuthenticatedOrganizerRoute: AuthenticatedOrganizerRoute,
   AuthenticatedPlatformRoute: AuthenticatedPlatformRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedSpacesRoute: AuthenticatedSpacesRoute,

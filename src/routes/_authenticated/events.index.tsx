@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -27,6 +27,7 @@ function EventsPage() {
   const qc = useQueryClient();
   const review = useMutation({ mutationFn: async (v: { id: string; ok: boolean; community?: boolean; note?: string | undefined }) => { const r = await supabase.from("community_events").update({ status: v.ok ? "published" : "rejected", review_note: v.note ?? null }).eq("id", v.id); if (r.error) throw r.error; }, onSuccess: (_d, v) => { qc.invalidateQueries({ queryKey: ["community-events"] }); toast.success(!v.ok ? "Solicitud rechazada" : v.community ? "Aprobado: ahora lo revisa Meowscle" : "Evento aprobado"); }, onError: (e) => toast.error(e instanceof Error ? e.message : String(e)) });
   return <AppShell title="Eventos y carreras" action={isBoxStaff(role) && tenantId ? <EventEditor tenant={tenantId} activities={activities} /> : undefined}>
+    <Button asChild size="sm" variant="outline" className="mb-4"><Link to="/organizer">Mis eventos · Organizador</Link></Button>
     <div className="mb-4 flex gap-2">{([["all", "Todos"], ["box", "Mi box"], ["community", "Comunidad"]] as const).map(([k, l]) => <Button key={k} size="sm" variant={filter === k ? "default" : "secondary"} onClick={() => setFilter(k)}>{l}</Button>)}</div>
     {requests.length > 0 && <section className="mb-6 rounded-xl border border-border bg-card p-4"><h2 className="mb-2 font-semibold">{role === "admin" ? "Solicitudes y revisiones" : "Mis solicitudes"}</h2>
       <ul className="space-y-2">{requests.map(e => <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 first:border-0 first:pt-0"><span><span className="font-medium">{e.title}</span><span className="block text-xs text-muted-foreground">{new Date(e.starts_at).toLocaleString("es-ES")} · {e.status === "pending" ? "Pendiente de aprobación del gimnasio" : e.status === "review" ? "En revisión por Meowscle" : `Rechazado${e.review_note ? `: ${e.review_note}` : ""}`}</span></span>

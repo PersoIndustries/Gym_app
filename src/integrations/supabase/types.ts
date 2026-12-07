@@ -2331,6 +2331,18 @@ export type Database = {
         Args: { _approve: boolean; _id: string }
         Returns: undefined
       }
+      save_owned_external_event: {
+        Args: {
+          _description: string
+          _end: string
+          _event: string
+          _location: string
+          _start: string
+          _title: string
+          _url: string
+        }
+        Returns: undefined
+      }
       save_push_subscription: {
         Args: { _auth: string; _endpoint: string; _p256dh: string }
         Returns: undefined

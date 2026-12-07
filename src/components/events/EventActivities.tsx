@@ -26,7 +26,7 @@ const fmtTime = (a: { starts_at: string; ends_at: string | null }) => {
 type Row = EventActivity & { tenants: { name: string } | null };
 
 /** Actividades de un evento: oficiales (del organizador) y de mi gimnasio. Los permisos los decide la base de datos. */
-export function EventActivities({ eventId, eventStart, tenantId, userId, myIntent }: { eventId: string; eventStart: string; tenantId: string | null; userId: string | undefined; myIntent: string | null | undefined }) {
+export function EventActivities({ eventId, eventStart, tenantId, userId, myIntent, managementOnly = false }: { eventId: string; eventStart: string; tenantId: string | null; userId: string | undefined; myIntent: string | null | undefined; managementOnly?: boolean }) {
   const { data: list = [] } = useQuery(eventActivitiesQuery(eventId));
   const { data: info = [] } = useQuery(eventActivityInfoQuery(eventId));
   const { data: rights } = useQuery(eventActivityRightsQuery(eventId, tenantId));
@@ -46,9 +46,10 @@ export function EventActivities({ eventId, eventStart, tenantId, userId, myInten
     {list.length > 0 && !canAnswer && tenantId && <p className="mb-2 text-xs text-muted-foreground">Marca «Voy» en el evento para apuntarte a sus actividades.</p>}
     <div className="space-y-3">{(list as Row[]).map(a => {
       const i = info.find(x => x.activity_id === a.id);
-      return <ActivityCard key={a.id} a={a} going={i?.going ?? 0} canEdit={!!i?.can_edit} canAdmin={!!i?.can_admin} eventId={eventId} eventStart={eventStart} tenantId={tenantId} userId={userId} canAnswer={canAnswer} answer={mine.find(m => m.activity_id === a.id) ?? null} />;
+      if (managementOnly && !i?.can_edit && !i?.can_admin) return null;
+      return <ActivityCard key={a.id} a={a} going={i?.going ?? 0} canEdit={!!i?.can_edit} canAdmin={!!i?.can_admin} eventId={eventId} eventStart={eventStart} tenantId={tenantId} userId={managementOnly ? undefined : userId} canAnswer={canAnswer} answer={mine.find(m => m.activity_id === a.id) ?? null} />;
     })}</div>
-    {gyms.length > 0 && <div className="mt-4 rounded-lg border border-border p-3">
+    {gyms.length > 0 && <div className="mt-4 border-t border-border pt-3">
       <p className="text-sm font-medium">Actividades de gimnasios</p>
       <p className="mb-2 text-xs text-muted-foreground">Como organizador ves el gimnasio, el título y el horario para coordinarte. El resto es privado de cada gimnasio.</p>
       <ul className="space-y-1 text-sm">{gyms.map((g, k) => <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><span className="truncate">{g.gym} · {g.title}</span><span className="text-muted-foreground">{fmtTime(g)}</span></li>)}</ul>
@@ -110,7 +111,7 @@ function ActivityEditor({ eventId, eventStart, tenant, activity, label, canAdmin
     mutationFn: () => saveActivity(eventId, tenant, activity?.id ?? null, { title: f.title.trim(), description: f.description.trim() || null, location: f.location.trim() || null, links: parseActivityLinks(f.links), starts_at: new Date(f.starts_at).toISOString(), ends_at: f.ends_at ? new Date(f.ends_at).toISOString() : null, show_participants: f.show }),
     onSuccess: () => { refresh(); setOpen(false); toast.success("Actividad guardada"); }, onError: err,
   });
-  const manager = useMutation({ mutationFn: (p: { user: string; on: boolean }) => setActivityManager(activity!.id, p.user, p.on), onSuccess: refresh, onError: err });
+  const manager = useMutation({ mutationFn: (p: { user: string; on: boolean }) => { if (!activity) throw new Error("Guarda primero la actividad"); return setActivityManager(activity.id, p.user, p.on); }, onSuccess: refresh, onError: err });
   return <>
     {activity ? <Button size="icon" variant="ghost" aria-label="Editar actividad" onClick={() => setOpen(true)}><Pencil className="h-4 w-4" /></Button>
       : <Button size="sm" variant="outline" onClick={() => setOpen(true)}><Plus className="mr-1 h-4 w-4" />{label}</Button>}
