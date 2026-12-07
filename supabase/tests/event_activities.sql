@@ -90,7 +90,8 @@ BEGIN
  SELECT going INTO n FROM public.event_activity_info(e1) WHERE activity_id=act1; IF n<>2 THEN RAISE EXCEPTION 'FAIL 13b count lost'; END IF;
  -- 14. Leaving the event clears activity answers
  UPDATE public.event_participants SET intent='interested' WHERE event_id=e1 AND user_id=b;
+ GET DIAGNOSTICS n=ROW_COUNT; IF n<>1 THEN RAISE EXCEPTION 'FAIL 14a event answer not updated: %',n; END IF;
  SELECT count(*) INTO n FROM public.event_activity_participants WHERE user_id=b; IF n<>0 THEN RAISE EXCEPTION 'FAIL 14 answers kept after leaving'; END IF;
  EXECUTE 'reset role';
- RAISE EXCEPTION 'EVENT_ACTIVITIES_OK: 24 checks';
+ RAISE EXCEPTION 'EVENT_ACTIVITIES_OK: 27 checks';
 END $test$;

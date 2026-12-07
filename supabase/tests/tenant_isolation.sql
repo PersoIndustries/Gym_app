@@ -10,6 +10,7 @@ declare
   b_ath uuid := gen_random_uuid(); b_adm uuid := gen_random_uuid();
   ca uuid := gen_random_uuid(); cb uuid := gen_random_uuid();
   n int; checks int := 0; u uuid; blocked boolean;
+  ab uuid := gen_random_uuid();
   eb uuid := gen_random_uuid(); pb uuid := gen_random_uuid(); xb uuid := gen_random_uuid(); fb uuid := gen_random_uuid(); rb uuid := gen_random_uuid();
   evb uuid := gen_random_uuid(); evc uuid := gen_random_uuid(); lb uuid := gen_random_uuid(); la uuid := gen_random_uuid(); wa uuid := gen_random_uuid(); fa uuid := gen_random_uuid();
 begin
@@ -39,6 +40,8 @@ begin
 
   insert into public.community_events(id,tenant_id,scope,title,starts_at,ends_at) values(evb,tb,'box','Interno B',now()+interval '5 day',now()+interval '6 day'),(evc,tb,'community','Carrera B',now()+interval '5 day',now()+interval '6 day');
   insert into public.event_participants(event_id,user_id,tenant_id,intent) values(evc,b_ath,tb,'going');
+  insert into public.event_activities(id,event_id,tenant_id,title,starts_at) values(ab,evc,tb,'Cena B',now()+interval '5 day');
+  insert into public.event_activity_participants(activity_id,user_id,tenant_id,intent) values(ab,b_ath,tb,'going');
   insert into public.tenant_levels(id,tenant_id,name) values(lb,tb,'RX B'),(la,ta,'RX A');
   insert into public.wod_items(id,tenant_id,class_id,block,position,label) values(wa,ta,ca,'strength',1,'WOD A');
   insert into public.tenant_settings(tenant_id,facilities_enabled) values(ta,false) on conflict (tenant_id) do update set facilities_enabled=false;
@@ -160,6 +163,26 @@ begin
     select count(*) into n from public.facilities where id=fa;
     if (u=a_ath and n<>0) or (u=a_adm and n<>1) then raise exception 'FAIL % visibilidad de espacios con reservas desactivadas',u; end if;
     checks:=checks+13;
+
+    -- Actividades de eventos: las de B son privadas de B
+    select count(*) into n from public.event_activities where tenant_id=tb; if n<>0 then raise exception 'FAIL % lee actividades B',u; end if;
+    select count(*) into n from public.event_activity_participants where tenant_id=tb; if n<>0 then raise exception 'FAIL % lee respuestas de actividad B',u; end if;
+    select count(*) into n from public.activity_attendees(ab,tb); if n<>0 then raise exception 'FAIL % ve asistentes de actividad B',u; end if;
+    select count(*) into n from public.event_activity_info(evc) where activity_id=ab; if n<>0 then raise exception 'FAIL % ve recuento de actividad B',u; end if;
+    select count(*) into n from public.event_gym_activities(evc); if n<>0 then raise exception 'FAIL % ve resumen de organizador B',u; end if;
+    update public.event_activities set title='hack' where id=ab; get diagnostics n=row_count; if n<>0 then raise exception 'FAIL % edita actividad B',u; end if;
+    delete from public.event_activities where id=ab; get diagnostics n=row_count; if n<>0 then raise exception 'FAIL % borra actividad B',u; end if;
+    blocked:=false; begin insert into public.event_activities(event_id,tenant_id,title,starts_at) values(evc,tb,'hack',now()+interval '5 day'); exception when others then blocked:=true; end;
+    if not blocked then raise exception 'FAIL % crea actividad en B',u; end if;
+    blocked:=false; begin insert into public.event_activities(event_id,title,starts_at) values(evc,'hack',now()+interval '5 day'); exception when others then blocked:=true; end;
+    if not blocked then raise exception 'FAIL % crea actividad oficial en evento de B',u; end if;
+    blocked:=false; begin insert into public.event_activity_participants(activity_id,user_id,tenant_id,intent) values(ab,u,tb,'going'); exception when others then blocked:=true; end;
+    if not blocked then raise exception 'FAIL % responde como socio de B',u; end if;
+    blocked:=false; begin insert into public.event_activity_participants(activity_id,user_id,tenant_id,intent) values(ab,u,ta,'going'); exception when others then blocked:=true; end;
+    if not blocked then raise exception 'FAIL % responde a actividad B desde A',u; end if;
+    blocked:=false; begin insert into public.event_activity_managers(activity_id,user_id) values(ab,u); exception when others then blocked:=true; end;
+    if not blocked then raise exception 'FAIL % se nombra encargado de actividad B',u; end if;
+    checks:=checks+12;
 
     execute 'reset role';
   end loop;
