@@ -70,4 +70,5 @@
 - [ ] Comprobar las pantallas de eventos con sesión: Supabase externo no permite sesión de prueba.
 - [x] Actividades dentro de un evento (oficiales y de cada gimnasio) con «Asistiré» y «Busco pareja» solo interna: EVENT_ACTIVITIES_OK (27 comprobaciones reales) y 24 de aislamiento entre gimnasios, sin conservar datos.
 - [ ] Abrir las actividades en pantalla con sesión y reejecutar `tenant_isolation.sql` completo (solo se ejecutó su bloque nuevo): Supabase externo no permite sesión de prueba.
-- [ ] Panel del organizador y reclamar la autoría de un evento externo.
+- [ ] Panel del organizador con sus eventos y actividades delegadas, sin ampliar permisos del gimnasio.
+- [ ] Solicitud de autoría externa con justificante, aprobación de plataforma y pruebas de aislamiento.
