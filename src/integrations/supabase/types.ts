@@ -526,6 +526,64 @@ export type Database = {
           },
         ]
       }
+      event_ownership_claims: {
+        Row: {
+          created_at: string
+          event_id: string
+          evidence: string
+          evidence_url: string
+          id: string
+          review_note: string | null
+          reviewed_by: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_id: string
+          evidence: string
+          evidence_url: string
+          id?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          evidence?: string
+          evidence_url?: string
+          id?: string
+          review_note?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_ownership_claims_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "community_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_ownership_claims_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_participants: {
         Row: {
           category: string | null
@@ -2226,10 +2284,48 @@ export type Database = {
         }[]
       }
       notify_wod: { Args: { _at: string; _class: string }; Returns: number }
+      organizer_events: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          can_manage: boolean
+          ends_at: string
+          id: string
+          origin: string
+          scope: string
+          starts_at: string
+          status: string
+          title: string
+        }[]
+      }
+      ownership_review_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          applicant: string
+          created_at: string
+          event_title: string
+          evidence: string
+          evidence_url: string
+          gym: string
+          id: string
+        }[]
+      }
       promote_waitlist: { Args: { _class: string }; Returns: undefined }
+      request_event_ownership: {
+        Args: {
+          _event: string
+          _evidence: string
+          _tenant: string
+          _url: string
+        }
+        Returns: string
+      }
       request_facility: {
         Args: { _facility: string; _start: string }
         Returns: string
+      }
+      review_event_ownership: {
+        Args: { _approve: boolean; _claim: string; _note?: string }
+        Returns: undefined
       }
       review_join_request: {
         Args: { _approve: boolean; _id: string }
