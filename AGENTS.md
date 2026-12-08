@@ -35,11 +35,9 @@ use the editor.
 - Screens read data only through `src/lib/data/*`; box data (classes, WODs, exercises, RMs, members) is real Supabase via `box.ts`, platform ops/billing still mock; why: swapping must not touch UI.
 - Roles and active box come from `SessionProvider` reading `tenant_members`/`platform_roles`; never a client-chosen role; why: real multi-tenancy.
 - Capacity/waitlist, booking and auto-cancel run in security-definer SQL functions; pure mirrors in `src/lib/access/attendance.ts` and `src/lib/training/weights.ts` are tested; why: one source of truth, testable UI.
-- Athlete/box-staff pages use `AppShell` (mobile-first); super admin/dev pages use `ConsoleShell` (web-first); why: different audiences and devices.
 - Membership access rules live in the pure `src/lib/access/membership.ts`; why: reusable and testable.
 - Architecture notes and Supabase migration steps: `docs/ARCHITECTURE.md`.
 - Tenant isolation is verified by `supabase/tests/tenant_isolation.sql` (must end with TENANT_ISOLATION_OK); extend it when adding tenant tables; why: catches cross-box leaks RLS unit tests cannot.
-- Calendar views share `GymCalendar`; gym events, coaches and real memberships use the gym data adapter; why: athlete and staff views must display identical records and state.
 - Class phases are ordered class-owned JSON; alternative phases reference their parent key and alternative exercises reference their parent item; why: adaptations share the full programming editor without replacing the original.
 - Facility reservations use authenticated SQL RPCs and serialized facility validation; why: approval and availability must be enforced atomically, not by browser controls.
 - Class booking and facility access enforce real membership restrictions in SQL; why: browser controls are not an authorization boundary.
@@ -51,19 +49,15 @@ use the editor.
 
 - Minimum-attendance cancellation uses a SQL-only pg_cron job; why: timed transitions require no external HTTP callbacks or scheduler secrets.
 - Uploaded logos use tenant-prefixed storage paths with admin-write/member-read policies and renewable signed URLs; why: preserve tenant isolation while the workspace blocks public buckets.
-- Post-class photos are cropped and composed locally with canvas, never uploaded; why: user photos remain private and exports include personalized WOD loads.
-- ThemeSelector shares token-based preset previews between onboarding and gym settings; background effects use global CSS tokens and respect reduced motion; why: previews match real screens without arbitrary tenant colors.
 - Auth intent, invitation code and selected SaaS plan travel as validated same-origin URL context through email/OAuth callbacks; shared flow helpers choose destinations from real membership roles, and the view picker stays out of onboarding; why: cross-tab/device returns must not confuse gym creators with invited athletes.
 - Participation triggers enforce membership on direct writes and RPCs regardless of staff role; invitation-linked membership is assigned atomically on joining or approval; why: UI and staff privileges cannot bypass athlete access rules.
-- ActivityMark provides shared vector defaults when no custom logo exists; onboarding activity selection uses an atomic invoker RPC; why: recognizable branding works without uploads and partial gyms are not created.
 - Athlete content is gated by AppShell and restrictive quota read policies, including attendance RPCs; staff management remains accessible; why: waiting users cannot bypass the screen through direct reads.
-- Empty workout phases are hidden from athletes; CoachProfile shares avatar-only triggers and profile bios; why: class summaries remain compact and empty programming does not look published.
 - Multiple active memberships: access if any one allows, each keeps its own limits; quotas separate facility windows, reservation permission, weekly classes and total trial allowance; SQL locks the member and membership during participation checks, and trials count non-cancelled enrollments from the membership start date; why: concurrent reservations cannot bypass allowances.
-- InfoHelp gives tap-accessible contextual popovers; why: mobile guidance without clutter.
 - Netlify uses `netlify.toml` (`NITRO_PRESET=netlify`); Lovable builds ignore it; why: self-hosting must not change Lovable builds.
 
 - Activity `mode` comes from SQL `activity_catalog()` (mirrored in `brand/activities.ts`); non-WOD programming lives in `classes.session`; why: each discipline shows only its fields.
 - Member status (`tenant_members.status` active|suspended) is admin-managed; suspension is enforced by SQL triggers on bookings, and a guard trigger forbids self role/status changes and removing the last active admin; why: blocking must hold outside the UI.
 - Internal rooms: `facilities.internal` (trigger blocks booking), classes inherit activity room; conflicts in `access/rooms.ts`; why: staff-only scheduling.
 - Push notices: queued in SQL (`notifications`, `enqueue_due_notifications`), sent by `push/push.server.ts` via the `send-notifications` workflow and `flushPush`; why: one sender, dedupe outside UI.
+- «Busco pareja» is gated in SQL by event format and `event_activities.allow_partner` (mirrors in `access/events.ts`); why: only where pairs apply.
 - `attachSupabaseAuth` in `src/start.ts` sends the bearer; why: `requireSupabaseAuth` needs it.
