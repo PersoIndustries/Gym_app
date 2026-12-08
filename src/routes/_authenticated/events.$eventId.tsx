@@ -17,7 +17,7 @@ import { clearParticipation, deleteEvent, eventAttendeesQuery, eventGoingCountQu
 import { activitiesQuery, myPlanQuery } from "@/lib/data/gym";
 import { canAccessEvent } from "@/lib/access/membership";
 import { ActivityMark } from "@/components/ActivityMark";
-import { EVENT_FORMAT_LABEL, EVENT_INTENT_LABEL, EVENT_KIND_LABEL, EVENT_STATUS_LABEL, eventLevelLabel, type EventIntent } from "@/lib/access/events";
+import { EVENT_FORMAT_LABEL, EVENT_INTENT_LABEL, EVENT_KIND_LABEL, EVENT_STATUS_LABEL, eventLevelLabel, eventPartnerAllowed, type EventIntent } from "@/lib/access/events";
 import { isBoxStaff, useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -39,14 +39,16 @@ function EventPage() {
   const [partner, setPartner] = useState(false); const [category, setCategory] = useState(""); const [note, setNote] = useState("");
   useEffect(() => { setPartner(mine?.looking_for_partner ?? false); setCategory(mine?.category ?? ""); setNote(mine?.note ?? ""); }, [mine]);
   const refresh = () => { qc.invalidateQueries({ queryKey: ["event-attendees", eventId] }); qc.invalidateQueries({ queryKey: ["event-me", eventId] }); qc.invalidateQueries({ queryKey: ["event-going", eventId] }); qc.invalidateQueries({ queryKey: ["my-events"] }); qc.invalidateQueries({ queryKey: ["event-activities", eventId] }); };
-  const join = useMutation({ mutationFn: (intent: EventIntent) => { if (!tenantId || !user) throw new Error("Inicia sesión"); return setParticipation(eventId, tenantId, user.id, { intent, looking_for_partner: intent !== "not_going" && partner, category: category || null, note: note || null }); }, onSuccess: () => { refresh(); toast.success("Guardado"); }, onError: err });
+  const join = useMutation({ mutationFn: (p: { intent: EventIntent; partner?: boolean; category?: string }) => { if (!tenantId || !user) throw new Error("Inicia sesión"); const seeking = !!e && eventPartnerAllowed(e) && p.intent !== "not_going" && (p.partner ?? partner); return setParticipation(eventId, tenantId, user.id, { intent: p.intent, looking_for_partner: seeking, category: p.intent === "not_going" ? null : (p.category ?? category) || null, note: seeking ? note.trim() || null : null }); }, onSuccess: () => { refresh(); toast.success("Guardado"); }, onError: err });
   const leave = useMutation({ mutationFn: () => { if (!tenantId || !user) throw new Error("Inicia sesión"); return clearParticipation(eventId, tenantId, user.id); }, onSuccess: refresh, onError: err });
   const del = useMutation({ mutationFn: () => deleteEvent(eventId), onSuccess: () => { qc.invalidateQueries({ queryKey: ["community-events"] }); history.back(); }, onError: err });
   if (isLoading) return <AppShell title="Evento"><p className="text-sm text-muted-foreground">Cargando…</p></AppShell>;
   if (!e) return <AppShell title="Evento"><p>Este evento no existe o no tienes acceso.</p></AppShell>;
   const canEdit = isBoxStaff(role) && e.tenant_id === tenantId && !(e.origin === "external" && e.status === "published");
   const access = canAccessEvent(plan ?? null, e);
-  const seekers = people.filter(p => p.looking_for_partner && p.intent !== "not_going");
+  const pairs = eventPartnerAllowed(e);
+  const answered = mine?.intent === "going" || mine?.intent === "interested" ? mine.intent : null;
+  const seekers = pairs ? people.filter(p => p.looking_for_partner && p.intent !== "not_going") : [];
   const share = () => { const url = `${location.origin}/eventos/${e.id}`; navigator.clipboard.writeText(url).then(() => toast.success("Enlace copiado: compártelo con un compañero")); };
   return <AppShell title="Evento">
     <Link to="/events" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" />Eventos</Link>
@@ -69,17 +71,14 @@ function EventPage() {
     {tenantId && user && <section className="mt-5 space-y-3 border-b border-border pb-5">
       <h3 className="font-semibold">Mi participación</h3>
       {!access.allowed && <p className="text-sm text-warning">{access.reason}</p>}
-      <div className="grid grid-cols-3 gap-2">{(Object.keys(EVENT_INTENT_LABEL) as EventIntent[]).map(i => <Button key={i} variant="outline" aria-pressed={mine?.intent === i} disabled={join.isPending || (i !== "not_going" && !access.allowed)} className={cn(mine?.intent === i ? STYLE[i] : "border-border bg-transparent text-muted-foreground")} onClick={() => join.mutate(i)}>{EVENT_INTENT_LABEL[i]}</Button>)}</div>
-      <label className="flex items-center justify-between gap-3 text-sm">Busco pareja / equipo<Switch checked={partner} onCheckedChange={setPartner} /></label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {e.categories.length > 0 && <label className="text-sm">Categoría<Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger><SelectContent>{e.categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></label>}
-        <label className="text-sm">Nota para compañeros<Input value={note} placeholder="Busco pareja mixta, ritmo 5'/km…" onChange={ev => setNote(ev.target.value)} /></label>
-      </div>
-      <p className="text-xs text-muted-foreground">Pulsa Voy / Me interesa de nuevo para guardar los cambios.</p>
+      <div className="grid grid-cols-3 gap-2">{(Object.keys(EVENT_INTENT_LABEL) as EventIntent[]).map(i => <Button key={i} variant="outline" aria-pressed={mine?.intent === i} disabled={join.isPending || (i !== "not_going" && !access.allowed)} className={cn(mine?.intent === i ? STYLE[i] : "border-border bg-transparent text-muted-foreground")} onClick={() => join.mutate({ intent: i })}>{EVENT_INTENT_LABEL[i]}</Button>)}</div>
+      {answered && e.categories.length > 0 && <label className="block text-sm">Categoría<Select value={category} onValueChange={c => { setCategory(c); join.mutate({ intent: answered, category: c }); }}><SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger><SelectContent>{e.categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></label>}
+      {answered && pairs && <label className="flex items-center justify-between gap-3 text-sm">Busco {e.format === "teams" ? "equipo" : "pareja"}<Switch checked={partner} disabled={join.isPending} onCheckedChange={v => { setPartner(v); join.mutate({ intent: answered, partner: v }); }} /></label>}
+      {answered && pairs && partner && <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><Input value={note} maxLength={200} aria-label="Nota para compañeros" placeholder="Busco pareja mixta, ritmo 5'/km…" onChange={ev => setNote(ev.target.value)} /><Button size="sm" variant="outline" disabled={join.isPending} onClick={() => join.mutate({ intent: answered, partner: true })}>Guardar</Button></div>}
       {mine && <Button size="sm" variant="ghost" onClick={() => leave.mutate()}>Quitar mi respuesta</Button>}
     </section>}
     <EventActivities eventId={eventId} eventStart={e.starts_at} tenantId={tenantId} userId={user?.id} myIntent={mine?.intent} />
-    {seekers.length > 0 && <section className="mt-5"><h3 className="mb-2 flex items-center gap-2 font-semibold"><Users className="h-4 w-4 text-primary" />Buscan pareja ({seekers.length})</h3><div className="space-y-2">{seekers.map((p, i) => <div key={i} className="flex items-center gap-3 rounded-lg border border-primary/40 p-3"><PersonAvatar name={p.full_name} url={p.avatar_url} anonymous={p.full_name === "Anónimo"} /><div><p className="text-sm font-medium">{p.full_name}{p.category ? ` · ${p.category}` : ""}</p>{p.note && <p className="text-xs text-muted-foreground">{p.note}</p>}</div></div>)}</div></section>}
+    {seekers.length > 0 && <section className="mt-5"><h3 className="mb-2 flex items-center gap-2 font-semibold"><Users className="h-4 w-4 text-primary" />Buscan {e.format === "teams" ? "equipo" : "pareja"} ({seekers.length})</h3><div className="space-y-2">{seekers.map((p, i) => <div key={i} className="flex items-center gap-3 rounded-lg border border-primary/40 p-3"><PersonAvatar name={p.full_name} url={p.avatar_url} anonymous={p.full_name === "Anónimo"} /><div><p className="text-sm font-medium">{p.full_name}{p.category ? ` · ${p.category}` : ""}</p>{p.note && <p className="text-xs text-muted-foreground">{p.note}</p>}</div></div>)}</div></section>}
     <section className="mt-5"><h3 className="mb-2 font-semibold">Quién va de mi box</h3>
       {(["going", "interested", "not_going"] as EventIntent[]).map(i => { const l = people.filter(p => p.intent === i); return l.length ? <div key={i} className="mb-3"><p className="mb-1 text-xs text-muted-foreground">{EVENT_INTENT_LABEL[i]} ({l.length})</p><div className="flex flex-wrap gap-3">{l.map((p, k) => <div key={k} className="flex items-center gap-2"><PersonAvatar name={p.full_name} url={p.avatar_url} anonymous={p.full_name === "Anónimo"} className="h-7 w-7" /><span className="text-sm">{p.full_name}{p.category ? ` (${p.category})` : ""}</span></div>)}</div></div> : null; })}
       {!people.length && <p className="text-sm text-muted-foreground">Nadie de tu box se ha apuntado todavía.</p>}

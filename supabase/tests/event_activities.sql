@@ -49,6 +49,14 @@ BEGIN
  IF NOT failed THEN RAISE EXCEPTION 'FAIL 8a answered without going'; END IF;
  INSERT INTO public.event_participants(event_id,user_id,tenant_id,intent) VALUES(e1,m,ta,'going');
  INSERT INTO public.event_activity_participants(activity_id,user_id,tenant_id,intent,looking_for_partner,note) VALUES(act1,m,ta,'going',true,'Soy M');
+ -- 8b. «Busco pareja» is dropped unless the activity allows it
+ SELECT looking_for_partner INTO failed FROM public.event_activity_participants WHERE activity_id=act1 AND user_id=m; IF failed THEN RAISE EXCEPTION 'FAIL 8b partner kept on activity without pairs'; END IF;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
+ UPDATE public.event_activities SET allow_partner=true WHERE id=act1;
+ GET DIAGNOSTICS n=ROW_COUNT; IF n<>1 THEN RAISE EXCEPTION 'FAIL 8c owner could not allow partner: %',n; END IF;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',m,'role','authenticated')::text,true);
+ UPDATE public.event_activity_participants SET looking_for_partner=true WHERE activity_id=act1 AND user_id=m;
+ SELECT looking_for_partner INTO failed FROM public.event_activity_participants WHERE activity_id=act1 AND user_id=m; IF NOT failed THEN RAISE EXCEPTION 'FAIL 8d partner not saved when allowed'; END IF;
  -- 9. Cannot answer for someone else or join another gym's activity
  failed:=false; BEGIN INSERT INTO public.event_activity_participants(activity_id,user_id,tenant_id,intent) VALUES(act1,b,tb,'going'); EXCEPTION WHEN OTHERS THEN failed:=true; END;
  IF NOT failed THEN RAISE EXCEPTION 'FAIL 9a answered for another user'; END IF;
@@ -93,5 +101,5 @@ BEGIN
  GET DIAGNOSTICS n=ROW_COUNT; IF n<>1 THEN RAISE EXCEPTION 'FAIL 14a event answer not updated: %',n; END IF;
  SELECT count(*) INTO n FROM public.event_activity_participants WHERE user_id=b; IF n<>0 THEN RAISE EXCEPTION 'FAIL 14 answers kept after leaving'; END IF;
  EXECUTE 'reset role';
- RAISE EXCEPTION 'EVENT_ACTIVITIES_OK: 27 checks';
+ RAISE EXCEPTION 'EVENT_ACTIVITIES_OK: 30 checks';
 END $test$;

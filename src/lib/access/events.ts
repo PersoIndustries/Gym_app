@@ -66,3 +66,7 @@ export function parseActivityLinks(text: string): string[] {
   for (const l of links) if (!/^https:\/\/\S+$/.test(l) || l.length > 500) throw new Error("Los enlaces deben empezar por https://");
   return links;
 }
+/** «Busco pareja» solo existe en eventos por parejas o equipos; espejo de `validate_participant`. */
+export function eventPartnerAllowed(e: { format: string }): boolean { return e.format !== "individual"; }
+/** En una actividad, solo si quien la creó lo activó; espejo de `validate_activity_participant`. */
+export function activityPartnerAllowed(a: { allow_partner: boolean }): boolean { return a.allow_partner; }

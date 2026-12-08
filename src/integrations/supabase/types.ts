@@ -382,6 +382,7 @@ export type Database = {
       }
       event_activities: {
         Row: {
+          allow_partner: boolean
           created_at: string
           created_by: string | null
           description: string | null
@@ -398,6 +399,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allow_partner?: boolean
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -413,6 +415,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allow_partner?: boolean
           created_at?: string
           created_by?: string | null
           description?: string | null

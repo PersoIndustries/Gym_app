@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAnswerActivity, parseActivityLinks, canSeeEvent, eventLevelLabel, nextEventStatus, facilitiesVisible, isRelevantForPlan, preferredVariant } from "./events";
+import { activityPartnerAllowed, eventPartnerAllowed, canAnswerActivity, parseActivityLinks, canSeeEvent, eventLevelLabel, nextEventStatus, facilitiesVisible, isRelevantForPlan, preferredVariant } from "./events";
 
 describe("eventos", () => {
   it("un evento de comunidad publicado lo ve cualquiera, incluso sin sesión", () => {
@@ -75,5 +75,17 @@ describe("actividades de un evento", () => {
     expect(parseActivityLinks("https://a.es\n https://b.es ")).toEqual(["https://a.es", "https://b.es"]);
     expect(() => parseActivityLinks("http://a.es")).toThrow();
     expect(() => parseActivityLinks(Array.from({ length: 6 }, (_, i) => `https://a.es/${i}`).join("\n"))).toThrow();
+  });
+});
+
+describe("busco pareja", () => {
+  it("no se ofrece en eventos individuales", () => {
+    expect(eventPartnerAllowed({ format: "individual" })).toBe(false);
+    expect(eventPartnerAllowed({ format: "pairs" })).toBe(true);
+    expect(eventPartnerAllowed({ format: "teams" })).toBe(true);
+  });
+  it("en una actividad solo si está activado", () => {
+    expect(activityPartnerAllowed({ allow_partner: false })).toBe(false);
+    expect(activityPartnerAllowed({ allow_partner: true })).toBe(true);
   });
 });

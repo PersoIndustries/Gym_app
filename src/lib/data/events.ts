@@ -41,7 +41,7 @@ export const myEventsQuery = (user: string | undefined, tenant: string | null) =
 
 // ---- Actividades dentro de un evento (oficiales o de un gimnasio) ----
 export type EventActivity = Database["public"]["Tables"]["event_activities"]["Row"];
-export type ActivityInput = Pick<EventActivity, "title" | "description" | "location" | "links" | "starts_at" | "ends_at" | "show_participants">;
+export type ActivityInput = Pick<EventActivity, "title" | "description" | "location" | "links" | "starts_at" | "ends_at" | "show_participants" | "allow_partner">;
 const actKey = (event: string) => ["event-activities", event] as const;
 export const eventActivitiesQuery = (event: string) => queryOptions({ queryKey: [...actKey(event), "list"], queryFn: async () => result(await supabase.from("event_activities").select("*, tenants(name)").eq("event_id", event).order("starts_at")) });
 /** Recuento global y lo que puedo hacer con cada actividad; lo decide la base de datos. */
