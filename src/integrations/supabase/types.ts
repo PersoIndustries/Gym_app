@@ -391,6 +391,7 @@ export type Database = {
           id: string
           links: string[]
           location: string | null
+          question: string | null
           show_participants: boolean
           starts_at: string
           tenant_id: string | null
@@ -408,6 +409,7 @@ export type Database = {
           id?: string
           links?: string[]
           location?: string | null
+          question?: string | null
           show_participants?: boolean
           starts_at: string
           tenant_id?: string | null
@@ -424,6 +426,7 @@ export type Database = {
           id?: string
           links?: string[]
           location?: string | null
+          question?: string | null
           show_participants?: boolean
           starts_at?: string
           tenant_id?: string | null
@@ -480,6 +483,7 @@ export type Database = {
       event_activity_participants: {
         Row: {
           activity_id: string
+          answer: string | null
           created_at: string
           id: string
           intent: string
@@ -492,6 +496,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           activity_id: string
+          answer?: string | null
           created_at?: string
           id?: string
           intent: string
@@ -503,6 +508,7 @@ export type Database = {
         }
         Update: {
           activity_id?: string
+          answer?: string | null
           created_at?: string
           id?: string
           intent?: string
@@ -1981,6 +1987,7 @@ export type Database = {
       activity_attendees: {
         Args: { _activity: string; _tenant: string }
         Returns: {
+          answer: string
           avatar_url: string
           full_name: string
           looking_for_partner: boolean
@@ -2001,6 +2008,14 @@ export type Database = {
           full_name: string
           is_manager: boolean
           user_id: string
+        }[]
+      }
+      activity_managers: {
+        Args: { _event: string }
+        Returns: {
+          activity_id: string
+          avatar_url: string
+          full_name: string
         }[]
       }
       add_class_attendee: {
