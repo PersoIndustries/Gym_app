@@ -3,12 +3,14 @@ DO $test$
 DECLARE
  ta uuid:=gen_random_uuid(); tb uuid:=gen_random_uuid();
  a uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); p uuid:=gen_random_uuid();
- ev uuid; act uuid; n integer; r record; failed boolean;
+ ev uuid; act uuid; plan uuid; n integer; r record; failed boolean;
 BEGIN
  INSERT INTO auth.users(id,email,raw_user_meta_data,aud,role)
  SELECT u,u||'@questions.test','{}','authenticated','authenticated' FROM unnest(ARRAY[a,m,b,p]) u;
  INSERT INTO public.tenants(id,name,slug) VALUES(ta,'Questions A','q-'||ta),(tb,'Questions B','q-'||tb);
  INSERT INTO public.tenant_members(tenant_id,user_id,role) VALUES(ta,a,'admin'),(ta,m,'athlete'),(tb,b,'admin');
+ INSERT INTO public.membership_plans(tenant_id,name) VALUES(ta,'Questions plan') RETURNING id INTO plan;
+ INSERT INTO public.user_memberships(tenant_id,user_id,plan_id) VALUES(ta,m,plan);
  INSERT INTO public.platform_roles(user_id,role) VALUES(p,'super_admin');
  UPDATE public.profiles SET hide_attendance=true WHERE id=m;
  PERFORM set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
