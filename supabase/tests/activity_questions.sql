@@ -45,6 +45,13 @@ BEGIN
  PERFORM set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
  SELECT * INTO r FROM public.activity_attendees(act,ta);
  IF r.full_name IS DISTINCT FROM 'Anónimo' OR r.answer IS NOT NULL THEN RAISE EXCEPTION 'FAIL private answer'; END IF;
+ -- Exportación: quien gestiona recibe la respuesta sin identidad; otro gimnasio no recibe nada.
+ SELECT * INTO r FROM public.activity_answers(act);
+ IF r.full_name IS DISTINCT FROM 'Anónimo' OR r.answer IS DISTINCT FROM '2 plazas' OR r.gym IS DISTINCT FROM 'Questions A' THEN RAISE EXCEPTION 'FAIL export answers'; END IF;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',b,'role','authenticated')::text,true);
+ SELECT count(*) INTO n FROM public.activity_answers(act);
+ IF n<>0 THEN RAISE EXCEPTION 'FAIL foreign export'; END IF;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
  failed:=false;
  BEGIN UPDATE public.event_activities SET question=repeat('x',201) WHERE id=act;
  EXCEPTION WHEN OTHERS THEN failed:=true; END;
@@ -60,5 +67,5 @@ BEGIN
  SELECT answer INTO r FROM public.event_activity_participants WHERE activity_id=act AND user_id=m;
  IF r.answer IS NOT NULL THEN RAISE EXCEPTION 'FAIL answer without question'; END IF;
  EXECUTE 'reset role';
- RAISE EXCEPTION 'ACTIVITY_QUESTIONS_OK: 10 checks';
+ RAISE EXCEPTION 'ACTIVITY_QUESTIONS_OK: 12 checks';
 END $test$;

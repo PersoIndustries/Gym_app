@@ -1984,6 +1984,14 @@ export type Database = {
         Args: { _tenant: string; _week_start: string }
         Returns: number
       }
+      activity_answers: {
+        Args: { _activity: string }
+        Returns: {
+          answer: string
+          full_name: string
+          gym: string
+        }[]
+      }
       activity_attendees: {
         Args: { _activity: string; _tenant: string }
         Returns: {

@@ -61,3 +61,4 @@ use the editor.
 - Push notices: queued in SQL (`notifications`, `enqueue_due_notifications`), sent by `push/push.server.ts` via the `send-notifications` workflow and `flushPush`; why: one sender, dedupe outside UI.
 - «Busco pareja» is gated in SQL by event format and `event_activities.allow_partner` (mirrors in `access/events.ts`); why: only where pairs apply.
 - `attachSupabaseAuth` in `src/start.ts` sends the bearer; why: `requireSupabaseAuth` needs it.
+- Activity answer exports read `activity_answers` (edit rights checked in SQL, names stay in-gym) and build files client-side in `src/lib/export/answers.ts` with lazy-loaded libs; why: export must not widen who sees identities.

@@ -52,6 +52,8 @@ export const myActivityAnswersQuery = (event: string, user: string | undefined) 
 export const activityAttendeesQuery = (event: string, activity: string, tenant: string | null, enabled: boolean) => queryOptions({ queryKey: [...actKey(event), "people", activity, tenant], enabled: enabled && !!tenant, queryFn: async () => tenant ? result(await supabase.rpc("activity_attendees", { _activity: activity, _tenant: tenant })) : [] });
 /** Para el organizador: gimnasio, título y horario de las actividades de gimnasios. */
 export const eventGymActivitiesQuery = (event: string, enabled: boolean) => queryOptions({ queryKey: [...actKey(event), "gyms"], enabled, queryFn: async () => result(await supabase.rpc("event_gym_activities", { _event: event })) });
+/** Respuestas a la pregunta para quien gestiona la actividad (vacío si no puede). */
+export const activityAnswersQuery = (event: string, activity: string, enabled: boolean) => queryOptions({ queryKey: [...actKey(event), "answers", activity], enabled, queryFn: async () => result(await supabase.rpc("activity_answers", { _activity: activity })) });
 export const activityManagersQuery = (event: string) => queryOptions({ queryKey: [...actKey(event), "responsibles"], queryFn: async () => result(await supabase.rpc("activity_managers", { _event: event })) });
 export const activityManagerOptionsQuery = (event: string, activity: string, enabled: boolean) => queryOptions({ queryKey: [...actKey(event), "managers", activity], enabled, queryFn: async () => result(await supabase.rpc("activity_manager_options", { _activity: activity })) });
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, ExternalLink, MapPin, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ChevronRight, Copy, ExternalLink, FileSpreadsheet, FileText, MapPin, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,10 +11,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { InfoHelp } from "@/components/InfoHelp";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import {
-  activityAttendeesQuery, activityManagerOptionsQuery, activityManagersQuery, deleteActivity, eventActivitiesQuery, eventActivityInfoQuery, eventActivityRightsQuery,
+  activityAnswersQuery, activityAttendeesQuery, activityManagerOptionsQuery, activityManagersQuery, deleteActivity, eventActivitiesQuery, eventActivityInfoQuery, eventActivityRightsQuery,
   eventGymActivitiesQuery, myActivityAnswersQuery, saveActivity, setActivityAnswer, setActivityManager, type EventActivity,
 } from "@/lib/data/events";
 import { ACTIVITY_INTENT_LABEL, activityPartnerAllowed, canAnswerActivity, parseActivityLinks, type ActivityIntent } from "@/lib/access/events";
+import { answersFileName, answersPdf, answersText, answersXlsx, deliverFile, type AnswerRow } from "@/lib/export/answers";
 import { cn } from "@/lib/utils";
 
 const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "No se pudo guardar");
@@ -57,6 +58,31 @@ export function EventActivities({ eventId, eventStart, tenantId, userId, myInten
       <ul className="space-y-1 text-sm">{gyms.map((g, k) => <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2"><span className="truncate">{g.gym} · {g.title}</span><span className="text-muted-foreground">{fmtTime(g)}</span></li>)}</ul>
     </div>}
   </section>;
+}
+
+/** Exportar las respuestas a la pregunta: solo para quien gestiona la actividad (lo decide SQL). */
+function AnswersExport({ eventId, activityId, title, question, enabled }: { eventId: string; activityId: string; title: string; question: string; enabled: boolean }) {
+  const { data, isLoading } = useQuery(activityAnswersQuery(eventId, activityId, enabled));
+  const [busy, setBusy] = useState(false);
+  const rows: AnswerRow[] = data ?? [];
+  const sheet = { title, question, rows };
+  const answered = rows.filter(r => r.answer?.trim()).length;
+  const copy = async () => { try { await navigator.clipboard.writeText(answersText(sheet)); toast.success("Respuestas copiadas"); } catch { toast.error("No se pudo copiar"); } };
+  const file = async (ext: "pdf" | "xlsx") => {
+    setBusy(true);
+    try { await deliverFile(await (ext === "pdf" ? answersPdf(sheet) : answersXlsx(sheet)), answersFileName(title, ext)); }
+    catch { toast.error("No se pudo exportar"); } finally { setBusy(false); }
+  };
+  const off = isLoading || busy || rows.length === 0;
+  return <div className="space-y-2 border-t border-border pt-3">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1"><p className="text-sm font-medium">Respuestas a la pregunta</p><InfoHelp label="Respuestas a la pregunta">Solo lo ven quienes gestionan la actividad. Incluye a todos los que asistirán; quien oculta su identidad sale como «Anónimo».</InfoHelp></div>
+    <p className="text-xs text-muted-foreground">{isLoading ? "Cargando…" : rows.length === 0 ? "Todavía no hay asistentes." : `${answered} de ${rows.length} han respondido.`}</p>
+    <div className="grid grid-cols-3 gap-2">
+      <Button size="sm" variant="outline" disabled={off} onClick={copy}><Copy className="h-4 w-4" />Copiar</Button>
+      <Button size="sm" variant="outline" disabled={off} onClick={() => file("pdf")}><FileText className="h-4 w-4" />PDF</Button>
+      <Button size="sm" variant="outline" disabled={off} onClick={() => file("xlsx")}><FileSpreadsheet className="h-4 w-4" />Excel</Button>
+    </div>
+  </div>;
 }
 
 function ActivityCard({ a, going, canEdit, canAdmin, eventId, eventStart, tenantId, userId, canAnswer, answer, managers }: { managers: { full_name: string; avatar_url: string | null }[]; a: Row; going: number; canEdit: boolean; canAdmin: boolean; eventId: string; eventStart: string; tenantId: string | null; userId: string | undefined; canAnswer: boolean; answer: { intent: string; looking_for_partner: boolean; note: string | null; answer: string | null } | null }) {
@@ -106,6 +132,7 @@ function ActivityCard({ a, going, canEdit, canAdmin, eventId, eventStart, tenant
         {seePeople && (people.length ? <><p className="text-xs text-muted-foreground">De mi gimnasio</p><div className="flex flex-wrap gap-3">{people.map((p, k) => <div key={k} className="flex items-center gap-2"><PersonAvatar name={p.full_name} url={p.avatar_url} anonymous={p.full_name === "Anónimo"} className="h-7 w-7" /><span className="text-sm">{p.full_name}{a.question && p.answer && <span className="block whitespace-pre-line break-words text-xs text-muted-foreground">{p.answer}</span>}{activityPartnerAllowed(a) && p.looking_for_partner ? ` · busca pareja${p.note ? ` («${p.note}»)` : ""}` : ""}</span></div>)}</div></> : <p className="text-sm text-muted-foreground">Nadie de tu gimnasio se ha apuntado todavía.</p>)}
         {!a.show_participants && !canEdit && <p className="text-xs text-muted-foreground">El organizador solo muestra el número de asistentes.</p>}
       </div>
+      {canEdit && a.question && <AnswersExport eventId={eventId} activityId={a.id} title={a.title} question={a.question} enabled={open} />}
       {(canEdit || canAdmin) && <div className="flex items-center justify-end gap-1 border-t border-border pt-3">
         {canEdit && <ActivityEditor eventId={eventId} eventStart={eventStart} tenant={a.tenant_id} activity={a} canAdmin={canAdmin} />}
         {canAdmin && <Button size="icon" variant="ghost" aria-label="Borrar actividad" disabled={del.isPending} onClick={() => confirm("¿Borrar esta actividad?") && del.mutate()}><Trash2 className="h-4 w-4" /></Button>}
