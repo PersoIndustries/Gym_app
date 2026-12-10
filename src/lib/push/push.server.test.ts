@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), payload: vi.fn(), fetch: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.rpc, from: mocks.from } }));
 vi.mock("@block65/webcrypto-web-push", () => ({ buildPushPayload: mocks.payload }));
-import { sendPending } from "./push.server";
+import { flushQueued, sendPending } from "./push.server";
 
 describe("queued push sender", () => {
   let completed: string[];
@@ -45,5 +45,17 @@ describe("queued push sender", () => {
     expect(await sendPending()).toBe(0);
     expect(mocks.fetch).not.toHaveBeenCalled();
     expect(completed).toEqual(["notice-a"]);
+  });
+  it("refuses class figures to someone who may not notify that class, before reading anything", async () => {
+    await expect(flushQueued("user-a", "class-b", async () => false)).rejects.toThrow("No tienes permiso");
+    expect(mocks.from).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("flushes only the caller's own gyms, never the whole platform queue", async () => {
+    mocks.fetch.mockResolvedValue({ status: 201 });
+    const r = await flushQueued("user-a", null, async () => false);
+    expect(r).toEqual({ sent: 1, readiness: null, people: 0 });
+    expect(mocks.rpc).toHaveBeenCalledWith("claim_user_notifications", { _user: "user-a", _limit: 200 });
+    expect(mocks.rpc).not.toHaveBeenCalledWith("claim_notifications", expect.anything());
   });
 });
