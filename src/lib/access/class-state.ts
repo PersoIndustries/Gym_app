@@ -37,3 +37,27 @@ export function newClassError(c: { title: string; start: Date; durationMin: numb
   if (!Number.isInteger(c.minAttendees) || c.minAttendees < 0 || c.minAttendees > c.capacity) return "El mínimo no puede superar el aforo";
   return null;
 }
+/** Instante de una fecha y hora de pared en Europe/Madrid, como `at time zone 'Europe/Madrid'` en SQL. */
+export function madridInstant(day: string, time: string): Date {
+  const guess = new Date(`${day}T${time.slice(0, 5)}:00Z`);
+  const p: Record<string, string> = {};
+  for (const x of new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(guess)) p[x.type] = x.value;
+  const shown = Date.UTC(Number(p["year"]), Number(p["month"]) - 1, Number(p["day"]), Number(p["hour"]), Number(p["minute"]));
+  return new Date(guess.getTime() - (shown - guess.getTime()));
+}
+export type WeekPlanState = "new" | "exists" | "closed";
+export interface WeekTemplate { id: string; weekday: number; start_time: string; duration_min: number; active: boolean }
+export interface WeekPlanRow<T> { template: T; day: string; start: Date; end: Date; state: WeekPlanState; closure: string | null }
+/** Vista previa de «Crear semana» (espejo de SQL `_gen_week`): plantillas activas, sin repetir las ya creadas ni las que caen en un cierre. */
+export function weekPlan<T extends WeekTemplate>(templates: T[], monday: string, existing: { template_id?: string | null; starts_at: string }[], closures: { title: string; starts_at: string; ends_at: string; blocks_classes: boolean }[]): WeekPlanRow<T>[] {
+  const base = new Date(`${monday}T00:00:00Z`);
+  if (Number.isNaN(base.getTime())) return [];
+  return templates.filter(t => t.active).map((t): WeekPlanRow<T> => {
+    const d = new Date(base); d.setUTCDate(base.getUTCDate() + ((t.weekday - base.getUTCDay() + 7) % 7));
+    const day = d.toISOString().slice(0, 10);
+    const start = madridInstant(day, t.start_time); const end = new Date(start.getTime() + t.duration_min * 60000);
+    const made = existing.some(c => c.template_id === t.id && new Date(c.starts_at).getTime() === start.getTime());
+    const closed = closures.find(e => e.blocks_classes && new Date(e.starts_at) < end && new Date(e.ends_at) > start);
+    return { template: t, day, start, end, state: made ? "exists" : closed ? "closed" : "new", closure: !made && closed ? closed.title : null };
+  }).sort((a, b) => a.start.getTime() - b.start.getTime());
+}

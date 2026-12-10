@@ -15,13 +15,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, settingsQuery, templatesQuery, weekRange } from "@/lib/data/box";
 import { confirmed, occupied } from "@/lib/access/attendance";
-import { newClassError } from "@/lib/access/class-state";
+import { newClassError, weekPlan } from "@/lib/access/class-state";
 import { MAIN_LIFTS } from "@/lib/data/mock";
 import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
 import { GymCalendar } from "@/components/GymCalendar";
 import { InfoHelp } from "@/components/InfoHelp";
-import { coachesQuery, activitiesQuery } from "@/lib/data/gym";
+import { coachesQuery, activitiesQuery, eventsQuery } from "@/lib/data/gym";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { facilitiesQuery } from "@/lib/data/facilities";
 
@@ -53,15 +53,16 @@ function Week({ tenantId }: { tenantId: string }) {
   const { data } = useQuery(classesQuery(tenantId, week));
   const gen = useMutation({
     mutationFn: async () => ok<number>(await supabase.rpc("generate_week_classes", { _tenant: tenantId, _week_start: weekRange(week).from.toLocaleDateString("sv-SE") })),
-    onSuccess: (n) => { toast.success(n ? `${n} clases creadas` : "La semana ya estaba creada"); qc.invalidateQueries({ queryKey: ["classes"] }); }, onError: err,
+    onSuccess: (n) => { toast.success(n ? `${n} ${n === 1 ? "clase creada" : "clases creadas"}` : "La semana ya estaba creada"); setConfirm(false); qc.invalidateQueries({ queryKey: ["classes"] }); }, onError: err,
   });
+  const [confirm, setConfirm] = useState(false);
   const classes = data?.classes ?? [];
   const total = classes.reduce((a, c) => a + occupied(data?.counts[c.id] ?? EMPTY_COUNTS), 0);
   const cap = classes.filter((c) => c.status !== "cancelled").reduce((a, c) => a + c.capacity, 0);
   return (
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {can("classes.create_delete") && <NewClass tenantId={tenantId} />}<Button variant="outline" onClick={() => gen.mutate()} disabled={gen.isPending || !canGenerate}>Crear semana del {weekRange(week).from.toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</Button><InfoHelp label="Crear semana">Crea las clases a partir del horario fijo activo, sin duplicar las ya generadas. Los cambios en el horario fijo se aplican al generar nuevas clases.</InfoHelp>
+        {can("classes.create_delete") && <NewClass tenantId={tenantId} />}<Button variant="outline" onClick={() => setConfirm(true)} disabled={gen.isPending || !canGenerate}>Crear semana del {weekRange(week).from.toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</Button><InfoHelp label="Crear semana">Crea las clases a partir del horario fijo activo, sin duplicar las ya generadas. Los cambios en el horario fijo se aplican al generar nuevas clases.</InfoHelp>
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Clases</p><p className="font-display text-xl font-bold">{classes.length}</p></div>
@@ -70,8 +71,46 @@ function Week({ tenantId }: { tenantId: string }) {
       </div>
       {classes.length === 0 && <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No hay clases esta semana. Crea una clase suelta o genera la semana desde el horario fijo.</p>}
       <GymCalendar staff onWeekChange={setWeek} />
+      {confirm && <WeekConfirm tenantId={tenantId} week={week} existing={data?.classes} pending={gen.isPending} onClose={() => setConfirm(false)} onConfirm={() => gen.mutate()} />}
     </div>
   );
+}
+
+const PLAN_NOTE = { new: "", exists: "Ya creada", closed: "Cierre" };
+function WeekConfirm({ tenantId, week, existing, pending, onClose, onConfirm }: { tenantId: string; week: number; existing: { template_id?: string | null; starts_at: string }[] | undefined; pending: boolean; onClose: () => void; onConfirm: () => void }) {
+  const { role } = useSession();
+  const templates = useQuery(templatesQuery(tenantId));
+  const closures = useQuery(eventsQuery(tenantId));
+  const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
+  const { from, to } = weekRange(week); const last = new Date(to); last.setDate(to.getDate() - 1);
+  const fmt = (d: Date) => d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  const ready = !!templates.data && !!closures.data && !!existing;
+  const failed = templates.isError || closures.isError;
+  const plan = ready ? weekPlan(templates.data, from.toLocaleDateString("sv-SE"), existing, closures.data) : [];
+  const fresh = plan.filter(r => r.state === "new").length;
+  const days = [...new Set(plan.map(r => r.day))];
+  const time = (d: Date) => d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+  return <Dialog open onOpenChange={(o) => { if (!o && !pending) onClose(); }}>
+    <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-xl">
+      <DialogHeader><DialogTitle>Crear la semana del {fmt(from)} al {fmt(last)}</DialogTitle><DialogDescription>Revisa las clases del horario fijo antes de crearlas. No se crea nada hasta que confirmes.</DialogDescription></DialogHeader>
+      {failed ? <p role="alert" className="text-sm text-destructive">No se pudo cargar el horario fijo. Cierra e inténtalo de nuevo.</p>
+        : !ready ? <p className="text-sm text-muted-foreground">Cargando el horario…</p>
+        : !plan.length ? <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No hay clases activas en el horario fijo, así que no hay nada que crear. {role === "admin" ? "Añádelas o actívalas en la pestaña «Horario fijo»." : "El horario fijo lo configura el admin del gimnasio."}</p>
+        : <div className="space-y-4">
+          <p className="text-sm font-medium">{fresh ? `Se ${fresh === 1 ? "creará 1 clase" : `crearán ${fresh} clases`}` : "Esta semana ya está creada: no hay clases nuevas"}{plan.length > fresh && fresh > 0 ? ` · ${plan.length - fresh} no se ${plan.length - fresh === 1 ? "creará" : "crearán"}` : ""}</p>
+          {days.map(day => <section key={day}>
+            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{new Date(`${day}T12:00:00Z`).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" })}</h3>
+            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+              {plan.filter(r => r.day === day).map(r => { const t = r.template; const coach = t.coach_name || coaches.find(c => c.user_id === t.coach_id)?.full_name; return <li key={t.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 ${r.state === "new" ? "" : "opacity-60"}`}>
+                <div className="min-w-0"><p className="truncate text-sm font-medium"><span className="font-mono tabular-nums">{time(r.start)}</span> · {t.title}</p><p className="truncate text-xs text-muted-foreground">{t.duration_min} min · {coach || "Sin profesor"} · Aforo {t.capacity}</p></div>
+                {r.state !== "new" && <Badge variant={r.state === "closed" ? "destructive" : "secondary"} className="shrink-0">{r.state === "closed" && r.closure ? `Cierre: ${r.closure}` : PLAN_NOTE[r.state]}</Badge>}
+              </li>; })}
+            </ul>
+          </section>)}
+        </div>}
+      <DialogFooter><Button variant="outline" disabled={pending} onClick={onClose}>Cancelar</Button><Button disabled={pending || !fresh} onClick={onConfirm}>{pending ? "Creando…" : fresh ? `Crear ${fresh} ${fresh === 1 ? "clase" : "clases"}` : "Nada que crear"}</Button></DialogFooter>
+    </DialogContent>
+  </Dialog>;
 }
 
 function NewClass({ tenantId }: { tenantId: string }) {
