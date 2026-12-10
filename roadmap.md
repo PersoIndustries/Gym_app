@@ -78,3 +78,7 @@
 # Clases sueltas, salas, foto finish y comunicados
 - [x] Clase suelta desde Gestión > Clases, sala habitual por actividad reparada, foto finish sin entreno y con interruptor en Ajustes, y Notificaciones con comunicados: ANNOUNCEMENTS_OK (18) y 128 pruebas pasan.
 - [ ] Verificar en pantalla con sesión y la recepción real del comunicado en móviles: Supabase externo no permite obtener una sesión de prueba.
+# Campanita y avisos al profesor
+- [x] Campanita con bandeja de avisos (30 días, sin leer, marcar leído), avisos guardados sin notificaciones del móvil, avisos al profesor (cancelación, riesgo, recordatorio, baja de última hora) y eventos de comunidad a todos los socios: NOTICE_INBOX_OK (21 comprobaciones reales, sin conservar datos) y 17 pruebas de reglas.
+- [ ] Ver la campanita en pantalla con sesión y en móviles reales: Supabase externo no permite obtener una sesión de prueba.
+- [ ] Reejecutar `announcements.sql` (ajustada a la campanita) y `tenant_isolation.sql` completos: no se han vuelto a lanzar tras este cambio.

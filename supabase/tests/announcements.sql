@@ -74,9 +74,11 @@ BEGIN
  UPDATE public.tenant_settings SET photo_finish_enabled=false WHERE tenant_id=ta; GET DIAGNOSTICS n=ROW_COUNT;
  IF n<>1 THEN RAISE EXCEPTION 'FAIL admin cannot change photo finish'; END IF;
 
- -- 17-18 Aviso en cola solo para quien tiene avisos; se puede silenciar
+ -- 17-18 Aviso guardado para todos (campanita) y pendiente de envío solo para quien tiene dispositivo; se puede silenciar
  EXECUTE 'reset role';
  SELECT count(*) INTO n FROM public.notifications WHERE tenant_id=ta AND kind='announcement';
+ IF n<>2 THEN RAISE EXCEPTION 'FAIL stored notices: %',n; END IF;
+ SELECT count(*) INTO n FROM public.notifications WHERE tenant_id=ta AND kind='announcement' AND sent_at IS NULL;
  IF n<>1 THEN RAISE EXCEPTION 'FAIL queued notices: %',n; END IF;
  INSERT INTO public.notification_prefs(user_id,disabled) VALUES(m,array['announcement']);
  RAISE EXCEPTION 'ANNOUNCEMENTS_OK: 18 checks';

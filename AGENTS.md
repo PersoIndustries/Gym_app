@@ -58,6 +58,5 @@ use the editor.
 - Activity `mode` comes from SQL `activity_catalog()` (mirrored in `brand/activities.ts`); non-WOD programming lives in `classes.session`; why: each discipline shows only its fields.
 - Member status (`tenant_members.status` active|suspended) is admin-managed; suspension is enforced by SQL triggers on bookings, and a guard trigger forbids self role/status changes and removing the last active admin; why: blocking must hold outside the UI.
 - Internal rooms: `facilities.internal` (trigger blocks booking), classes inherit activity room; conflicts in `access/rooms.ts`; why: staff-only scheduling.
-- Push notices: queued in SQL (`notifications`, `enqueue_due_notifications`), sent by `push/push.server.ts` via the `send-notifications` workflow and `flushPush`; why: one sender, dedupe outside UI.
 - «Busco pareja» is gated in SQL by event format and `event_activities.allow_partner` (mirrors in `access/events.ts`); why: only where pairs apply.
 - `attachSupabaseAuth` in `src/start.ts` sends the bearer; why: `requireSupabaseAuth` needs it.
