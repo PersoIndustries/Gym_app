@@ -81,4 +81,5 @@
 # Campanita y avisos al profesor
 - [x] Campanita con bandeja de avisos (30 días, sin leer, marcar leído), avisos guardados sin notificaciones del móvil, avisos al profesor (cancelación, riesgo, recordatorio, baja de última hora) y eventos de comunidad a todos los socios: NOTICE_INBOX_OK (21 comprobaciones reales, sin conservar datos) y 17 pruebas de reglas.
 - [ ] Ver la campanita en pantalla con sesión y en móviles reales: Supabase externo no permite obtener una sesión de prueba.
-- [ ] Reejecutar `announcements.sql` (ajustada a la campanita) y `tenant_isolation.sql` completos: no se han vuelto a lanzar tras este cambio.
+- [x] `announcements.sql` reejecutada tras la campanita: ANNOUNCEMENTS_OK (18). En la vista previa con sesión del usuario la campanita cargó sus avisos sin errores.
+- [ ] Reejecutar `tenant_isolation.sql` completo tras la campanita, y pulsar la campanita con sesión: la sesión del usuario no se comparte con el navegador de pruebas.
