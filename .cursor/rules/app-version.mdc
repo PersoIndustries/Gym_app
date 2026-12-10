@@ -1,0 +1,15 @@
+---
+description: Subir la versión de la app al cerrar cambios publicados
+alwaysApply: true
+---
+
+# Versión de la aplicación
+
+Al terminar un conjunto de cambios que se van a **commitear/pushear** (feature, fix o release),
+sube el semver en `package.json` (`version`). Vite lo inyecta como `VITE_APP_VERSION`
+(`vite.config.ts` → `src/lib/app-version.ts`) y se muestra en la UI.
+
+- Patch (`0.1.x`): fixes y mejoras acotadas
+- Minor (`0.x.0`): funcionalidad nueva visible (p. ej. permisos, pantallas)
+- Incluye el bump en el mismo commit del trabajo o en uno inmediato «Bump app version…»
+- No subas versión por cambios solo locales/WIP que no se publiquen
