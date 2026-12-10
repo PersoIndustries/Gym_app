@@ -86,3 +86,11 @@
 # Campanita 7 días, códigos, inicio y consola
 - [x] Campanita de 7 días con iconos y colores, aviso «¡Buen trabajo!» al acabar la clase (CLASS_DONE_OK: 9 comprobaciones reales, sin conservar datos), borrado de códigos con aviso del último disponible, estados Caducado/Agotado, flecha en «Últimas clases» y acceso a la consola desde el gimnasio para plataforma.
 - [ ] Ver estos cambios en pantalla con sesión: Supabase externo no permite sesión de prueba. El «¡Buen trabajo!» solo se lanza con los avisos por hora, tras publicar.
+
+## Consola, eventos de plataforma y calendario público
+- [x] Consola de plataforma en móvil: menú desplegable, filtros a ancho completo y tarjetas en vez de tablas anchas.
+- [x] Gestión de eventos del Super Admin en /platform/events: buscar, filtrar, aprobar, ocultar, destacar, editar y eliminar; EVENT_PROPOSALS_OK (20).
+- [x] Propuestas de organizadores sin cuenta (/eventos/proponer) con bandeja de revisión; envío real probado en navegador.
+- [x] Calendario público con vista de mes, buscador y filtros, y bloque de próximos eventos en la portada; probado en móvil y escritorio.
+- [ ] Revisar la consola con sesión en un móvil real: Supabase externo no permite sesión de prueba.
+- [ ] Correo al Super Admin cuando llega una propuesta: requiere configurar un dominio de email.
