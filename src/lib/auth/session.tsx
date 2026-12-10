@@ -42,7 +42,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const q = useQuery({
     queryKey: ["session-roles", user?.id], enabled: !!user,
     queryFn: async () => {
-      if (!user) return { memberships: [] as Membership[], platformRole: null };
+      if (!user) return { memberships: [] as Membership[], platformRole: null as PlatformRole | null, coachDefaults: {} as Record<string, string[] | null> };
       const [m, p] = await Promise.all([
         supabase.from("tenant_members").select("tenant_id, role, status, tenants(name), tenant_custom_roles(permissions)").eq("user_id", user.id),
         supabase.from("platform_roles").select("role").eq("user_id", user.id),
@@ -51,7 +51,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const memberships: Membership[] = (m.data ?? []).map((r) => ({ tenant_id: r.tenant_id, role: r.role, tenant_name: (r.tenants as { name: string } | null)?.name ?? "Box", suspended: r.status === "suspended", permissions: (r.tenant_custom_roles as { permissions: string[] } | null)?.permissions ?? null }));
       const roles = (p.data ?? []).map((r) => r.role);
       const platformRole: PlatformRole | null = roles.includes("super_admin") ? "super_admin" : roles.includes("developer") ? "developer" : null;
-      return { memberships, platformRole };
+      const ids = [...new Set(memberships.map((x) => x.tenant_id))];
+      const coachDefaults: Record<string, string[] | null> = {};
+      if (ids.length) {
+        const s = await supabase.from("tenant_settings").select("tenant_id, coach_permissions").in("tenant_id", ids);
+        if (s.error) throw s.error;
+        for (const row of s.data ?? []) coachDefaults[row.tenant_id] = row.coach_permissions;
+      }
+      return { memberships, platformRole, coachDefaults };
     },
   });
   const value = useMemo<SessionCtx>(() => {
@@ -62,7 +69,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const realRole = active?.role ?? null;
     const boxRole: TenantRole = realRole && realRole !== "athlete" && boxMode === "athlete" ? "athlete" : realRole ?? "athlete";
     const role: AppRole = effView === "console" && platformRole ? platformRole : boxRole;
-    return { user, loading: !user || q.isLoading, memberships, platformRole, role, view: effView, setView, realRole, suspended: !!active?.suspended, boxMode, setBoxMode, tenantId: active?.tenant_id ?? null, tenantName: active?.tenant_name ?? null, setTenantId, refresh: () => void q.refetch(), can: (perm) => hasPermission(boxRole, active?.permissions ?? null, perm) };
+    const coachDefaults = active ? (q.data?.coachDefaults?.[active.tenant_id] ?? null) : null;
+    return { user, loading: !user || q.isLoading, memberships, platformRole, role, view: effView, setView, realRole, suspended: !!active?.suspended, boxMode, setBoxMode, tenantId: active?.tenant_id ?? null, tenantName: active?.tenant_name ?? null, setTenantId, refresh: () => void q.refetch(), can: (perm) => hasPermission(boxRole, active?.permissions ?? null, perm, coachDefaults) };
   }, [user, q.data, q.isLoading, storedTenant, view, boxMode]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

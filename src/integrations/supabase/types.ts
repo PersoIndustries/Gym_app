@@ -1774,6 +1774,7 @@ export type Database = {
       }
       tenant_settings: {
         Row: {
+          coach_permissions: string[] | null
           created_at: string
           default_cancel_hours: number
           default_min_attendees: number
@@ -1788,6 +1789,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          coach_permissions?: string[] | null
           created_at?: string
           default_cancel_hours?: number
           default_min_attendees?: number
@@ -1801,6 +1803,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          coach_permissions?: string[] | null
           created_at?: string
           default_cancel_hours?: number
           default_min_attendees?: number

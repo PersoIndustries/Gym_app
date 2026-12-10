@@ -9,3 +9,7 @@ export async function saveCustomRole(tenant: string, id: string | null, v: { nam
 }
 export async function deleteCustomRole(tenant: string, id: string) { ok(await supabase.from("tenant_custom_roles").delete().eq("tenant_id", tenant).eq("id", id)); }
 export async function assignCustomRole(tenant: string, memberId: string, roleId: string | null) { ok(await supabase.from("tenant_members").update({ custom_role_id: roleId }).eq("tenant_id", tenant).eq("id", memberId)); }
+/** Permisos del rol Profesor (coach sin nivel propio) para este box. */
+export async function setCoachPermissions(tenant: string, permissions: string[]) {
+  ok(await supabase.from("tenant_settings").update({ coach_permissions: permissions }).eq("tenant_id", tenant));
+}

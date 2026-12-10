@@ -1,5 +1,5 @@
 // Mirror of SQL has_tenant_permission(): admin has everything; a coach without
-// a custom role keeps default coach permissions; with a role, only its permissions.
+// a custom role uses tenant coach_permissions (null = all); with a role, only its permissions.
 // Legacy umbrella permissions (classes.manage, attendance.manage) imply their granular children.
 export const PERMISSIONS = [
   { key: "classes.manage", group: "Clases", label: "Gestión completa de clases y WOD", help: "Incluye todos los permisos de clases, WOD y ejercicios." },
@@ -29,10 +29,18 @@ function implied(perms: readonly string[], perm: string): boolean {
   return false;
 }
 
-export function hasPermission(role: "athlete" | "coach" | "admin" | null, customPerms: readonly string[] | null, perm: Permission): boolean {
+/** customPerms: nivel personalizado; null = usar defaults del box. coachDefaults null = todos. */
+export function hasPermission(
+  role: "athlete" | "coach" | "admin" | null,
+  customPerms: readonly string[] | null,
+  perm: Permission,
+  coachDefaults: readonly string[] | null = null,
+): boolean {
   if (role === "admin") return true;
   if (role !== "coach") return false;
-  return customPerms === null ? true : implied(customPerms, perm);
+  if (customPerms !== null) return implied(customPerms, perm);
+  if (coachDefaults === null) return true;
+  return implied(coachDefaults, perm);
 }
 
 export type PermissionCheck = (permission: Permission) => boolean;
