@@ -648,6 +648,87 @@ export type Database = {
           },
         ]
       }
+      event_proposals: {
+        Row: {
+          contact_email: string
+          contact_name: string
+          contact_phone: string | null
+          created_at: string
+          description: string | null
+          ends_at: string
+          event_id: string | null
+          format: string
+          id: string
+          kind: string
+          location: string
+          organization: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          starts_at: string
+          status: string
+          submitted_by: string | null
+          title: string
+          updated_at: string
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contact_email: string
+          contact_name: string
+          contact_phone?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at: string
+          event_id?: string | null
+          format?: string
+          id?: string
+          kind?: string
+          location: string
+          organization?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          starts_at: string
+          status?: string
+          submitted_by?: string | null
+          title: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          contact_email?: string
+          contact_name?: string
+          contact_phone?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at?: string
+          event_id?: string | null
+          format?: string
+          id?: string
+          kind?: string
+          location?: string
+          organization?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          starts_at?: string
+          status?: string
+          submitted_by?: string | null
+          title?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_proposals_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "community_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercises: {
         Row: {
           category: string
@@ -2400,6 +2481,14 @@ export type Database = {
           id: string
         }[]
       }
+      platform_event_inbox: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          claims: number
+          proposals: number
+          review: number
+        }[]
+      }
       promote_waitlist: { Args: { _class: string }; Returns: undefined }
       request_event_ownership: {
         Args: {
@@ -2417,6 +2506,10 @@ export type Database = {
       review_event_ownership: {
         Args: { _approve: boolean; _claim: string; _note?: string }
         Returns: undefined
+      }
+      review_event_proposal: {
+        Args: { _approve: boolean; _note?: string; _proposal: string }
+        Returns: string
       }
       review_join_request: {
         Args: { _approve: boolean; _id: string }
@@ -2441,6 +2534,23 @@ export type Database = {
       send_announcement: {
         Args: { _body: string; _tenant: string; _title: string }
         Returns: Json
+      }
+      submit_event_proposal: {
+        Args: {
+          _contact_email: string
+          _contact_name: string
+          _contact_phone: string
+          _description: string
+          _ends: string
+          _format: string
+          _kind: string
+          _location: string
+          _organization: string
+          _starts: string
+          _title: string
+          _url: string
+        }
+        Returns: string
       }
     }
     Enums: {
