@@ -24,13 +24,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { changePassword } from "@/lib/data/passwords";
 import { isBoxStaff } from "@/lib/auth/session";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BarChart3, Code2, LayoutDashboard, LogOut } from "lucide-react";
+import { BarChart3, ChevronDown, Code2, LayoutDashboard, LogOut } from "lucide-react";
 import { signOut } from "@/lib/data/auth";
 import { avatarDataUrl, isValidAvatar } from "@/lib/media/avatar";
 import { useRef } from "react";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { draftFromMark, parseMarkInput, UNIT_LABEL, type ExerciseUnit, unitSupportsPercentRm } from "@/lib/training/units";
+import { cn } from "@/lib/utils";
 
 function SignOutButton() {
   const qc = useQueryClient(); const navigate = useNavigate(); const { user } = useSession();
@@ -68,6 +70,7 @@ function Profile() {
     if ((rms[ex.id] ?? null) !== value) saveMark.mutate({ id: ex.id, value });
   };
   const monthUsage = useMonthUsage(new Date(), new Date());
+  const [planOpen, setPlanOpen] = useState(false);
   const staff = isBoxStaff(role);
   const canSwitchContext = memberships.length + (platformRole ? 1 : 0) >= 2;
   const CATS: Record<string, string> = { weightlifting: "Halterofilia/fuerza", gymnastics: "Gimnásticos", metcon: "Metcon", monostructural: "Cardio" };
@@ -82,7 +85,26 @@ function Profile() {
       <section className="rounded-xl border border-border bg-card p-5">
         <p className="font-display text-xl font-bold">{prof?.full_name || (user?.user_metadata?.["full_name"] as string) || "Sin nombre"}</p>
         <p className="text-sm text-muted-foreground">{user?.email}{tenantName ? ` · ${tenantName}` : ""}</p>
-        <div className="mt-4"><div className="flex items-center gap-1"><p className="text-xs text-muted-foreground">Mi cuota</p><InfoHelp label="Mi cuota">Tu gimnasio asigna la cuota y decide el acceso, las reservas y las clases permitidas. Los días de instalaciones y los de clases son independientes.</InfoHelp></div><p className="font-semibold text-primary">{plan?.name ?? "Sin cuota activa"}</p>{plan && <><p className="mt-1 text-sm text-muted-foreground">{showPrice ? `${(plan.price_cents/100).toLocaleString("es-ES")} €/mes · ` : ""}{plan.classes_enabled === false ? "Sin clases" : `${plan.weekly_class_limit ?? "Sin límite de"} clases semanales`}</p>{plan.classes_enabled !== false && plan.monthly_class_limit != null && <p className="mt-2 text-sm">Este mes: <b>{monthUsage()}</b> de {plan.monthly_class_limit} clases. Cuentan tus reservas, también si no vienes; «No voy» y las clases canceladas no cuentan.</p>}{plan.classes_enabled !== false && <p className="mt-2 text-sm">Clases: {plan.allowed_weekdays.map(d=>WEEKDAYS[d]).join(", ") || "Sin días permitidos"}</p>}{plan.trial_class_limit != null && <p className="mt-2 text-sm text-primary">Prueba: {Math.max(0,plan.trial_class_limit-(plan.trial_used ?? 0))} de {plan.trial_class_limit} clases disponibles</p>}{Array.isArray(plan.facility_windows) && (plan.facility_windows as FacilityWindow[]).map((w,i)=><p key={i} className="mt-1 text-sm text-muted-foreground">Acceso a instalaciones: {WEEKDAYS[w.weekday]} · {w.from}–{w.to}</p>)}<p className="mt-2 text-sm text-muted-foreground">Reservas: {plan.facility_booking_enabled === false ? "No permitidas" : "Permitidas dentro de las franjas de acceso"}</p></>}</div>
+        <div className="mt-4">
+          <div className="flex items-center gap-1"><p className="text-xs text-muted-foreground">Mi cuota</p><InfoHelp label="Mi cuota">Tu gimnasio asigna la cuota y decide el acceso, las reservas y las clases permitidas. Los días de instalaciones y los de clases son independientes.</InfoHelp></div>
+          <p className="font-semibold text-primary">{plan?.name ?? "Sin cuota activa"}</p>
+          {plan && (
+            <Collapsible open={planOpen} onOpenChange={setPlanOpen} className="mt-1">
+              <CollapsibleTrigger className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+                {planOpen ? "Ver menos" : "Ver más"}
+                <ChevronDown className={cn("h-4 w-4 transition-transform", planOpen && "rotate-180")} />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="space-y-2 pt-2">
+                <p className="text-sm text-muted-foreground">{showPrice ? `${(plan.price_cents / 100).toLocaleString("es-ES")} €/mes · ` : ""}{plan.classes_enabled === false ? "Sin clases" : `${plan.weekly_class_limit ?? "Sin límite de"} clases semanales`}</p>
+                {plan.classes_enabled !== false && plan.monthly_class_limit != null && <p className="text-sm">Este mes: <b>{monthUsage()}</b> de {plan.monthly_class_limit} clases. Cuentan tus reservas, también si no vienes; «No voy» y las clases canceladas no cuentan.</p>}
+                {plan.classes_enabled !== false && <p className="text-sm">Clases: {plan.allowed_weekdays.map((d) => WEEKDAYS[d]).join(", ") || "Sin días permitidos"}</p>}
+                {plan.trial_class_limit != null && <p className="text-sm text-primary">Prueba: {Math.max(0, plan.trial_class_limit - (plan.trial_used ?? 0))} de {plan.trial_class_limit} clases disponibles</p>}
+                {Array.isArray(plan.facility_windows) && (plan.facility_windows as FacilityWindow[]).map((w, i) => <p key={i} className="text-sm text-muted-foreground">Acceso a instalaciones: {WEEKDAYS[w.weekday]} · {w.from}–{w.to}</p>)}
+                <p className="text-sm text-muted-foreground">Reservas: {plan.facility_booking_enabled === false ? "No permitidas" : "Permitidas dentro de las franjas de acceso"}</p>
+              </CollapsibleContent>
+            </Collapsible>
+          )}
+        </div>
       </section>
         </TabsContent>
         <TabsContent value="level">
