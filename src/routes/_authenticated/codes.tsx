@@ -34,8 +34,8 @@ function Codes() {
   const ranking = [...codes].sort((a, b) => b.uses - a.uses).slice(0, 5);
   return <ConsoleShell title="Códigos promocionales" subtitle="Descuentos para nuevos gimnasios y retribución a afiliados" action={<Button onClick={() => setEdit({ id: null, v: EMPTY })}><Plus />Nuevo código</Button>}>
     {isError && <p role="alert" className="mb-4 text-destructive">No se pudieron cargar los códigos.</p>}
-    <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-      {[["Códigos activos", codes.filter(c => c.active).length], ["Usos totales", totals.uses], ["Ingreso mensual generado", eur(totals.mrr)], ["Retribución estimada / mes", eur(totals.fee)]].map(([l, v]) => <div key={l} className="rounded-xl border border-border bg-card p-5"><p className="text-sm text-muted-foreground">{l}</p><p className="mt-1 font-display text-2xl font-bold">{v}</p></div>)}
+    <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      {[["Códigos activos", codes.filter(c => c.active).length], ["Usos totales", totals.uses], ["Ingreso mensual generado", eur(totals.mrr)], ["Retribución estimada / mes", eur(totals.fee)]].map(([l, v]) => <div key={l} className="rounded-xl border border-border bg-card min-w-0 p-4 sm:p-5"><p className="text-sm text-muted-foreground">{l}</p><p className="mt-1 truncate font-display text-xl font-bold sm:text-2xl">{v}</p></div>)}
     </div>
     <div className="overflow-x-auto rounded-xl border border-border bg-card"><Table>
       <TableHeader><TableRow><TableHead>Código</TableHead><TableHead>Plan</TableHead><TableHead className="text-right">Desc.</TableHead><TableHead>Duración</TableHead><TableHead className="text-right">Usos</TableHead><TableHead className="text-right">Restantes</TableHead><TableHead>Caduca</TableHead><TableHead>Afiliado</TableHead><TableHead className="text-right">Ingreso/mes</TableHead><TableHead className="text-right">Retribución</TableHead><TableHead>Estado</TableHead><TableHead /></TableRow></TableHeader>

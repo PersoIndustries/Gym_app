@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { assertOk, result } from "./gym";
-import type { EventIntent } from "@/lib/access/events";
+import type { EventIntent, ProposalInput } from "@/lib/access/events";
 
 export type CommunityEvent = Database["public"]["Tables"]["community_events"]["Row"];
 export type EventInput = Pick<CommunityEvent, "title" | "description" | "location" | "url" | "kind" | "format" | "scope" | "origin" | "starts_at" | "ends_at" | "price_cents" | "capacity" | "categories" | "activity_type_ids" | "allowed_plan_ids">;
@@ -16,8 +16,18 @@ export const calendarEventsQuery = (tenant: string | null) => queryOptions({
     return result(await q.limit(500));
   },
 });
-/** Todos los de comunidad, incluidos ocultos, para moderación de plataforma. */
-export const moderationEventsQuery = () => queryOptions({ queryKey: ["community-events", "moderation"], queryFn: async () => result(await supabase.from("community_events").select("*, tenants(name)").eq("scope", "community").order("starts_at")) });
+/** Todos los eventos (también ocultos y privados de gimnasios) para la consola de plataforma. */
+export const platformEventsQuery = () => queryOptions({ queryKey: ["community-events", "platform"], queryFn: async () => result(await supabase.from("community_events").select("*, tenants(name)").order("starts_at", { ascending: false }).limit(1000)) });
+/** Pendientes de la consola: eventos por revisar, propuestas externas y autorías. */
+export const eventInboxQuery = (enabled: boolean) => queryOptions({ queryKey: ["community-events", "inbox"], enabled, queryFn: async () => result(await supabase.rpc("platform_event_inbox"))[0] ?? { review: 0, proposals: 0, claims: 0 } });
+export type EventProposal = Database["public"]["Tables"]["event_proposals"]["Row"];
+export const proposalsQuery = () => queryOptions({ queryKey: ["community-events", "proposals"], queryFn: async () => result(await supabase.from("event_proposals").select("*").order("created_at", { ascending: false }).limit(500)) });
+/** Propuesta pública de un organizador sin cuenta; la valida y guarda la base de datos. */
+export async function submitProposal(p: ProposalInput) {
+  assertOk(await supabase.rpc("submit_event_proposal", { _title: p.title, _kind: p.kind, _format: p.format, _starts: new Date(p.starts_at).toISOString(), _ends: new Date(p.ends_at).toISOString(), _location: p.location, _url: p.url, _description: p.description, _organization: p.organization, _contact_name: p.contact_name, _contact_email: p.contact_email, _contact_phone: p.contact_phone }));
+}
+export async function reviewProposal(id: string, approve: boolean, note: string | null) { assertOk(await supabase.rpc("review_event_proposal", { _proposal: id, _approve: approve, ...(note ? { _note: note } : {}) })); }
+export async function deleteProposal(id: string) { assertOk(await supabase.from("event_proposals").delete().eq("id", id)); }
 export const eventQuery = (id: string) => queryOptions({ queryKey: ["community-event", id], queryFn: async () => { const r = await supabase.from("community_events").select("*, tenants(name)").eq("id", id).maybeSingle(); if (r.error) throw r.error; return r.data; } });
 export const eventAttendeesQuery = (event: string, tenant: string | null) => queryOptions({ queryKey: ["event-attendees", event, tenant], enabled: !!tenant, queryFn: async () => tenant ? result(await supabase.rpc("event_attendees", { _event: event, _tenant: tenant })) : [] });
 /** Total de personas que van, de todos los gimnasios y sin nombres. */

@@ -42,6 +42,7 @@ export type NoticeRoute =
   | { to: "/class/$classId"; params: { classId: string }; hash?: "foto" }
   | { to: "/events/$eventId"; params: { eventId: string } }
   | { to: "/calendar" }
+  | { to: "/platform/events" }
   | { to: "/dashboard" };
 /** Where tapping a notice leads: only known in-app screens, anything else goes to the home screen. */
 export function noticeRoute(url: string): NoticeRoute {
@@ -49,6 +50,7 @@ export function noticeRoute(url: string): NoticeRoute {
   if (cls?.[1]) return { to: "/class/$classId", params: { classId: cls[1] }, ...(cls[2] ? { hash: "foto" as const } : {}) };
   const ev = /^\/events\/([0-9a-f-]{36})$/i.exec(url)?.[1];
   if (ev) return { to: "/events/$eventId", params: { eventId: ev } };
+  if (url === "/platform/events") return { to: "/platform/events" };
   return url === "/calendar" ? { to: "/calendar" } : { to: "/dashboard" };
 }
 

@@ -143,9 +143,9 @@ function Dev() {
     >
       {error && <p className="mb-4 text-sm text-destructive">{error instanceof Error ? error.message : "No se pudo cargar el roadmap"}</p>}
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="w-72" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="w-full sm:w-72" />
         <Select value={prio} onValueChange={(v) => setPrio(v as typeof prio)}>
-          <SelectTrigger className="w-44">
+          <SelectTrigger className="w-full sm:w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -158,7 +158,7 @@ function Dev() {
           </SelectContent>
         </Select>
         <Select value={sortMode} onValueChange={(v) => setSortMode(v as typeof sortMode)}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-full sm:w-48">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

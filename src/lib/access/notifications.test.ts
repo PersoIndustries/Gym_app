@@ -30,6 +30,7 @@ describe("notice inbox (bell)", () => {
   it("opens the class or event a notice is about", () => {
     expect(noticeRoute(`/class/${id}`)).toEqual({ to: "/class/$classId", params: { classId: id } });
     expect(noticeRoute(`/events/${id}`)).toEqual({ to: "/events/$eventId", params: { eventId: id } });
+    expect(noticeRoute("/platform/events")).toEqual({ to: "/platform/events" });
     expect(noticeRoute("/calendar")).toEqual({ to: "/calendar" });
   });
   it("never leaves the app from a notice", () => {

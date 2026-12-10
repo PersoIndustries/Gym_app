@@ -28,7 +28,7 @@ const err = (e: unknown) => toast.error(e instanceof Error ? e.message : String(
 
 function EventPage() {
   const { eventId } = Route.useParams();
-  const { tenantId, user, role } = useSession();
+  const { tenantId, user, role, platformRole } = useSession();
   const qc = useQueryClient();
   const { data: e, isLoading } = useQuery(eventQuery(eventId));
   const { data: people = [] } = useQuery(eventAttendeesQuery(eventId, tenantId));
@@ -44,7 +44,9 @@ function EventPage() {
   const del = useMutation({ mutationFn: () => deleteEvent(eventId), onSuccess: () => { qc.invalidateQueries({ queryKey: ["community-events"] }); history.back(); }, onError: err });
   if (isLoading) return <AppShell title="Evento"><p className="text-sm text-muted-foreground">Cargando…</p></AppShell>;
   if (!e) return <AppShell title="Evento"><p>Este evento no existe o no tienes acceso.</p></AppShell>;
-  const canEdit = isBoxStaff(role) && e.tenant_id === tenantId && !(e.origin === "external" && e.status === "published");
+  // El Super Admin gestiona cualquier evento de comunidad; la base de datos aplica la misma regla.
+  const platformEdit = platformRole === "super_admin" && e.scope === "community";
+  const canEdit = platformEdit || (isBoxStaff(role) && e.tenant_id === tenantId && !(e.origin === "external" && e.status === "published"));
   const access = canAccessEvent(plan ?? null, e);
   const pairs = eventPartnerAllowed(e);
   const answered = mine?.intent === "going" || mine?.intent === "interested" ? mine.intent : null;
@@ -64,7 +66,7 @@ function EventPage() {
         {e.url && <Button asChild size="sm" variant="outline"><a href={e.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-4 w-4" />Inscripción</a></Button>}
         {e.scope === "community" && <Button size="sm" variant="outline" onClick={share}><Copy className="mr-1 h-4 w-4" />Invitar a un compañero</Button>}
         {e.origin === "external" && e.status === "published" && tenantId && <OwnershipRequest eventId={e.id} tenantId={tenantId} />}
-        {canEdit && <EventEditor tenant={tenantId} event={e} activities={activities} />}
+        {canEdit && <EventEditor tenant={platformEdit ? e.tenant_id : tenantId} event={e} activities={platformEdit ? [] : activities} />}
         {canEdit && <Button size="sm" variant="ghost" onClick={() => confirm("¿Borrar este evento?") && del.mutate()}><Trash2 className="h-4 w-4" /></Button>}
       </div>
     </section>

@@ -30,11 +30,11 @@ function Metrics() {
   return (
     <ConsoleShell title="Métricas" subtitle="Datos reales de suscripciones y miembros (sin facturación SaaS aún)">
       {error && <p className="mb-4 text-sm text-destructive">{error instanceof Error ? error.message : "Error al cargar"}</p>}
-      <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-5">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
         {kpis.map(([l, v, s]) => (
-          <div key={l} className="rounded-xl border border-border bg-card p-5">
+          <div key={l} className="rounded-xl border border-border bg-card min-w-0 p-4 sm:p-5">
             <p className="text-sm text-muted-foreground">{l}</p>
-            <p className="mt-1 font-display text-2xl font-bold">{isLoading ? "…" : v}</p>
+            <p className="mt-1 truncate font-display text-xl font-bold sm:text-2xl">{isLoading ? "…" : v}</p>
             {s && <p className="text-xs text-muted-foreground">{s}</p>}
           </div>
         ))}

@@ -70,3 +70,51 @@ export function parseActivityLinks(text: string): string[] {
 export function eventPartnerAllowed(e: { format: string }): boolean { return e.format !== "individual"; }
 /** En una actividad, solo si quien la creó lo activó; espejo de `validate_activity_participant`. */
 export function activityPartnerAllowed(a: { allow_partner: boolean }): boolean { return a.allow_partner; }
+
+// ---- Calendario público y propuestas de organizadores externos ----
+export interface EventFilter { q?: string | undefined; kind?: string | undefined; format?: string | undefined }
+/** Filtro del calendario público: texto en título o lugar, tipo y formato. */
+export function filterEvents<T extends { title: string; location: string | null; kind: string; format: string }>(list: readonly T[], f: EventFilter): T[] {
+  const q = (f.q ?? "").trim().toLowerCase();
+  return list.filter(e => (!f.kind || e.kind === f.kind) && (!f.format || e.format === f.format) && (!q || `${e.title} ${e.location ?? ""}`.toLowerCase().includes(q)));
+}
+const pad = (n: number) => String(n).padStart(2, "0");
+export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const monthKey = (d: Date) => dayKey(d).slice(0, 7);
+const validMonth = (ym: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(ym);
+/** Mes anterior o siguiente de un «AAAA-MM». */
+export function shiftMonth(ym: string, delta: number): string {
+  const [y = 0, m = 1] = ym.split("-").map(Number);
+  return monthKey(new Date(y, m - 1 + delta, 1));
+}
+/** Casillas del mes empezando en lunes; null para los huecos anteriores al día 1. */
+export function monthCells(ym: string): (string | null)[] {
+  if (!validMonth(ym)) return [];
+  const [y = 0, m = 1] = ym.split("-").map(Number);
+  const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+  return [...Array<null>(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${ym}-${pad(i + 1)}`)];
+}
+/** Eventos que ocurren en un día (los de varios días aparecen en todos). */
+export function eventsOnDay<T extends { starts_at: string; ends_at: string }>(list: readonly T[], day: string): T[] {
+  return list.filter(e => dayKey(new Date(e.starts_at)) <= day && dayKey(new Date(e.ends_at)) >= day);
+}
+export const safeMonth = (ym: string | undefined, now: Date) => (ym && validMonth(ym) ? ym : monthKey(now));
+
+export interface ProposalInput { title: string; kind: string; format: string; starts_at: string; ends_at: string; location: string; url: string; description: string; organization: string; contact_name: string; contact_email: string; contact_phone: string }
+/** Por qué no se puede enviar una propuesta de evento, o null; espejo de `submit_event_proposal`. */
+export function proposalError(p: ProposalInput, now: Date): string | null {
+  const len = (s: string) => s.trim().length;
+  if (len(p.title) < 3 || len(p.title) > 120) return "Escribe un título de 3 a 120 caracteres";
+  if (!(p.kind in EVENT_KIND_LABEL) || !(p.format in EVENT_FORMAT_LABEL)) return "Tipo o formato no válido";
+  const s = new Date(p.starts_at).getTime(), e = new Date(p.ends_at).getTime();
+  if (Number.isNaN(s) || Number.isNaN(e) || e < s) return "Revisa las fechas: el final no puede ser anterior al inicio";
+  if (e < now.getTime()) return "El evento ya ha terminado";
+  if (len(p.location) < 2 || len(p.location) > 200) return "Indica el lugar del evento";
+  if (len(p.url) && (!/^https:\/\/\S+$/.test(p.url.trim()) || len(p.url) > 500)) return "El enlace debe empezar por https://";
+  if (len(p.description) > 5000) return "La descripción admite hasta 5000 caracteres";
+  if (len(p.organization) > 120) return "El nombre de la organización admite hasta 120 caracteres";
+  if (len(p.contact_name) < 2 || len(p.contact_name) > 120) return "Indica tu nombre";
+  if (len(p.contact_email) > 255 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.contact_email.trim())) return "Escribe un correo válido";
+  if (len(p.contact_phone) && !/^[0-9+() .-]{6,30}$/.test(p.contact_phone.trim())) return "Escribe un teléfono válido";
+  return null;
+}

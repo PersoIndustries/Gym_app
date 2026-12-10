@@ -35,6 +35,7 @@ import { Route as AuthenticatedSpacesRouteImport } from './routes/_authenticated
 import { Route as BCodeRouteImport } from './routes/b.$code'
 import { Route as EventosIndexRouteImport } from './routes/eventos.index'
 import { Route as EventosIdRouteImport } from './routes/eventos.$id'
+import { Route as EventosProponerRouteImport } from './routes/eventos.proponer'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminActivitiesRouteImport } from './routes/_authenticated/admin/activities'
 import { Route as AuthenticatedAdminBrandRouteImport } from './routes/_authenticated/admin/brand'
@@ -50,6 +51,7 @@ import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedClassClassIdRouteImport } from './routes/_authenticated/class.$classId'
 import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events.index'
 import { Route as AuthenticatedEventsEventIdRouteImport } from './routes/_authenticated/events.$eventId'
+import { Route as AuthenticatedPlatformEventsRouteImport } from './routes/_authenticated/platform_.events'
 import { Route as ApiPublicCronCancelClassesRouteImport } from './routes/api/public/cron/cancel-classes'
 import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
 
@@ -182,6 +184,11 @@ const EventosIdRoute = EventosIdRouteImport.update({
   path: '/eventos/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventosProponerRoute = EventosProponerRouteImport.update({
+  id: '/eventos/proponer',
+  path: '/eventos/proponer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -266,6 +273,12 @@ const AuthenticatedEventsEventIdRoute =
     path: '/events/$eventId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPlatformEventsRoute =
+  AuthenticatedPlatformEventsRouteImport.update({
+    id: '/platform_/events',
+    path: '/platform/events',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicCronCancelClassesRoute =
   ApiPublicCronCancelClassesRouteImport.update({
     id: '/api/public/cron/cancel-classes',
@@ -304,6 +317,7 @@ export interface FileRoutesByFullPath {
   '/spaces': typeof AuthenticatedSpacesRoute
   '/b/$code': typeof BCodeRoute
   '/eventos/$id': typeof EventosIdRoute
+  '/eventos/proponer': typeof EventosProponerRoute
   '/eventos/': typeof EventosIndexRoute
   '/admin/activities': typeof AuthenticatedAdminActivitiesRoute
   '/admin/brand': typeof AuthenticatedAdminBrandRoute
@@ -318,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
+  '/platform/events': typeof AuthenticatedPlatformEventsRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/events/': typeof AuthenticatedEventsIndexRoute
   '/api/public/cron/cancel-classes': typeof ApiPublicCronCancelClassesRoute
@@ -347,6 +362,7 @@ export interface FileRoutesByTo {
   '/spaces': typeof AuthenticatedSpacesRoute
   '/b/$code': typeof BCodeRoute
   '/eventos/$id': typeof EventosIdRoute
+  '/eventos/proponer': typeof EventosProponerRoute
   '/eventos': typeof EventosIndexRoute
   '/admin/activities': typeof AuthenticatedAdminActivitiesRoute
   '/admin/brand': typeof AuthenticatedAdminBrandRoute
@@ -361,6 +377,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
+  '/platform/events': typeof AuthenticatedPlatformEventsRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/events': typeof AuthenticatedEventsIndexRoute
   '/api/public/cron/cancel-classes': typeof ApiPublicCronCancelClassesRoute
@@ -393,6 +410,7 @@ export interface FileRoutesById {
   '/_authenticated/spaces': typeof AuthenticatedSpacesRoute
   '/b/$code': typeof BCodeRoute
   '/eventos/$id': typeof EventosIdRoute
+  '/eventos/proponer': typeof EventosProponerRoute
   '/eventos/': typeof EventosIndexRoute
   '/_authenticated/admin/activities': typeof AuthenticatedAdminActivitiesRoute
   '/_authenticated/admin/brand': typeof AuthenticatedAdminBrandRoute
@@ -407,6 +425,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/_authenticated/events/$eventId': typeof AuthenticatedEventsEventIdRoute
+  '/_authenticated/platform_/events': typeof AuthenticatedPlatformEventsRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/events/': typeof AuthenticatedEventsIndexRoute
   '/api/public/cron/cancel-classes': typeof ApiPublicCronCancelClassesRoute
@@ -439,6 +458,7 @@ export interface FileRouteTypes {
     | '/spaces'
     | '/b/$code'
     | '/eventos/$id'
+    | '/eventos/proponer'
     | '/eventos/'
     | '/admin/activities'
     | '/admin/brand'
@@ -453,6 +473,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/class/$classId'
     | '/events/$eventId'
+    | '/platform/events'
     | '/admin/'
     | '/events/'
     | '/api/public/cron/cancel-classes'
@@ -482,6 +503,7 @@ export interface FileRouteTypes {
     | '/spaces'
     | '/b/$code'
     | '/eventos/$id'
+    | '/eventos/proponer'
     | '/eventos'
     | '/admin/activities'
     | '/admin/brand'
@@ -496,6 +518,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/class/$classId'
     | '/events/$eventId'
+    | '/platform/events'
     | '/admin'
     | '/events'
     | '/api/public/cron/cancel-classes'
@@ -527,6 +550,7 @@ export interface FileRouteTypes {
     | '/_authenticated/spaces'
     | '/b/$code'
     | '/eventos/$id'
+    | '/eventos/proponer'
     | '/eventos/'
     | '/_authenticated/admin/activities'
     | '/_authenticated/admin/brand'
@@ -541,6 +565,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/settings'
     | '/_authenticated/class/$classId'
     | '/_authenticated/events/$eventId'
+    | '/_authenticated/platform_/events'
     | '/_authenticated/admin/'
     | '/_authenticated/events/'
     | '/api/public/cron/cancel-classes'
@@ -559,6 +584,7 @@ export interface RootRouteChildren {
   TerminosRoute: typeof TerminosRoute
   BCodeRoute: typeof BCodeRoute
   EventosIdRoute: typeof EventosIdRoute
+  EventosProponerRoute: typeof EventosProponerRoute
   EventosIndexRoute: typeof EventosIndexRoute
   ApiPublicCronCancelClassesRoute: typeof ApiPublicCronCancelClassesRoute
   ApiWorkflowsWorkflowIdStepsRoute: typeof ApiWorkflowsWorkflowIdStepsRoute
@@ -748,6 +774,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventosIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/eventos/proponer': {
+      id: '/eventos/proponer'
+      path: '/eventos/proponer'
+      fullPath: '/eventos/proponer'
+      preLoaderRoute: typeof EventosProponerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/': {
       id: '/_authenticated/admin/'
       path: '/'
@@ -853,6 +886,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEventsEventIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/platform_/events': {
+      id: '/_authenticated/platform_/events'
+      path: '/platform/events'
+      fullPath: '/platform/events'
+      preLoaderRoute: typeof AuthenticatedPlatformEventsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/cron/cancel-classes': {
       id: '/api/public/cron/cancel-classes'
       path: '/api/public/cron/cancel-classes'
@@ -920,6 +960,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSpacesRoute: typeof AuthenticatedSpacesRoute
   AuthenticatedClassClassIdRoute: typeof AuthenticatedClassClassIdRoute
   AuthenticatedEventsEventIdRoute: typeof AuthenticatedEventsEventIdRoute
+  AuthenticatedPlatformEventsRoute: typeof AuthenticatedPlatformEventsRoute
   AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
 }
 
@@ -940,6 +981,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSpacesRoute: AuthenticatedSpacesRoute,
   AuthenticatedClassClassIdRoute: AuthenticatedClassClassIdRoute,
   AuthenticatedEventsEventIdRoute: AuthenticatedEventsEventIdRoute,
+  AuthenticatedPlatformEventsRoute: AuthenticatedPlatformEventsRoute,
   AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
 }
 
@@ -958,6 +1000,7 @@ const rootRouteChildren: RootRouteChildren = {
   TerminosRoute: TerminosRoute,
   BCodeRoute: BCodeRoute,
   EventosIdRoute: EventosIdRoute,
+  EventosProponerRoute: EventosProponerRoute,
   EventosIndexRoute: EventosIndexRoute,
   ApiPublicCronCancelClassesRoute: ApiPublicCronCancelClassesRoute,
   ApiWorkflowsWorkflowIdStepsRoute: ApiWorkflowsWorkflowIdStepsRoute,

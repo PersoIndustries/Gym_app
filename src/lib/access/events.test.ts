@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityPartnerAllowed, eventPartnerAllowed, canAnswerActivity, parseActivityLinks, canSeeEvent, eventLevelLabel, nextEventStatus, facilitiesVisible, isRelevantForPlan, preferredVariant } from "./events";
+import { dayKey, eventsOnDay, filterEvents, monthCells, proposalError, safeMonth, shiftMonth, activityPartnerAllowed, eventPartnerAllowed, canAnswerActivity, parseActivityLinks, canSeeEvent, eventLevelLabel, nextEventStatus, facilitiesVisible, isRelevantForPlan, preferredVariant } from "./events";
 
 describe("eventos", () => {
   it("un evento de comunidad publicado lo ve cualquiera, incluso sin sesión", () => {
@@ -87,5 +87,51 @@ describe("busco pareja", () => {
   it("en una actividad solo si está activado", () => {
     expect(activityPartnerAllowed({ allow_partner: false })).toBe(false);
     expect(activityPartnerAllowed({ allow_partner: true })).toBe(true);
+  });
+});
+
+describe("calendario público", () => {
+  const list = [
+    { title: "Open Madrid", location: "Madrid", kind: "competition", format: "pairs", starts_at: "2027-03-05T09:00:00", ends_at: "2027-03-07T18:00:00" },
+    { title: "10K Valencia", location: "Valencia", kind: "race", format: "individual", starts_at: "2027-03-20T08:00:00", ends_at: "2027-03-20T12:00:00" },
+  ];
+  it("filtra por texto en nombre o ciudad, tipo y formato", () => {
+    expect(filterEvents(list, { q: "valencia" }).map(e => e.title)).toEqual(["10K Valencia"]);
+    expect(filterEvents(list, { kind: "competition" }).map(e => e.title)).toEqual(["Open Madrid"]);
+    expect(filterEvents(list, { format: "individual", q: "madrid" })).toEqual([]);
+    expect(filterEvents(list, {})).toHaveLength(2);
+  });
+  it("un evento de varios días aparece en cada uno de ellos", () => {
+    expect(eventsOnDay(list, "2027-03-06")).toHaveLength(1);
+    expect(eventsOnDay(list, "2027-03-08")).toHaveLength(0);
+    expect(eventsOnDay(list, "2027-03-20").map(e => e.title)).toEqual(["10K Valencia"]);
+  });
+  it("el mes empieza en lunes y cambia de año al avanzar", () => {
+    const cells = monthCells("2027-03"); // 1 de marzo de 2027 es lunes
+    expect(cells[0]).toBe("2027-03-01");
+    expect(cells).toHaveLength(31);
+    expect(monthCells("2027-05").slice(0, 6)).toEqual([null, null, null, null, null, "2027-05-01"]); // sábado
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2027-01", -1)).toBe("2026-12");
+    expect(safeMonth("no-vale", new Date(2027, 2, 9))).toBe("2027-03");
+    expect(dayKey(new Date(2027, 2, 9))).toBe("2027-03-09");
+  });
+});
+
+describe("propuestas de organizadores externos", () => {
+  const now = new Date("2027-01-01T00:00:00");
+  const ok = { title: "Open Madrid", kind: "competition", format: "pairs", starts_at: "2027-03-05T09:00", ends_at: "2027-03-07T18:00", location: "Madrid", url: "https://open.example", description: "", organization: "", contact_name: "Ana", contact_email: "ana@example.com", contact_phone: "" };
+  it("acepta una propuesta completa", () => { expect(proposalError(ok, now)).toBeNull(); });
+  it("exige título, lugar, nombre y correo válidos", () => {
+    expect(proposalError({ ...ok, title: "A" }, now)).toMatch(/título/);
+    expect(proposalError({ ...ok, location: " " }, now)).toMatch(/lugar/);
+    expect(proposalError({ ...ok, contact_name: "" }, now)).toMatch(/nombre/);
+    expect(proposalError({ ...ok, contact_email: "ana@" }, now)).toMatch(/correo/);
+  });
+  it("rechaza fechas invertidas, eventos pasados y enlaces sin https", () => {
+    expect(proposalError({ ...ok, ends_at: "2027-03-04T09:00" }, now)).toMatch(/fechas/);
+    expect(proposalError({ ...ok, starts_at: "2026-11-01T09:00", ends_at: "2026-11-02T09:00" }, now)).toMatch(/terminado/);
+    expect(proposalError({ ...ok, url: "http://open.example" }, now)).toMatch(/https/);
+    expect(proposalError({ ...ok, contact_phone: "abc" }, now)).toMatch(/teléfono/);
   });
 });

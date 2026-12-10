@@ -1,0 +1,1 @@
+alter function public.platform_event_inbox() security invoker;

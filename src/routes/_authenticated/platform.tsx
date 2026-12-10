@@ -1,7 +1,6 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CommunityModeration } from "@/components/events/CommunityModeration";
 import { CreateTenantButton } from "@/components/platform/RealTenants";
 import { ConsoleShell } from "@/components/layout/ConsoleShell";
 import { Input } from "@/components/ui/input";
@@ -44,7 +43,7 @@ function Platform() {
         <>
           <CreateTenantButton />
           <Select value={st} onValueChange={(v) => setSt(v as typeof st)}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-full sm:w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -56,20 +55,20 @@ function Platform() {
               ))}
             </SelectContent>
           </Select>
-          <Input placeholder="Buscar gimnasio, ciudad, titular…" value={q} onChange={(e) => setQ(e.target.value)} className="w-72" />
+          <Input placeholder="Buscar gimnasio, ciudad, titular…" value={q} onChange={(e) => setQ(e.target.value)} className="w-full sm:w-72" />
         </>
       }
     >
-      <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {[
           ["Gimnasios", tenants.length],
           ["Activos", tenants.filter((t) => t.status === "active").length],
           ["En prueba", tenants.filter((t) => t.status === "trial").length],
           ["MRR", fmtEUR(mrr)],
         ].map(([l, v]) => (
-          <div key={l as string} className="rounded-xl border border-border bg-card p-5">
+          <div key={l as string} className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5">
             <p className="text-sm text-muted-foreground">{l}</p>
-            <p className="mt-1 font-display text-2xl font-bold">{v}</p>
+            <p className="mt-1 truncate font-display text-xl font-bold sm:text-2xl">{v}</p>
           </div>
         ))}
       </div>
@@ -78,7 +77,23 @@ function Platform() {
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Cargando gimnasios…</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <>
+        <ul className="space-y-2 md:hidden">
+          {rows.map((t) => (
+            <li key={t.id}>
+              <button onClick={() => setOpenId(t.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-4 text-left">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{t.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{t.city ?? "Sin ciudad"} · {t.owner_name ?? "Sin titular"}</span>
+                  <span className="mt-1 block truncate text-xs text-muted-foreground">{t.plan_label} · {t.members} socios</span>
+                </span>
+                <Badge variant={t.status === "active" ? "default" : t.status === "trial" ? "secondary" : "outline"}>{STATUS[t.status]}</Badge>
+              </button>
+            </li>
+          ))}
+          {rows.length === 0 && <li className="text-sm text-muted-foreground">No hay gimnasios que coincidan.</li>}
+        </ul>
+        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -126,9 +141,9 @@ function Platform() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
 
-      {platformRole === "super_admin" && <CommunityModeration />}
       {open && <TenantSheet t={open} onClose={() => setOpenId(null)} />}
     </ConsoleShell>
   );
@@ -154,7 +169,7 @@ function TenantSheet({ t, onClose }: { t: PlatformTenant; onClose: () => void })
           </TabsList>
 
           <TabsContent value="ops" className="space-y-4 pt-4">
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 sm:gap-4">
               <div className="rounded-lg border border-border p-3">
                 <p className="text-xs text-muted-foreground">Estado del box</p>
                 <p className="font-medium">{STATUS[t.status]}</p>

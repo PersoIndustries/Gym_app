@@ -17,6 +17,7 @@ const topics: { prefix: string; label: string; text: string }[] = [
   { prefix: "/codes", label: "Promociones de Meowscle", text: "Estos códigos descuentan el plan de un nuevo gimnasio, no asignan cuotas a socios. Los usos y la caducidad limitan la promoción. Las comisiones de afiliados son informativas; no se realizan pagos automáticos." },
   { prefix: "/dev", label: "Tareas de desarrollo", text: "La prioridad indica el orden de trabajo y el estado distingue pendientes, en curso y hechas. Puedes copiar tareas para compartirlas. Las tareas y operaciones de plataforma aún incluyen datos de desarrollo." },
   { prefix: "/metrics", label: "Métricas de plataforma", text: "Las métricas operativas de plataforma aún usan datos de desarrollo y no son cifras de facturación verificadas." },
+  { prefix: "/platform/events", label: "Eventos de la plataforma", text: "Aquí se revisan los eventos que los gimnasios quieren mostrar a toda la comunidad, las propuestas de organizadores externos y las solicitudes de autoría. Ocultar un evento lo retira del calendario sin borrarlo; eliminarlo borra también sus actividades y respuestas." },
   { prefix: "/platform", label: "Clientes de plataforma", text: "Los datos operativos y de facturación de esta consola aún incluyen ejemplos de desarrollo. No equivalen a cobros o facturas emitidas." },
 ];
 
