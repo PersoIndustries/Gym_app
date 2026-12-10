@@ -14,6 +14,7 @@ import { useSession } from "@/lib/auth/session";
 import { EMPTY_COUNTS, classesQuery, weekRange } from "@/lib/data/box";
 import { facilitiesQuery } from "@/lib/data/facilities";
 import { activitiesQuery, coachesQuery } from "@/lib/data/gym";
+import { coachLabel } from "@/lib/access/coach";
 import { occupied } from "@/lib/access/attendance";
 import { conflicts } from "@/lib/access/rooms";
 import { cn } from "@/lib/utils";
@@ -138,7 +139,7 @@ function Rooms() {
                       return <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} style={{ top: top(c.starts_at), height: h }} className={cn("absolute inset-x-1 overflow-hidden rounded-md border-l-4 bg-primary/10 p-1.5 text-xs hover:bg-primary/20", bad ? "border-destructive bg-destructive/10" : "border-primary", c.status === "cancelled" && "line-through opacity-50", dim && "opacity-25")}>
                         <span className="flex items-center gap-1 font-semibold"><ActivityMark url={act?.logo_url} name={act?.name ?? c.title} className="h-4 w-4 shrink-0" /><span className="truncate">{c.title}</span></span>
                         <span className="block text-muted-foreground">{new Date(c.starts_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}–{new Date(c.ends_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</span>
-                        <span className="block truncate">{c.coach_name ?? "Sin profesor"} · {occupied(data?.counts[c.id] ?? EMPTY_COUNTS)}/{c.capacity}</span>
+                        <span className="block truncate">{coachLabel(coaches, c.coach_id, c.coach_name) ?? "Sin profesor"} · {occupied(data?.counts[c.id] ?? EMPTY_COUNTS)}/{c.capacity}</span>
                         {bad && <span className="flex items-center gap-1 font-medium text-destructive"><AlertTriangle className="h-3 w-3" />{clash.room.has(c.id) ? "Sala solapada" : "Profesor duplicado"}</span>}
                       </Link>;
                     })}

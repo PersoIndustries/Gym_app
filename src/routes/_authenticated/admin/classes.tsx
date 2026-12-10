@@ -22,6 +22,7 @@ import { pageHead } from "@/lib/seo";
 import { GymCalendar } from "@/components/GymCalendar";
 import { InfoHelp } from "@/components/InfoHelp";
 import { coachesQuery, activitiesQuery, eventsQuery } from "@/lib/data/gym";
+import { coachLabel } from "@/lib/access/coach";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { facilitiesQuery } from "@/lib/data/facilities";
 
@@ -101,7 +102,7 @@ function WeekConfirm({ tenantId, week, existing, pending, onClose, onConfirm }: 
           {days.map(day => <section key={day}>
             <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{new Date(`${day}T12:00:00Z`).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" })}</h3>
             <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-              {plan.filter(r => r.day === day).map(r => { const t = r.template; const coach = t.coach_name || coaches.find(c => c.user_id === t.coach_id)?.full_name; return <li key={t.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 ${r.state === "new" ? "" : "opacity-60"}`}>
+              {plan.filter(r => r.day === day).map(r => { const t = r.template; const coach = coachLabel(coaches, t.coach_id, t.coach_name); return <li key={t.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-2 ${r.state === "new" ? "" : "opacity-60"}`}>
                 <div className="min-w-0"><p className="truncate text-sm font-medium"><span className="font-mono tabular-nums">{time(r.start)}</span> · {t.title}</p><p className="truncate text-xs text-muted-foreground">{t.duration_min} min · {coach || "Sin profesor"} · Aforo {t.capacity}</p></div>
                 {r.state !== "new" && <Badge variant={r.state === "closed" ? "destructive" : "secondary"} className="shrink-0">{r.state === "closed" && r.closure ? `Cierre: ${r.closure}` : PLAN_NOTE[r.state]}</Badge>}
               </li>; })}
@@ -197,7 +198,7 @@ function Schedule({ tenantId }: { tenantId: string }) {
                 <p className="truncate font-medium">{t.title}</p>
                 <p className="text-xs text-muted-foreground">{t.min_attendees}-{t.capacity} plazas · cierre {t.cancel_hours_before} h</p>
               </div>
-              <PersonAvatar name={t.coach_name ?? "Sin profesor"} url={coaches.find(c => c.user_id === t.coach_id)?.avatar_url ?? null} className="h-7 w-7 shrink-0" />
+              <PersonAvatar name={coachLabel(coaches, t.coach_id, t.coach_name) ?? "Sin profesor"} url={coaches.find(c => c.user_id === t.coach_id)?.avatar_url ?? null} className="h-7 w-7 shrink-0" />
               {!t.active && <Badge variant="secondary" className="shrink-0">Pausada</Badge>}
             </button>))}</div></section>); })}
 
