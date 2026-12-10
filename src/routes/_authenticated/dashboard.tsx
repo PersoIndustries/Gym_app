@@ -5,7 +5,8 @@ import { Camera, CalendarDays, Megaphone } from "lucide-react";
 import { calendarEventsQuery } from "@/lib/data/events";
 import { Button } from "@/components/ui/button";
 import { isMyClass, isUpcomingEnrollment, recentFinished } from "@/lib/access/class-state";
-import { EMPTY_COUNTS, classesQuery } from "@/lib/data/box";
+import { EMPTY_COUNTS, classesQuery, settingsQuery } from "@/lib/data/box";
+import { announcementsQuery, isRecentAnnouncement } from "@/lib/data/announcements";
 import { atRisk, confirmed, occupied } from "@/lib/access/attendance";
 import { isBoxStaff, isPlatformRole, useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
@@ -21,6 +22,8 @@ function Dashboard() {
   const { data } = useQuery(classesQuery(tenantId, 0));
   const { data: events = [] } = useQuery(calendarEventsQuery(tenantId));
   const { data: prev } = useQuery(classesQuery(tenantId, -1));
+  const { data: settings } = useQuery(settingsQuery(tenantId));
+  const { data: notices = [] } = useQuery(announcementsQuery(tenantId));
   if (loading) return null;
   if (isPlatformRole(role)) return <Navigate to="/platform" />;
   if (!memberships.length && !platformRole) return <Navigate to="/join" />;
@@ -61,13 +64,15 @@ function Dashboard() {
     );
   }
   const upcoming = classes.filter((c) => isUpcomingEnrollment(c,data?.mine[c.id])).slice(0, 3);
-  const done = recentFinished(classes, data?.mine ?? {});
+  const done = settings?.photo_finish_enabled === false ? undefined : recentFinished(classes, data?.mine ?? {});
+  const notice = notices.find((a) => isRecentAnnouncement(a.created_at));
   const mineAll = { ...(prev?.mine ?? {}), ...(data?.mine ?? {}) };
   const last = [...(prev?.classes ?? []), ...classes].filter(c => isMyClass(mineAll[c.id]) && new Date(c.ends_at) <= new Date()).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 3);
   const nextEvent = events.find(e => new Date(e.ends_at) > new Date() && (e.status === "published" || e.status === "approved"));
   const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
   return (
     <AppShell title={`Hola, ${name}`}>
+      {notice && <section className="mt-4 rounded-xl border border-border bg-card p-4"><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary"><Megaphone className="h-4 w-4" />Comunicado del gimnasio</p><p className="mt-1 font-semibold break-words">{notice.title}</p><p className="mt-1 whitespace-pre-line break-words text-sm text-muted-foreground">{notice.body}</p></section>}
       {done && <Link to="/class/$classId" params={{ classId: done.id }} hash="foto" className="mt-4 flex items-center gap-3 rounded-xl border border-primary/60 bg-primary/10 p-4 hover:border-primary"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Camera className="h-5 w-5"/></span><span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wider text-primary">¡Entreno completado!</span><span className="block truncate font-semibold">{done.title}</span><span className="block text-sm text-muted-foreground">Haz tu foto finish y compártela</span></span></Link>}
       <h2 className="mt-6 mb-3 font-semibold">Próximas clases</h2>
       {upcoming.length ? <div className="space-y-2">{upcoming.map((c) => <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="block rounded-lg border border-border bg-card p-4 hover:border-primary"><p className="font-semibold">{c.title}{c.status === "cancelled" && " · Cancelada"}</p><p className="text-sm capitalize text-muted-foreground">{new Date(c.starts_at).toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" })} · ver WOD</p></Link>)}</div>

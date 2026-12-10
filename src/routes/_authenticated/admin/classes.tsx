@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, settingsQuery, templatesQuery, weekRange } from "@/lib/data/box";
 import { confirmed, occupied } from "@/lib/access/attendance";
+import { newClassError } from "@/lib/access/class-state";
 import { MAIN_LIFTS } from "@/lib/data/mock";
 import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
@@ -60,17 +61,62 @@ function Week({ tenantId }: { tenantId: string }) {
   return (
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => gen.mutate()} disabled={gen.isPending || !canGenerate}>Crear semana del {weekRange(week).from.toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</Button><InfoHelp label="Crear semana">Crea las clases a partir del horario fijo activo, sin duplicar las ya generadas. Los cambios en el horario fijo se aplican al generar nuevas clases.</InfoHelp>
+        {can("classes.create_delete") && <NewClass tenantId={tenantId} />}<Button variant="outline" onClick={() => gen.mutate()} disabled={gen.isPending || !canGenerate}>Crear semana del {weekRange(week).from.toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</Button><InfoHelp label="Crear semana">Crea las clases a partir del horario fijo activo, sin duplicar las ya generadas. Los cambios en el horario fijo se aplican al generar nuevas clases.</InfoHelp>
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Clases</p><p className="font-display text-xl font-bold">{classes.length}</p></div>
         <div className="rounded-lg border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Canceladas</p><p className="font-display text-xl font-bold">{classes.filter((c) => c.status === "cancelled").length}</p></div>
         <div className="rounded-lg border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Ocupación</p><p className="font-display text-xl font-bold">{cap ? Math.round((total / cap) * 100) : 0}%</p></div>
       </div>
-      {classes.length === 0 && <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No hay clases esta semana. Pulsa "Crear semana desde el horario".</p>}
+      {classes.length === 0 && <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No hay clases esta semana. Crea una clase suelta o genera la semana desde el horario fijo.</p>}
       <GymCalendar staff onWeekChange={setWeek} />
     </div>
   );
+}
+
+function NewClass({ tenantId }: { tenantId: string }) {
+  const { user, can } = useSession(); const qc = useQueryClient();
+  const assign = can("classes.assign_coach");
+  const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
+  const { data: activities = [] } = useQuery(activitiesQuery(tenantId));
+  const { data: facilities = [] } = useQuery(facilitiesQuery(tenantId));
+  const { data: settings } = useQuery(settingsQuery(tenantId));
+  const rooms = facilities.filter((r) => r.internal);
+  const blank = () => ({ title: "", date: new Date().toLocaleDateString("sv-SE"), time: "18:00", duration: 60, coach: "none", activity: "none", room: "auto", capacity: 16, min: settings?.default_min_attendees ?? 3, cancel: settings?.default_cancel_hours ?? 4 });
+  const [open, setOpen] = useState(false); const [f, setF] = useState(blank);
+  const save = useMutation({
+    mutationFn: async () => {
+      const start = new Date(`${f.date}T${f.time}`);
+      const problem = newClassError({ title: f.title, start, durationMin: f.duration, capacity: f.capacity, minAttendees: f.min });
+      if (problem) throw new Error(problem);
+      const coachId = assign ? (f.coach === "none" ? null : f.coach) : (user?.id ?? null);
+      ok(await supabase.from("classes").insert({ tenant_id: tenantId, title: f.title.trim(), starts_at: start.toISOString(), ends_at: new Date(start.getTime() + f.duration * 60000).toISOString(), capacity: f.capacity, min_attendees: f.min, cancel_hours_before: f.cancel, activity_type_id: f.activity === "none" ? null : f.activity, coach_id: coachId, coach_name: coaches.find((c) => c.user_id === coachId)?.full_name ?? null, ...(f.room === "auto" ? {} : { facility_id: f.room }) }));
+      return start;
+    },
+    onSuccess: (start) => { toast.success(`Clase creada para el ${start.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "short" })}`); setOpen(false); setF(blank()); void qc.invalidateQueries({ queryKey: ["classes"] }); }, onError: err,
+  });
+  return <>
+    <Button onClick={() => { setF(blank()); setOpen(true); }}>Crear clase</Button>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader><DialogTitle>Crear clase suelta</DialogTitle><DialogDescription>Una clase para un día concreto, fuera del horario fijo. No se repite cada semana.</DialogDescription></DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="col-span-2 text-xs text-muted-foreground">Actividad<Select value={f.activity} onValueChange={(v) => setF({ ...f, activity: v, title: f.title || (activities.find((a) => a.id === v)?.name ?? "") })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin actividad</SelectItem>{activities.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select></label>
+          <label className="col-span-2 text-xs text-muted-foreground">Nombre de la clase<Input value={f.title} maxLength={80} placeholder="Especial sábado" onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+          <label className="text-xs text-muted-foreground">Día<Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+          <label className="text-xs text-muted-foreground">Hora<Input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
+          {assign && <label className="text-xs text-muted-foreground">Profesor<Select value={f.coach} onValueChange={(v) => setF({ ...f, coach: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin profesor</SelectItem>{coaches.map((c) => <SelectItem key={c.user_id} value={c.user_id}>{c.full_name}</SelectItem>)}</SelectContent></Select></label>}
+          <label className="text-xs text-muted-foreground">Sala<Select value={f.room} onValueChange={(v) => setF({ ...f, room: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="auto">La habitual de la actividad</SelectItem>{rooms.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></label>
+          <label className="text-xs text-muted-foreground">Minutos<Input type="number" value={f.duration} onChange={(e) => setF({ ...f, duration: Number(e.target.value) })} /></label>
+          <label className="text-xs text-muted-foreground">Aforo máx.<Input type="number" value={f.capacity} onChange={(e) => setF({ ...f, capacity: Number(e.target.value) })} /></label>
+          <label className="text-xs text-muted-foreground">Mínimo<Input type="number" value={f.min} onChange={(e) => setF({ ...f, min: Number(e.target.value) })} /></label>
+          <label className="text-xs text-muted-foreground">Cancelar (h antes)<Input type="number" value={f.cancel} onChange={(e) => setF({ ...f, cancel: Number(e.target.value) })} /></label>
+        </div>
+        {!assign && <p className="text-xs text-muted-foreground">La clase se crea contigo como profesor.</p>}
+        <DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button><Button disabled={save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Creando…" : "Crear clase"}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </>;
 }
 
 function Schedule({ tenantId }: { tenantId: string }) {
