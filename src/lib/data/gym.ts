@@ -65,5 +65,11 @@ export const invitesQuery = (tenant: string | null) => queryOptions({ queryKey: 
 export async function saveInvite(tenant: string, id: string | null, values: { code: string; membership_plan_id: string | null; requires_approval: boolean; max_uses: number | null; expires_at: string | null }) {
   if (id) assertOk(await supabase.from("tenant_invites").update(values).eq("tenant_id", tenant).eq("id", id));
   else assertOk(await supabase.from("tenant_invites").insert({ ...values, tenant_id: tenant, role: "athlete" }));
-}export async function setMemberStatus(tenant: string, id: string, status: "active" | "suspended", note: string | null) { assertOk(await supabase.from("tenant_members").update({ status, status_note: note }).eq("tenant_id", tenant).eq("id", id)); }
+}
+export async function deleteInvite(tenant: string, id: string) {
+  const r = await supabase.from("tenant_invites").delete().eq("tenant_id", tenant).eq("id", id).select("id");
+  if (r.error) throw r.error;
+  if (!r.data?.length) throw new Error("No se pudo borrar el código");
+}
+export async function setMemberStatus(tenant: string, id: string, status: "active" | "suspended", note: string | null) { assertOk(await supabase.from("tenant_members").update({ status, status_note: note }).eq("tenant_id", tenant).eq("id", id)); }
 export async function removeMember(tenant: string, id: string) { assertOk(await supabase.from("tenant_members").delete().eq("tenant_id", tenant).eq("id", id)); }

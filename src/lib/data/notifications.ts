@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ensurePushServiceWorker, PUSH_SW } from "@/lib/pwa/install";
+import { inboxSince } from "@/lib/access/notifications";
 
 export const noticePrefsQuery = (userId?: string) => queryOptions({
   queryKey: ["notice-prefs", userId], enabled: !!userId,
@@ -55,13 +56,13 @@ export async function notifyWod(classId: string, at: Date | null): Promise<numbe
   return data ?? 0;
 }
 
-/** The person's latest notices for the bell, newest first; kept 30 days by the database. */
+/** The person's notices of the last week for the bell, newest first. */
 export const inboxQuery = (userId?: string) => queryOptions({
   queryKey: ["notice-inbox", userId], enabled: !!userId, refetchInterval: 60000, refetchOnWindowFocus: true,
   queryFn: async () => {
     if (!userId) return [];
     const { data, error } = await supabase.from("notifications").select("id,tenant_id,kind,title,body,url,read_at,created_at")
-      .eq("user_id", userId).order("created_at", { ascending: false }).limit(50);
+      .eq("user_id", userId).gte("created_at", inboxSince(new Date()).toISOString()).order("created_at", { ascending: false }).limit(50);
     if (error) throw new Error(error.message);
     return data ?? [];
   },

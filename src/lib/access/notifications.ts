@@ -1,4 +1,4 @@
-export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement" | "late_dropout";
+export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement" | "late_dropout" | "class_done";
 
 export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: NoticeKind; label: string; help: string }[] }[] = [
   { title: "Mis clases", items: [
@@ -7,6 +7,7 @@ export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: Notice
     { kind: "class_at_risk", label: "Clase en riesgo de cancelarse", help: "Si tu clase no llega al mínimo, dos horas antes de la hora límite. El profesor de la clase también lo recibe." },
     { kind: "class_cancelled", label: "Clase cancelada", help: "Cuando se cancela una clase a la que ibas o que impartes." },
     { kind: "wod_published", label: "Entreno publicado", help: "Cuando el profesor avisa de que ya está el contenido de tu clase." },
+    { kind: "class_done", label: "Clase terminada", help: "Un «¡Buen trabajo!» al acabar una clase a la que estabas apuntado, con acceso directo a la foto finish si el gimnasio la tiene activada." },
   ] },
   { title: "Gimnasio y eventos", items: [
     { kind: "weekly_digest", label: "Resumen de los domingos", help: "Los domingos por la tarde, con las clases de la semana siguiente." },
@@ -38,14 +39,14 @@ export function announcementError(title: string, body: string): string | null {
 }
 
 export type NoticeRoute =
-  | { to: "/class/$classId"; params: { classId: string } }
+  | { to: "/class/$classId"; params: { classId: string }; hash?: "foto" }
   | { to: "/events/$eventId"; params: { eventId: string } }
   | { to: "/calendar" }
   | { to: "/dashboard" };
 /** Where tapping a notice leads: only known in-app screens, anything else goes to the home screen. */
 export function noticeRoute(url: string): NoticeRoute {
-  const cls = /^\/class\/([0-9a-f-]{36})$/i.exec(url)?.[1];
-  if (cls) return { to: "/class/$classId", params: { classId: cls } };
+  const cls = /^\/class\/([0-9a-f-]{36})(#foto)?$/i.exec(url);
+  if (cls?.[1]) return { to: "/class/$classId", params: { classId: cls[1] }, ...(cls[2] ? { hash: "foto" as const } : {}) };
   const ev = /^\/events\/([0-9a-f-]{36})$/i.exec(url)?.[1];
   if (ev) return { to: "/events/$eventId", params: { eventId: ev } };
   return url === "/calendar" ? { to: "/calendar" } : { to: "/dashboard" };
@@ -64,3 +65,16 @@ export function noticeAge(iso: string, now: Date): string {
   const d = Math.floor(h / 24);
   return d === 1 ? "ayer" : `hace ${d} días`;
 }
+
+/** The bell shows only the last week of notices. */
+export const INBOX_DAYS = 7;
+export const inboxSince = (now: Date) => new Date(now.getTime() - INBOX_DAYS * 864e5);
+export const inInbox = (iso: string, now: Date) => new Date(iso).getTime() >= inboxSince(now).getTime();
+
+export type NoticeTone = "danger" | "warning" | "success" | "announce" | "info";
+const TONES: Record<string, NoticeTone> = {
+  class_cancelled: "danger", late_dropout: "danger", class_at_risk: "warning", event_closing: "warning",
+  waitlist_promoted: "success", class_done: "success", announcement: "announce", event_new: "announce",
+};
+/** How a notice is coloured in the bell: bad news, warnings, good news, gym messages, or plain information. */
+export const noticeTone = (kind: string): NoticeTone => TONES[kind] ?? "info";

@@ -1,15 +1,23 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Bell, CheckCheck } from "lucide-react";
+import { AlertTriangle, Bell, CalendarClock, CheckCheck, CircleCheck, Megaphone, TriangleAlert, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSession } from "@/lib/auth/session";
-import { badgeLabel, noticeAge, noticeRoute, unreadNotices } from "@/lib/access/notifications";
+import { badgeLabel, INBOX_DAYS, noticeAge, noticeRoute, noticeTone, unreadNotices, type NoticeTone } from "@/lib/access/notifications";
 import { inboxQuery, markNoticesRead } from "@/lib/data/notifications";
 
-/** Header bell: every notice the person got in the last 30 days, also without phone notifications. */
+const TONE: Record<NoticeTone, { icon: LucideIcon; box: string; label: string }> = {
+  danger: { icon: AlertTriangle, box: "bg-destructive/15 text-destructive", label: "Importante" },
+  warning: { icon: TriangleAlert, box: "bg-warning/15 text-warning", label: "Atención" },
+  success: { icon: CircleCheck, box: "bg-success/15 text-success", label: "Buena noticia" },
+  announce: { icon: Megaphone, box: "bg-primary/15 text-primary", label: "Gimnasio" },
+  info: { icon: CalendarClock, box: "bg-muted text-muted-foreground", label: "Recordatorio" },
+};
+
+/** Header bell: the person's notices of the last week, also without phone notifications. */
 export function NotificationBell() {
   const { user, tenantId, memberships, setTenantId } = useSession();
   const qc = useQueryClient();
@@ -42,23 +50,25 @@ export function NotificationBell() {
       <DialogContent className="flex max-h-[85dvh] flex-col gap-3">
         <DialogHeader>
           <DialogTitle>Avisos</DialogTitle>
-          <DialogDescription>Tus avisos de los últimos 30 días.</DialogDescription>
+          <DialogDescription>Tus avisos de los últimos {INBOX_DAYS} días.</DialogDescription>
         </DialogHeader>
         {unread > 0 && <Button variant="outline" size="sm" className="self-start" disabled={read.isPending} onClick={() => read.mutate(undefined)}><CheckCheck className="mr-2 h-4 w-4" />Marcar todo como leído</Button>}
         {inbox.isError ? <div className="rounded-lg border border-dashed border-border p-5 text-center text-sm"><p role="alert" className="text-destructive">No se pudieron cargar los avisos.</p><Button variant="outline" size="sm" className="mt-3" onClick={() => inbox.refetch()}>Reintentar</Button></div>
           : inbox.isPending ? <p className="p-5 text-center text-sm text-muted-foreground">Cargando…</p>
-          : list.length === 0 ? <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No tienes avisos todavía. Aquí verás cancelaciones, plazas conseguidas y comunicados del gimnasio.</p>
-          : <ul className="-mx-2 min-h-0 flex-1 divide-y divide-border overflow-y-auto">{list.map((n) => (
-            <li key={n.id}>
-              <button type="button" onClick={() => openNotice(n)} className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 px-2 py-3 text-left">
-                <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read_at ? "bg-transparent" : "bg-primary"}`} />
+          : list.length === 0 ? <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No tienes avisos esta semana. Aquí verás cancelaciones, plazas conseguidas y comunicados del gimnasio.</p>
+          : <ul className="-mx-2 min-h-0 flex-1 space-y-1 overflow-y-auto">{list.map((n) => {
+            const tone = TONE[noticeTone(n.kind)]; const Icon = tone.icon;
+            return <li key={n.id}>
+              <button type="button" onClick={() => openNotice(n)} className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-3 rounded-lg px-2 py-3 text-left ${n.read_at ? "" : "bg-primary/5"}`}>
+                <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${tone.box} ${n.read_at ? "opacity-60" : ""}`}><Icon className="h-4 w-4" /></span>
                 <span className="min-w-0">
-                  <span className={`block break-words ${n.read_at ? "text-muted-foreground" : "font-semibold"}`}>{n.title}{!n.read_at && <span className="sr-only"> (sin leer)</span>}</span>
-                  <span className="mt-0.5 block whitespace-pre-line break-words text-sm text-muted-foreground">{n.body}</span>
-                  <span className="mt-1 block text-xs text-muted-foreground">{noticeAge(n.created_at, now)}</span>
+                  <span className={`block break-words leading-snug ${n.read_at ? "font-medium text-muted-foreground" : "font-bold"}`}><span className="sr-only">{tone.label}: </span>{n.title}{!n.read_at && <span className="sr-only"> (sin leer)</span>}</span>
+                  <span className={`mt-1 block whitespace-pre-line break-words text-sm leading-relaxed ${n.read_at ? "text-muted-foreground" : "text-foreground/80"}`}>{n.body}</span>
+                  <span className="mt-1.5 block text-xs text-muted-foreground first-letter:uppercase">{noticeAge(n.created_at, now)}</span>
                 </span>
+                <span aria-hidden className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${n.read_at ? "bg-transparent" : "bg-primary"}`} />
               </button>
-            </li>))}</ul>}
+            </li>; })}</ul>}
       </DialogContent>
     </Dialog>
   </>;

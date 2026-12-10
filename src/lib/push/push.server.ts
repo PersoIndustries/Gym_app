@@ -20,6 +20,8 @@ export async function pushPublicKey(): Promise<string> {
 export async function queueDue(): Promise<void> {
   const { error } = await supabaseAdmin.rpc("enqueue_due_notifications");
   if (error) throw new Error(error.message);
+  const done = await supabaseAdmin.rpc("enqueue_class_done_notices");
+  if (done.error) throw new Error(done.error.message);
 }
 
 /** Sends queued notices to every device of each recipient; returns how many were delivered. */

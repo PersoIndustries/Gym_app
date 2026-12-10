@@ -2266,6 +2266,10 @@ export type Database = {
         Args: { _class: string; _key: string }
         Returns: undefined
       }
+      enqueue_class_done_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       enqueue_due_notifications: {
         Args: Record<PropertyKey, never>
         Returns: undefined

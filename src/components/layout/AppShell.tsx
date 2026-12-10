@@ -3,7 +3,7 @@ import { ScreenHelp } from "@/components/ScreenHelp";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, DoorOpen, Eye, Home, ListChecks, LogOut, Settings2, User, Clock3, RefreshCw } from "lucide-react";
+import { CalendarDays, DoorOpen, Eye, Home, ListChecks, LogOut, Settings2, ShieldCheck, User, Clock3, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { myPlanQuery } from "@/lib/data/gym";
 import { needsMembershipWait } from "@/lib/access/content";
@@ -19,7 +19,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 
 /** Shell mobile-first para atletas y staff del box; en escritorio se previsualiza dentro de un móvil. */
 export function AppShell({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
-  const { role, realRole, suspended, platformRole, boxMode, setBoxMode, tenantName, tenantId, user } = useSession();
+  const { role, realRole, suspended, platformRole, boxMode, setBoxMode, setView, tenantName, tenantId, user } = useSession();
   const quota = useQuery(myPlanQuery(tenantId, user?.id));
   const { data: settings } = useQuery(settingsQuery(tenantId));
   const showSpaces = facilitiesVisible(!!settings?.facilities_enabled, isBoxStaff(role));
@@ -29,6 +29,8 @@ export function AppShell({ title, children, action }: { title: string; children:
   // Navegar primero: así el guard de /admin no intercepta el cambio de vista a mitad de render.
   const toggle = () => { const m = boxMode === "athlete" ? "staff" : "athlete"; setBoxMode(m); void navigate({ to: m === "staff" ? "/admin" : "/dashboard" }); };
   const navigate = useNavigate();
+  // Navegar primero, igual que el selector de la consola.
+  const toConsole = () => { void navigate({ to: "/platform" }).then(() => setView("console")); };
   const items = [
     { to: "/dashboard" as const, label: "Inicio", icon: Home },
     { to: "/calendar" as const, label: "Calendario", icon: CalendarDays },
@@ -50,7 +52,7 @@ export function AppShell({ title, children, action }: { title: string; children:
           {brand?.logo_url ? <BrandImage url={brand.logo_url} alt={tenantName ?? "Logo del box"} className="mb-1 h-6 max-w-[6rem] object-contain" /> : null}
           <div className="flex items-center gap-1"><h1 className="min-w-0 break-words text-xl font-bold">{title}</h1><ScreenHelp /></div>
         </div>
-        <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">{action}<NotificationBell />{canToggle && <button onClick={toggle} aria-label="Cambiar vista" className="rounded-md p-2 text-muted-foreground"><Eye className="h-5 w-5" /></button>}</div>
+        <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">{action}{platformRole && <button type="button" onClick={toConsole} aria-label="Volver a la consola de plataforma" title="Consola de plataforma" className="rounded-md p-2 text-muted-foreground"><ShieldCheck className="h-5 w-5" /></button>}<NotificationBell />{canToggle && <button onClick={toggle} aria-label="Cambiar vista" className="rounded-md p-2 text-muted-foreground"><Eye className="h-5 w-5" /></button>}</div>
       </header>
       <main className="mx-auto min-h-0 w-full max-w-lg flex-1 overflow-y-auto overscroll-y-contain px-4 py-5 [-webkit-overflow-scrolling:touch]">
         {canToggle && role === "athlete" && !quota.isPending && !quota.data && <p className="mb-4 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm text-warning">Vista previa como usuario del gym: no tienes cuota asignada, así que verás las clases bloqueadas como un socio sin cuota.</p>}

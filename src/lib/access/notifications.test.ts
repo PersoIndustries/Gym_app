@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementError, badgeLabel, isNoticeOn, NOTICE_GROUPS, noticeAge, noticeRoute, setNotice, unreadNotices } from "./notifications";
+import { announcementError, badgeLabel, inInbox, isNoticeOn, NOTICE_GROUPS, noticeAge, noticeRoute, noticeTone, setNotice, unreadNotices } from "./notifications";
 
 describe("notification preferences", () => {
   it("has every notice on by default, including the class reminder and the Sunday summary", () => {
@@ -54,5 +54,23 @@ describe("notice inbox (bell)", () => {
   it("offers the last-minute dropout notice only to people who teach", () => {
     const g = NOTICE_GROUPS.find((x) => x.items.some((i) => i.kind === "late_dropout"));
     expect(g?.staff).toBe(true);
+  });
+  it("shows only the last 7 days in the bell", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    expect(inInbox("2026-12-04T12:00:00Z", now)).toBe(true);
+    expect(inInbox("2026-12-03T11:59:00Z", now)).toBe(false);
+  });
+  it("opens the photo finish from the end-of-class notice and lets people mute it", () => {
+    expect(noticeRoute(`/class/${id}#foto`)).toEqual({ to: "/class/$classId", params: { classId: id }, hash: "foto" });
+    expect(noticeRoute(`/class/${id}#admin`)).toEqual({ to: "/dashboard" });
+    expect(NOTICE_GROUPS.flatMap((g) => g.items.map((i) => i.kind))).toContain("class_done");
+  });
+  it("colours bad news, good news and gym messages differently", () => {
+    expect(noticeTone("class_cancelled")).toBe("danger");
+    expect(noticeTone("late_dropout")).toBe("danger");
+    expect(noticeTone("waitlist_promoted")).toBe("success");
+    expect(noticeTone("class_done")).toBe("success");
+    expect(noticeTone("announcement")).toBe("announce");
+    expect(noticeTone("class_reminder")).toBe("info");
   });
 });

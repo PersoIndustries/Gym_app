@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
-import { Camera, CalendarDays, Megaphone } from "lucide-react";
+import { Camera, CalendarDays, ChevronRight, Megaphone } from "lucide-react";
 import { calendarEventsQuery } from "@/lib/data/events";
 import { Button } from "@/components/ui/button";
 import { isMyClass, isUpcomingEnrollment, recentFinished } from "@/lib/access/class-state";
@@ -78,7 +78,7 @@ function Dashboard() {
       {upcoming.length ? <div className="space-y-2">{upcoming.map((c) => <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="block rounded-lg border border-border bg-card p-4 hover:border-primary"><p className="font-semibold">{c.title}{c.status === "cancelled" && " · Cancelada"}</p><p className="text-sm capitalize text-muted-foreground">{new Date(c.starts_at).toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" })} · ver WOD</p></Link>)}</div>
         : <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aún no tienes reservas.<div className="mt-3"><Button asChild size="sm"><Link to="/calendar">Ver calendario</Link></Button></div></div>}
       <h2 className="mt-6 mb-3 font-semibold">Últimas clases</h2>
-      {last.length ? <div className="space-y-2">{last.map(c => <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 hover:border-primary"><span className="min-w-0"><span className="block truncate font-semibold">{c.title}</span><span className="block text-sm capitalize text-muted-foreground">{when(c.starts_at)}</span></span><Camera className="h-4 w-4 shrink-0 text-muted-foreground"/></Link>)}</div>
+      {last.length ? <div className="space-y-2">{last.map(c => <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 hover:border-primary"><span className="min-w-0"><span className="block truncate font-semibold">{c.title}</span><span className="block text-sm capitalize text-muted-foreground">{when(c.starts_at)}</span></span><ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground"/></Link>)}</div>
         : <p className="text-sm text-muted-foreground">Aún no has terminado ninguna clase.</p>}
       <h2 className="mt-6 mb-3 flex items-center gap-2 font-semibold"><Megaphone className="h-4 w-4 text-primary"/>Tablón del box</h2>
       {nextEvent ? <Link to="/events/$eventId" params={{ eventId: nextEvent.id }} className="block rounded-xl border border-primary/40 bg-card p-4 hover:border-primary"><span className="text-xs font-semibold uppercase tracking-wider text-primary">Próximo evento</span><span className="mt-1 block font-display text-lg font-bold">{nextEvent.title}</span><span className="mt-1 flex items-center gap-1 text-sm capitalize text-muted-foreground"><CalendarDays className="h-4 w-4"/>{when(nextEvent.starts_at)}{nextEvent.location ? ` · ${nextEvent.location}` : ""}</span></Link>
