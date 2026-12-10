@@ -31,7 +31,7 @@ export const myPlanQuery = (tenant: string | null, user: string | undefined) => 
   },
 });
 export const tenantLinksQuery = () => queryOptions({ queryKey: ["tenant-links"], queryFn: async () => result(await supabase.from("tenants").select("id,name,city,slug,tenant_invites(code)").order("name")) });
-export async function saveEvent(tenant: string, f: { title: string; description: string; starts_at: string; ends_at: string; kind: string; blocks_classes: boolean }) { assertOk(await supabase.from("gym_events").insert({ ...f, tenant_id: tenant, starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString() })); }
+export async function saveEvent(tenant: string, f: { title: string; description: string; starts_at: string; ends_at: string; kind: string; blocks_classes: boolean; open_plan_ids: string[] }) { assertOk(await supabase.from("gym_events").insert({ ...f, title: f.title.trim(), tenant_id: tenant, starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString() })); }
 export async function deleteEvent(id: string) { assertOk(await supabase.from("gym_events").delete().eq("id", id)); }
 export async function savePlan(tenant: string, id: string | null, plan: Omit<Database["public"]["Tables"]["membership_plans"]["Insert"], "tenant_id">) {
   if (id) assertOk(await supabase.from("membership_plans").update(plan).eq("id", id).eq("tenant_id", tenant));

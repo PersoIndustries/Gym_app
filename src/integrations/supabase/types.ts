@@ -933,6 +933,7 @@ export type Database = {
           ends_at: string
           id: string
           kind: string
+          open_plan_ids: string[]
           starts_at: string
           tenant_id: string
           title: string
@@ -946,6 +947,7 @@ export type Database = {
           ends_at: string
           id?: string
           kind?: string
+          open_plan_ids?: string[]
           starts_at: string
           tenant_id: string
           title: string
@@ -958,6 +960,7 @@ export type Database = {
           ends_at?: string
           id?: string
           kind?: string
+          open_plan_ids?: string[]
           starts_at?: string
           tenant_id?: string
           title?: string

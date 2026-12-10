@@ -7,7 +7,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ClassCard } from "@/components/ClassCard";
 import { classesQuery, monthClassesQuery, EMPTY_COUNTS, weekRange } from "@/lib/data/box";
-import { coachesQuery, eventsQuery, myPlanQuery } from "@/lib/data/gym";
+import { coachesQuery, eventsQuery, myPlanQuery, plansQuery } from "@/lib/data/gym";
+import { openPlanNames } from "@/lib/access/closures";
 import { calendarEventsQuery } from "@/lib/data/events";
 import { EVENT_KIND_LABEL } from "@/lib/access/events";
 import { useClassActions } from "@/lib/data/use-class-actions";
@@ -27,6 +28,7 @@ export function GymCalendar({ staff = false, onWeekChange }: { staff?: boolean; 
  const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
  const { data: events = [] } = useQuery(eventsQuery(tenantId));
  const { data: plan } = useQuery(myPlanQuery(tenantId, user?.id));
+ const { data: allPlans = [] } = useQuery(plansQuery(tenantId));
  const { data: comm = [] } = useQuery(calendarEventsQuery(tenantId));
  const [show, setShow] = useState({ classes: true, events: true, closures: true });
  const dayComm = (d: Date) => { if (!show.events) return []; const end = new Date(d); end.setDate(end.getDate() + 1); return comm.filter(e => new Date(e.starts_at) < end && new Date(e.ends_at) > d); };
@@ -61,7 +63,7 @@ export function GymCalendar({ staff = false, onWeekChange }: { staff?: boolean; 
   </div>
   <div className="flex flex-wrap gap-1.5">{([["classes","Clases"],["events","Eventos"],["closures","Cierres"]] as const).map(([k,l]) => <button key={k} type="button" aria-pressed={show[k]} onClick={() => setShow({ ...show, [k]: !show[k] })} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", show[k] ? "border-border bg-muted text-foreground" : "border-dashed border-border text-muted-foreground line-through")}>{l}</button>)}</div>
   <div className="flex items-center gap-1"><h3 className="font-semibold capitalize">{new Date(`${selected}T00:00:00`).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}</h3><InfoHelp label="Asistencia y plazas">Asistiré reserva plaza; si la clase está llena, entras en lista de espera. No asistiré libera la plaza. Solo Asistiré cuenta para el mínimo de confirmados. Tu cuota determina los días, actividades y límites.</InfoHelp></div>
-  {selectedEvents.map(e => <div key={e.id} className="border-l-2 border-warning bg-warning/10 p-3 text-sm"><p className="font-medium text-warning">{e.title} · {e.blocks_classes ? "Cerrado" : "Vacaciones"}</p>{e.description && <p className="mt-1 text-muted-foreground">{e.description}</p>}<p className="mt-1 text-xs text-muted-foreground">{new Date(e.starts_at).toLocaleString("es-ES")} — {new Date(e.ends_at).toLocaleString("es-ES")}</p></div>)}
+  {selectedEvents.map(e => <div key={e.id} className="border-l-2 border-warning bg-warning/10 p-3 text-sm"><p className="font-medium text-warning">{e.title} · {e.blocks_classes ? "Cerrado" : "Vacaciones"}</p>{e.description && <p className="mt-1 text-muted-foreground">{e.description}</p>}{openPlanNames(e, allPlans).length > 0 && <p className="mt-1 font-medium text-foreground">Pueden entrar: {openPlanNames(e, allPlans).join(", ")}</p>}<p className="mt-1 text-xs text-muted-foreground">{new Date(e.starts_at).toLocaleString("es-ES")} — {new Date(e.ends_at).toLocaleString("es-ES")}</p></div>)}
   {selectedComm.map(e => <Link key={e.id} to="/events/$eventId" params={{eventId:e.id}} className="flex items-center gap-3 border-l-2 border-primary bg-primary/10 p-3 text-sm"><ActivityMark name="Evento" className="h-9 w-9"/><div><p className="font-medium text-primary">{e.title} · {EVENT_KIND_LABEL[e.kind] ?? e.kind}</p><p className="mt-1 text-xs text-muted-foreground">{e.scope === "community" ? "Comunidad" : "Evento del box"}{e.location ? ` · ${e.location}` : ""}</p></div></Link>)}
   {!active.isLoading && shown.length === 0 && <p className="py-5 text-sm text-muted-foreground">No hay clases este día.</p>}
   <div className="grid gap-3 lg:grid-cols-2">{(staff ? shown : sortForAthlete(shown, data?.mine ?? {})).map(c => { const count = mode === "month" ? (data?.classes ?? []).filter(x => { const start = new Date(c.starts_at); start.setDate(start.getDate()-((start.getDay()+6)%7));start.setHours(0,0,0,0); const end = new Date(start);end.setDate(end.getDate()+7);const mine = data?.mine[x.id];return new Date(x.starts_at)>=start && new Date(x.starts_at)<end && mine && mine.intent!=="not_going" && x.status!=="cancelled"; }).length : weeklyCount; const access = canAccessClass(plan ?? null,{...c,coach:c.coach_name ?? "",booked:0,activity_type_id:c.activity_type_id ?? ""}, count - (data?.mine[c.id]?.intent !== "not_going" && data?.mine[c.id] ? 1 : 0), Math.max(0, (plan?.trial_used ?? 0) - (plan?.trial_class_ids?.includes(c.id) ? 1 : 0))); return <ClassCard key={c.id} c={c} coachAvatar={coaches.find(p => p.user_id === c.coach_id)?.avatar_url} counts={data?.counts[c.id] ?? EMPTY_COUNTS} mine={data?.mine[c.id]} busy={busy} blockedReason={access.allowed ? undefined : access.reason} onIntent={intent => book.mutate({id:c.id,intent})} onLeave={() => leave.mutate(c.id)} manage={staff} />; })}</div>

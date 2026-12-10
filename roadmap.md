@@ -94,3 +94,8 @@
 - [x] Calendario público con vista de mes, buscador y filtros, y bloque de próximos eventos en la portada; probado en móvil y escritorio.
 - [ ] Revisar la consola con sesión en un móvil real: Supabase externo no permite sesión de prueba.
 - [ ] Correo al Super Admin cuando llega una propuesta: requiere configurar un dominio de email.
+
+## Cierres con calendario
+- [x] Limpieza de datos: todas las clases borradas; AMERICANADA es el único evento.
+- [x] Gestión > Cierres con calendario mensual, «Crear cierre» en ventana, lista con eliminar y cuotas que pueden entrar (solo informativo).
+- [ ] Ver la pantalla de cierres con sesión: Supabase externo no permite sesión de prueba.
