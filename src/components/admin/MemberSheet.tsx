@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, HeartPulse } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { InfoHelp } from "@/components/InfoHelp";
 import { classUsageQuery, healthNoteQuery } from "@/lib/data/gym";
 import { attendanceOutcome, madridMonth, monthUsed, monthWindow, OUTCOME_LABEL, type Outcome } from "@/lib/access/usage";
 import { cn } from "@/lib/utils";
@@ -27,9 +28,8 @@ export function MemberSheet({ tenantId, member, onClose }: { tenantId: string; m
   return <Dialog open={!!member} onOpenChange={o => { if (!o) onClose(); }}><DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
     <DialogHeader><DialogTitle className="break-words">{member?.name}</DialogTitle><DialogDescription>{member?.plans.length ? member.plans.map(p => p.name).join(" · ") : "Sin cuota activa"}</DialogDescription></DialogHeader>
     <section className="rounded-lg border border-border p-3">
-      <h3 className="flex items-center gap-2 text-sm font-semibold"><HeartPulse className="h-4 w-4 text-warning" />Lesiones y salud</h3>
+      <div className="flex items-center gap-1"><h3 className="flex items-center gap-2 text-sm font-semibold"><HeartPulse className="h-4 w-4 text-warning" />Lesiones y salud</h3><InfoHelp label="Lesiones y salud">Lo escribe el socio en su perfil. Solo lo ve el equipo del gimnasio.</InfoHelp></div>
       {note.isError ? <p role="alert" className="mt-1 text-sm text-destructive">No se pudo cargar.</p> : <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{note.isLoading ? "Cargando…" : note.data || "No ha indicado nada."}</p>}
-      <p className="mt-2 text-xs text-muted-foreground">Lo escribe el socio en su perfil. Solo lo ve el equipo del gimnasio.</p>
     </section>
     <section>
       <div className="flex items-center justify-between gap-2"><Button size="icon" variant="ghost" aria-label="Mes anterior" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft /></Button><h3 className="text-sm font-semibold capitalize">{month.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</h3><Button size="icon" variant="ghost" aria-label="Mes siguiente" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight /></Button></div>
