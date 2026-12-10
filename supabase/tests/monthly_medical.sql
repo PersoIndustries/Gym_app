@@ -34,6 +34,7 @@ BEGIN
  EXECUTE 'reset role';
 
  -- 4. A no-show still spends the class.
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
  UPDATE public.class_enrollments SET attended=false WHERE class_id=c1 AND user_id=m;
  PERFORM set_config('request.jwt.claims',json_build_object('sub',m,'role','authenticated')::text,true); EXECUTE 'set local role authenticated';
  blocked:=false; BEGIN PERFORM public.book_class(c3,'going'); EXCEPTION WHEN OTHERS THEN blocked:=true; why:=sqlerrm; END;
@@ -42,6 +43,7 @@ BEGIN
  PERFORM public.book_class(c2,'not_going'); PERFORM public.book_class(c3,'going'); checks:=checks+1;
  EXECUTE 'reset role';
  -- 6. A class cancelled by the gym gives the class back.
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
  UPDATE public.classes SET status='cancelled' WHERE id=c1;
  PERFORM set_config('request.jwt.claims',json_build_object('sub',m,'role','authenticated')::text,true); EXECUTE 'set local role authenticated';
  PERFORM public.book_class(c2,'going'); checks:=checks+1;
@@ -81,6 +83,7 @@ BEGIN
  EXECUTE 'reset role';
 
  -- 15. A suspended coach loses access.
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
  UPDATE public.tenant_members SET status='suspended' WHERE tenant_id=ta AND user_id=c;
  PERFORM set_config('request.jwt.claims',json_build_object('sub',c,'role','authenticated')::text,true); EXECUTE 'set local role authenticated';
  SELECT count(*) INTO n FROM public.member_health_notes; IF n<>0 THEN RAISE EXCEPTION 'FAIL suspended coach reads % notes',n; END IF; checks:=checks+1;
