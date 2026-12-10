@@ -69,6 +69,16 @@ export const myRmsQuery = () => queryOptions({
   },
 });
 
+/** Marcas de un socio (staff del mismo box vía RLS). */
+export const memberRmsQuery = (userId: string | undefined, enabled = true) => queryOptions({
+  queryKey: ["rms", "member", userId],
+  enabled: !!userId && enabled,
+  queryFn: async () => {
+    const rows = must<{ exercise_id: string; value: number }[]>(await supabase.from("personal_records").select("exercise_id, value").eq("user_id", userId!).not("exercise_id", "is", null));
+    return Object.fromEntries(rows.map((r) => [r.exercise_id, Number(r.value)])) as Record<string, number>;
+  },
+});
+
 export const templatesQuery = (tenantId: string | null) => queryOptions({
   queryKey: ["templates", tenantId], enabled: !!tenantId,
   queryFn: async () => tenantId ? must<{ id: string; title: string; weekday: number; start_time: string; duration_min: number; coach_name: string | null; coach_id: string | null; activity_type_id: string | null; facility_id: string | null; capacity: number; min_attendees: number; cancel_hours_before: number; active: boolean }[]>(

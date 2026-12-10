@@ -32,6 +32,7 @@ function Rooms() {
   const [day, setDay] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; });
   const [coach, setCoach] = useState("all");
   const [name, setName] = useState("");
+  const [activityQ, setActivityQ] = useState("");
   const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
   const [editingRoomName, setEditingRoomName] = useState("");
   const offset = Math.floor((day.getTime() - weekRange(0).from.getTime()) / (7 * 864e5));
@@ -41,6 +42,7 @@ function Rooms() {
   const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
   const rooms = facilities.filter(f => f.internal);
   const admin = role === "admin";
+  const activityMatches = activities.filter((a) => a.name.toLowerCase().includes(activityQ.trim().toLowerCase()));
   const list = useMemo(() => (data?.classes ?? []).filter(c => new Date(c.starts_at).toDateString() === day.toDateString()), [data, day]);
   const clash = conflicts(list);
   const cols = [...rooms.map(r => ({ id: r.id as string | null, name: r.name })), ...(list.some(c => !c.facility_id) ? [{ id: null, name: "Sin sala" }] : [])];
@@ -77,7 +79,6 @@ function Rooms() {
                 <p className="text-sm text-muted-foreground">Salas internas activas</p>
                 <p className="mt-1 text-2xl font-bold">{rooms.length}</p>
                 <p className="mt-1 text-xs text-muted-foreground">Configura primero tus salas y después revisa la agenda del día.</p>
-                <Button className="mt-3" variant="outline" onClick={() => setTab("schedule")}>Ver agenda</Button>
               </section>
               <section className="space-y-4">
                 <div><h2 className="mb-2 font-semibold">Salas del box</h2><p className="mb-2 text-sm text-muted-foreground">Uso interno: los socios no las reservan, solo ven en su clase dónde se hace.</p>
@@ -89,18 +90,30 @@ function Rooms() {
                           <Input value={editingRoomName} onChange={(e) => setEditingRoomName(e.target.value)} aria-label={`Nombre de ${r.name}`} />
                           <Button size="icon" variant="ghost" aria-label="Guardar sala" disabled={renameRoom.isPending} onClick={() => renameRoom.mutate({ id: r.id, name: editingRoomName })}><Check className="h-4 w-4" /></Button>
                           <Button size="icon" variant="ghost" aria-label="Cancelar edición" onClick={() => { setEditingRoomId(null); setEditingRoomName(""); }}><X className="h-4 w-4" /></Button>
+                          <Button size="icon" variant="ghost" aria-label={`Eliminar ${r.name}`} disabled={removeRoom.isPending} onClick={() => { if (confirm(`¿Eliminar ${r.name}?`)) { removeRoom.mutate(r.id); setEditingRoomId(null); setEditingRoomName(""); } }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                         </>
                       ) : (
                         <>
                           <span className="min-w-0 flex-1 truncate text-sm">{r.name}</span>
                           <Button size="icon" variant="ghost" aria-label={`Editar ${r.name}`} onClick={() => { setEditingRoomId(r.id); setEditingRoomName(r.name); }}><Pencil className="h-4 w-4" /></Button>
-                          <Button size="icon" variant="ghost" aria-label={`Eliminar ${r.name}`} onClick={() => confirm(`¿Eliminar ${r.name}?`) && removeRoom.mutate(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                         </>
                       )}
                     </div>
                   ))}</div>}</div>
-                {rooms.length > 0 && <div><h2 className="mb-2 font-semibold">Sala habitual por actividad</h2><p className="mb-2 text-sm text-muted-foreground">Las clases nuevas de esa actividad se colocan en su sala automáticamente.</p>
-                  <div className="space-y-2">{activities.map(a => <div key={a.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3"><span className="flex min-w-0 items-center gap-2 text-sm font-medium"><ActivityMark url={a.logo_url} name={a.name} className="h-7 w-7 shrink-0" /><span className="truncate">{a.name}</span></span><div className="w-44"><Select value={a.facility_id ?? "none"} onValueChange={v => setDefault.mutate({ activity: a.id, room: v === "none" ? null : v })}><SelectTrigger aria-label={`Sala de ${a.name}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin sala</SelectItem>{rooms.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></div></div>)}</div></div>}
+                {rooms.length > 0 && <div>
+                  <h2 className="mb-2 font-semibold">Sala habitual por actividad</h2>
+                  <p className="mb-2 text-sm text-muted-foreground">Las clases nuevas de esa actividad se colocan en su sala automáticamente.</p>
+                  <Input className="mb-3" placeholder="Buscar actividad…" value={activityQ} onChange={(e) => setActivityQ(e.target.value)} aria-label="Buscar actividad" />
+                  <div className="space-y-2">
+                    {activityMatches.map((a) => (
+                      <div key={a.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
+                        <span className="flex min-w-0 items-center gap-2 text-sm font-medium"><ActivityMark url={a.logo_url} name={a.name} className="h-7 w-7 shrink-0" /><span className="truncate">{a.name}</span></span>
+                        <div className="w-44"><Select value={a.facility_id ?? "none"} onValueChange={(v) => setDefault.mutate({ activity: a.id, room: v === "none" ? null : v })}><SelectTrigger aria-label={`Sala de ${a.name}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin sala</SelectItem>{rooms.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></div>
+                      </div>
+                    ))}
+                    {!activityMatches.length && <p className="py-3 text-sm text-muted-foreground">Ninguna actividad coincide con la búsqueda.</p>}
+                  </div>
+                </div>}
               </section>
             </>
           ) : (

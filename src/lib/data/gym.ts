@@ -45,7 +45,7 @@ export const membersQuery = (tenant: string | null) => queryOptions({ queryKey: 
   const requests = result(await supabase.from("tenant_join_requests").select("id,user_id,role,created_at").eq("tenant_id", tenant).eq("status", "pending"));
   const invites = result(await supabase.from("tenant_invites").select("id,code,requires_approval,uses,membership_plan_id").eq("tenant_id", tenant));
   const ids = [...members.map(m => m.user_id), ...requests.map(r => r.user_id)];
-  const profiles = ids.length ? result(await supabase.from("profiles").select("id,full_name,avatar_url").in("id", ids)) : [];
+  const profiles = ids.length ? result(await supabase.from("profiles").select("id,full_name,avatar_url,preferred_level_name").in("id", ids)) : [];
   const memberships = result(await supabase.from("user_memberships").select("*").eq("tenant_id", tenant).order("starts_on", { ascending: false }).order("created_at", { ascending: false }));
   return { members, requests, invites, profiles, memberships };
 } });
