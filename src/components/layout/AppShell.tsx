@@ -15,6 +15,7 @@ import { AppCredit } from "./AppCredit";
 import { Logo } from "./Logo";
 import { PhoneFrame } from "./PhoneFrame";
 import { useApplyTheme } from "@/lib/brand/use-box-theme";
+import { NotificationBell } from "@/components/NotificationBell";
 
 /** Shell mobile-first para atletas y staff del box; en escritorio se previsualiza dentro de un móvil. */
 export function AppShell({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
@@ -49,7 +50,7 @@ export function AppShell({ title, children, action }: { title: string; children:
           {brand?.logo_url ? <BrandImage url={brand.logo_url} alt={tenantName ?? "Logo del box"} className="mb-1 h-6 max-w-[6rem] object-contain" /> : null}
           <div className="flex items-center gap-1"><h1 className="min-w-0 break-words text-xl font-bold">{title}</h1><ScreenHelp /></div>
         </div>
-        <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">{action}{canToggle && <button onClick={toggle} aria-label="Cambiar vista" className="rounded-md p-2 text-muted-foreground"><Eye className="h-5 w-5" /></button>}</div>
+        <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">{action}<NotificationBell />{canToggle && <button onClick={toggle} aria-label="Cambiar vista" className="rounded-md p-2 text-muted-foreground"><Eye className="h-5 w-5" /></button>}</div>
       </header>
       <main className="mx-auto min-h-0 w-full max-w-lg flex-1 overflow-y-auto overscroll-y-contain px-4 py-5 [-webkit-overflow-scrolling:touch]">
         {canToggle && role === "athlete" && !quota.isPending && !quota.data && <p className="mb-4 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm text-warning">Vista previa como usuario del gym: no tienes cuota asignada, así que verás las clases bloqueadas como un socio sin cuota.</p>}

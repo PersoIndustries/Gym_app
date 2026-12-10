@@ -1021,6 +1021,7 @@ export type Database = {
           dedupe_key: string
           id: string
           kind: string
+          read_at: string | null
           sent_at: string | null
           tenant_id: string | null
           title: string
@@ -1036,6 +1037,7 @@ export type Database = {
           dedupe_key: string
           id?: string
           kind: string
+          read_at?: string | null
           sent_at?: string | null
           tenant_id?: string | null
           title: string
@@ -1050,6 +1052,7 @@ export type Database = {
           dedupe_key?: string
           id?: string
           kind?: string
+          read_at?: string | null
           sent_at?: string | null
           tenant_id?: string | null
           title?: string
@@ -2143,6 +2146,7 @@ export type Database = {
           dedupe_key: string
           id: string
           kind: string
+          read_at: string | null
           sent_at: string | null
           tenant_id: string | null
           title: string
@@ -2166,6 +2170,7 @@ export type Database = {
           dedupe_key: string
           id: string
           kind: string
+          read_at: string | null
           sent_at: string | null
           tenant_id: string | null
           title: string
@@ -2315,6 +2320,10 @@ export type Database = {
           title: string
         }[]
       }
+      event_notice_recipients: {
+        Args: { _scope: string; _tenant: string }
+        Returns: string[]
+      }
       facility_availability: {
         Args: { _facility: string; _from: string; _to: string }
         Returns: {
@@ -2353,6 +2362,7 @@ export type Database = {
       }
       join_tenant_with_code: { Args: { _code: string }; Returns: string }
       leave_class: { Args: { _class: string }; Returns: undefined }
+      mark_notifications_read: { Args: { _ids?: string[] }; Returns: number }
       my_trial_usage: {
         Args: { _tenant: string }
         Returns: {

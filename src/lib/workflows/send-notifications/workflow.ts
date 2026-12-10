@@ -3,23 +3,24 @@ import { queueDue, sendPending } from "../../push/push.server";
 
 export const sendNotifications = createWorkflow({
   id: "send-notifications",
-  version: "v1",
-  description: "Prepara los avisos que tocan por hora y los envía a los teléfonos de los socios.",
+  version: "v2",
+  description: "Prepara los avisos que tocan por hora para socios y profesores y los envía a sus teléfonos.",
 }).handler(async (ctx) => {
   await ctx.step("queue-due-notices", () => queueDue(), { meta: {
     title: "Preparar avisos programados",
     description: `Revisa las clases y eventos y deja en cola los avisos que tocan ahora. Cada aviso se prepara una sola vez por persona.
-- Recordatorio a quien asiste a una clase que empieza en la próxima hora.
-- Aviso de riesgo a quien asiste a una clase que no llega al mínimo, dos horas antes de la hora límite de cancelación automática.
+- Recordatorio a quien asiste a una clase que empieza en la próxima hora, y a su profesor con el número de personas apuntadas.
+- Aviso de riesgo a quien asiste a una clase que no llega al mínimo y a su profesor, dos horas antes de la hora límite de cancelación automática. El profesor lo recibe aunque no haya nadie apuntado.
 - Aviso de entreno publicado cuando llega la hora que programó el profesor o el admin.
 - Resumen semanal los domingos a partir de las 19:00 (hora de España) si el gimnasio tiene clases la semana siguiente.
-- Aviso de evento a quien no se ha apuntado, 5 días antes y 24 horas antes de que empiece.
-- No prepara avisos para quien ha apagado ese tipo en su perfil ni para quien no tiene los avisos activados en ningún dispositivo.
+- Aviso de evento a quien no se ha apuntado, 5 días antes y 24 horas antes de que empiece: a los socios activos del gimnasio si es un evento privado, o a los socios activos de todos los gimnasios si es de la comunidad.
+- No prepara avisos para quien ha apagado ese tipo en su perfil.
+- Quien no tiene los avisos activados en ningún dispositivo los recibe solo en la campanita de la app, sin envío al teléfono.
 - Borra los avisos con más de 30 días.`,
   } });
   const sent = await ctx.step("send-pending-notices", () => sendPending(), { timeout: 600000, meta: {
     title: "Enviar avisos pendientes",
-    description: `Envía al teléfono o navegador de cada persona los avisos que hay en cola, incluidos los de plaza liberada, clase cancelada y evento nuevo.
+    description: `Envía al teléfono o navegador de cada persona los avisos que hay en cola, incluidos los de plaza liberada, clase cancelada, baja de última hora, comunicado y evento nuevo.
 - Envía como máximo 200 avisos por ejecución; el resto sale en la siguiente.
 - No envía avisos preparados hace más de 6 horas.
 - Si un dispositivo ya no acepta avisos, lo da de baja.

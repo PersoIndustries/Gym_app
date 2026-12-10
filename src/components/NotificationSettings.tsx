@@ -11,7 +11,8 @@ import { disablePush, enablePush, noticePrefsQuery, pushEnabledHere, pushSupport
 import { getPushKey } from "@/lib/push/push.functions";
 
 export function NotificationSettings() {
-  const { user } = useSession();
+  const { user, realRole } = useSession();
+  const teaches = realRole === "coach" || realRole === "admin";
   const qc = useQueryClient();
   const getKey = useServerFn(getPushKey);
   const [supported, setSupported] = useState<boolean | null>(null);
@@ -37,7 +38,8 @@ export function NotificationSettings() {
       {supported === false && <p className="mt-3 text-sm text-warning">Este navegador no admite avisos. En iPhone, abre la app en Safari, pulsa Compartir → «Añadir a pantalla de inicio» y actívalos desde la app instalada. En Android, usa Chrome (no el navegador del sistema) e inicia sesión con la cuenta del atleta antes de activarlos.</p>}
       {supported && !here && <p className="mt-3 text-sm text-muted-foreground">Actívalo para enterarte de cancelaciones, plazas liberadas y cuando publiquen el entreno.</p>}
     </section>
-    {NOTICE_GROUPS.map((g) => <section key={g.title}>
+    <p className="text-sm text-muted-foreground">Los avisos que dejes encendidos se guardan también en la campanita de arriba, aunque no los actives en este dispositivo.</p>
+    {NOTICE_GROUPS.filter((g) => !g.staff || teaches).map((g) => <section key={g.title}>
       <h2 className="mb-1 font-semibold">{g.title}</h2>
       <ul className="divide-y divide-border">{g.items.map((i) => <li key={i.kind} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3">
         <div className="flex min-w-0 items-center gap-1"><span>{i.label}</span><InfoHelp label={i.label}>{i.help}</InfoHelp></div>

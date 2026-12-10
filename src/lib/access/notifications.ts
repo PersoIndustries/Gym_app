@@ -1,11 +1,11 @@
-export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement";
+export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement" | "late_dropout";
 
-export const NOTICE_GROUPS: { title: string; items: { kind: NoticeKind; label: string; help: string }[] }[] = [
+export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: NoticeKind; label: string; help: string }[] }[] = [
   { title: "Mis clases", items: [
-    { kind: "class_reminder", label: "Recordatorio antes de la clase", help: "Una hora antes de cada clase a la que vas." },
+    { kind: "class_reminder", label: "Recordatorio antes de la clase", help: "Una hora antes de cada clase a la que vas o que impartes." },
     { kind: "waitlist_promoted", label: "Plaza conseguida", help: "Cuando pasas de la lista de espera a tener plaza." },
-    { kind: "class_at_risk", label: "Clase en riesgo de cancelarse", help: "Si tu clase no llega al mínimo, dos horas antes de la hora límite." },
-    { kind: "class_cancelled", label: "Clase cancelada", help: "Cuando se cancela una clase a la que ibas." },
+    { kind: "class_at_risk", label: "Clase en riesgo de cancelarse", help: "Si tu clase no llega al mínimo, dos horas antes de la hora límite. El profesor de la clase también lo recibe." },
+    { kind: "class_cancelled", label: "Clase cancelada", help: "Cuando se cancela una clase a la que ibas o que impartes." },
     { kind: "wod_published", label: "Entreno publicado", help: "Cuando el profesor avisa de que ya está el contenido de tu clase." },
   ] },
   { title: "Gimnasio y eventos", items: [
@@ -13,6 +13,9 @@ export const NOTICE_GROUPS: { title: string; items: { kind: NoticeKind; label: s
     { kind: "announcement", label: "Comunicados del gimnasio", help: "Cuando la administración envía un mensaje a todos los socios." },
     { kind: "event_new", label: "Nuevos eventos", help: "Cuando se publica un evento del gimnasio o de la comunidad." },
     { kind: "event_closing", label: "Cierre de inscripciones", help: "5 días y 24 horas antes de un evento al que no te has apuntado." },
+  ] },
+  { title: "Si das clases", staff: true, items: [
+    { kind: "late_dropout", label: "Bajas de última hora", help: "Cuando alguien se da de baja de tu clase en las dos horas anteriores. No dice quién." },
   ] },
 ];
 
@@ -32,4 +35,32 @@ export function announcementError(title: string, body: string): string | null {
   if (t < ANNOUNCEMENT_TITLE.min || t > ANNOUNCEMENT_TITLE.max) return `El título debe tener entre ${ANNOUNCEMENT_TITLE.min} y ${ANNOUNCEMENT_TITLE.max} caracteres`;
   if (b < ANNOUNCEMENT_BODY.min || b > ANNOUNCEMENT_BODY.max) return `El mensaje debe tener entre ${ANNOUNCEMENT_BODY.min} y ${ANNOUNCEMENT_BODY.max} caracteres`;
   return null;
+}
+
+export type NoticeRoute =
+  | { to: "/class/$classId"; params: { classId: string } }
+  | { to: "/events/$eventId"; params: { eventId: string } }
+  | { to: "/calendar" }
+  | { to: "/dashboard" };
+/** Where tapping a notice leads: only known in-app screens, anything else goes to the home screen. */
+export function noticeRoute(url: string): NoticeRoute {
+  const cls = /^\/class\/([0-9a-f-]{36})$/i.exec(url)?.[1];
+  if (cls) return { to: "/class/$classId", params: { classId: cls } };
+  const ev = /^\/events\/([0-9a-f-]{36})$/i.exec(url)?.[1];
+  if (ev) return { to: "/events/$eventId", params: { eventId: ev } };
+  return url === "/calendar" ? { to: "/calendar" } : { to: "/dashboard" };
+}
+
+export const unreadNotices = (list: readonly { read_at: string | null }[]) => list.filter((n) => !n.read_at).length;
+/** Badge text: nothing when all is read, capped so it fits the bell. */
+export const badgeLabel = (unread: number) => (unread <= 0 ? null : unread > 9 ? "9+" : String(unread));
+
+export function noticeAge(iso: string, now: Date): string {
+  const min = Math.floor((now.getTime() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return "ahora";
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "ayer" : `hace ${d} días`;
 }

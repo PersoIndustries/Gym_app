@@ -23,6 +23,7 @@ export const flushPush = createServerFn({ method: "POST" })
   const { sendPending } = await import("./push.server");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   let readiness: AudienceReadiness | null = null;
+  let devices = new Set<string>();
   if (classId) {
     const { data: audience } = await supabaseAdmin
       .from("class_enrollments")
@@ -38,6 +39,7 @@ export const flushPush = createServerFn({ method: "POST" })
       ? await supabaseAdmin.from("notification_prefs").select("user_id,disabled").in("user_id", userIds)
       : { data: [] as { user_id: string; disabled: string[] }[] };
     const withSub = new Set((subs ?? []).map((s) => s.user_id));
+    devices = withSub;
     const disabled = new Set((prefs ?? []).filter((p) => p.disabled?.includes("wod_published")).map((p) => p.user_id));
     const { count: recentCount } = await supabaseAdmin
       .from("notifications")
@@ -65,7 +67,8 @@ export const flushPush = createServerFn({ method: "POST" })
       .eq("url", `/class/${classId}`)
       .not("sent_at", "is", null)
       .gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString());
-    people = new Set((delivered ?? []).map((r) => r.user_id)).size;
+    // Notices without a device are closed at once for the in-app bell; they are not phone deliveries.
+    people = new Set((delivered ?? []).map((r) => r.user_id).filter((id) => devices.has(id))).size;
   }
   return { sent, readiness, people };
 });

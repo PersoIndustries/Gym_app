@@ -36,7 +36,7 @@ function Notifications() {
   return (
     <AppShell title="Notificaciones">
       <section className="rounded-xl border border-border bg-card p-4">
-        <div className="flex items-center gap-2"><Megaphone className="h-4 w-4 text-primary" /><h2 className="font-semibold">Nuevo comunicado</h2><InfoHelp label="Comunicados">Llega a todos los miembros activos del gimnasio. Quien tiene los avisos activados lo recibe en el móvil; el resto lo ve en su inicio durante 7 días. No se puede editar ni borrar después de enviarlo.</InfoHelp></div>
+        <div className="flex items-center gap-2"><Megaphone className="h-4 w-4 text-primary" /><h2 className="font-semibold">Nuevo comunicado</h2><InfoHelp label="Comunicados">Llega a todos los miembros activos del gimnasio. Quien tiene los avisos activados lo recibe en el móvil; todos lo ven además en la campanita y en su inicio durante 7 días. No se puede editar ni borrar después de enviarlo.</InfoHelp></div>
         <div className="mt-3 space-y-3">
           <div><Label htmlFor="notice-title">Título</Label><Input id="notice-title" value={title} maxLength={ANNOUNCEMENT_TITLE.max} placeholder="Cambio de horario el viernes" onChange={(e) => setTitle(e.target.value)} /></div>
           <div><Label htmlFor="notice-body">Mensaje</Label><Textarea id="notice-body" rows={4} value={body} maxLength={ANNOUNCEMENT_BODY.max} placeholder="El viernes cerramos a las 14:00 por mantenimiento." onChange={(e) => setBody(e.target.value)} /><p className="mt-1 text-right text-xs text-muted-foreground">{body.trim().length}/{ANNOUNCEMENT_BODY.max}</p></div>

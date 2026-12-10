@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementError, isNoticeOn, NOTICE_GROUPS, setNotice } from "./notifications";
+import { announcementError, badgeLabel, isNoticeOn, NOTICE_GROUPS, noticeAge, noticeRoute, setNotice, unreadNotices } from "./notifications";
 
 describe("notification preferences", () => {
   it("has every notice on by default, including the class reminder and the Sunday summary", () => {
@@ -22,5 +22,37 @@ describe("notification preferences", () => {
     expect(announcementError("Cierre", "Hola")).toMatch(/mensaje/);
     expect(announcementError("Cierre", "x".repeat(241))).toMatch(/mensaje/);
     expect(announcementError("  Cierre por festivo  ", "Mañana cerramos a las 14:00")).toBeNull();
+  });
+});
+
+describe("notice inbox (bell)", () => {
+  const id = "3f2b8c1e-5a4d-4e6f-9a7b-1c2d3e4f5a6b";
+  it("opens the class or event a notice is about", () => {
+    expect(noticeRoute(`/class/${id}`)).toEqual({ to: "/class/$classId", params: { classId: id } });
+    expect(noticeRoute(`/events/${id}`)).toEqual({ to: "/events/$eventId", params: { eventId: id } });
+    expect(noticeRoute("/calendar")).toEqual({ to: "/calendar" });
+  });
+  it("never leaves the app from a notice", () => {
+    expect(noticeRoute("https://evil.example/class")).toEqual({ to: "/dashboard" });
+    expect(noticeRoute("//evil.example")).toEqual({ to: "/dashboard" });
+    expect(noticeRoute("/class/../admin")).toEqual({ to: "/dashboard" });
+  });
+  it("counts only unread notices and caps the badge", () => {
+    expect(unreadNotices([{ read_at: null }, { read_at: "2026-12-10T10:00:00Z" }, { read_at: null }])).toBe(2);
+    expect(badgeLabel(0)).toBeNull();
+    expect(badgeLabel(3)).toBe("3");
+    expect(badgeLabel(12)).toBe("9+");
+  });
+  it("says how long ago a notice arrived", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    expect(noticeAge("2026-12-10T11:59:40Z", now)).toBe("ahora");
+    expect(noticeAge("2026-12-10T11:15:00Z", now)).toBe("hace 45 min");
+    expect(noticeAge("2026-12-10T09:00:00Z", now)).toBe("hace 3 h");
+    expect(noticeAge("2026-12-09T10:00:00Z", now)).toBe("ayer");
+    expect(noticeAge("2026-12-06T10:00:00Z", now)).toBe("hace 4 días");
+  });
+  it("offers the last-minute dropout notice only to people who teach", () => {
+    const g = NOTICE_GROUPS.find((x) => x.items.some((i) => i.kind === "late_dropout"));
+    expect(g?.staff).toBe(true);
   });
 });
