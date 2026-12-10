@@ -38,6 +38,8 @@ export type MemberSheetData = {
 
 export type MemberSheetAdmin = {
   manageQuotas: boolean;
+  manageRoles: boolean;
+  manageAccess: boolean;
   editable: boolean;
   catalog: { id: string; name: string }[];
   customRoles: { id: string; name: string }[];
@@ -48,6 +50,11 @@ export type MemberSheetAdmin = {
   onAssignCustomRole: (roleId: string | null) => void;
   onSetStatus: (status: "active" | "suspended", note: string | null) => void;
   onRemove: () => void;
+};
+
+export type MemberSheetVisibility = {
+  health?: boolean;
+  metrics?: boolean;
 };
 
 type Confirm =
@@ -61,10 +68,11 @@ type Confirm =
 type Tab = "datos" | "nivel" | "metricas" | "salud" | "admin";
 
 /** Ficha de un socio por pestañas: datos, nivel, métricas, salud y administración al final. */
-export function MemberSheet({ tenantId, member, admin, onClose }: {
+export function MemberSheet({ tenantId, member, admin, visibility, onClose }: {
   tenantId: string;
   member: MemberSheetData | null;
   admin?: MemberSheetAdmin | null;
+  visibility?: MemberSheetVisibility;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("datos");
@@ -72,12 +80,14 @@ export function MemberSheet({ tenantId, member, admin, onClose }: {
   const [suspendNote, setSuspendNote] = useState("");
   const [confirmSuspend, setConfirmSuspend] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
-  const showAdmin = !!admin && (admin.manageQuotas || admin.editable);
+  const showHealth = visibility?.health !== false;
+  const showMetrics = visibility?.metrics !== false;
+  const showAdmin = !!admin && (admin.manageQuotas || admin.manageRoles || admin.manageAccess);
   const w = monthWindow(month, month);
-  const { data: rows = [], isLoading, isError } = useQuery(classUsageQuery(tenantId, member?.user_id, w.from, w.to, !!member && (tab === "metricas" || tab === "datos")));
-  const note = useQuery({ ...healthNoteQuery(member?.user_id), enabled: !!member && (tab === "salud" || tab === "datos") });
-  const { data: exercises = [] } = useQuery({ ...exercisesQuery(tenantId), enabled: !!member && tab === "nivel" });
-  const { data: rms = {}, isLoading: rmsLoading, isError: rmsError } = useQuery(memberRmsQuery(member?.user_id, !!member && tab === "nivel"));
+  const { data: rows = [], isLoading, isError } = useQuery(classUsageQuery(tenantId, member?.user_id, w.from, w.to, !!member && showMetrics && (tab === "metricas" || tab === "datos")));
+  const note = useQuery({ ...healthNoteQuery(member?.user_id), enabled: !!member && showHealth && (tab === "salud" || tab === "datos") });
+  const { data: exercises = [] } = useQuery({ ...exercisesQuery(tenantId), enabled: !!member && tab === "nivel" && showMetrics });
+  const { data: rms = {}, isLoading: rmsLoading, isError: rmsError } = useQuery(memberRmsQuery(member?.user_id, !!member && tab === "nivel" && showMetrics));
   const key = madridMonth(month);
   const list = rows.filter((r) => madridMonth(r.starts_at) === key);
   const used = monthUsed(rows, key);
@@ -139,8 +149,8 @@ export function MemberSheet({ tenantId, member, admin, onClose }: {
               <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
                 <TabsTrigger value="datos">Datos</TabsTrigger>
                 <TabsTrigger value="nivel">Nivel</TabsTrigger>
-                <TabsTrigger value="metricas">Métricas</TabsTrigger>
-                <TabsTrigger value="salud">Salud</TabsTrigger>
+                {showMetrics && <TabsTrigger value="metricas">Métricas</TabsTrigger>}
+                {showHealth && <TabsTrigger value="salud">Salud</TabsTrigger>}
                 {showAdmin && <TabsTrigger value="admin">Administración</TabsTrigger>}
               </TabsList>
             </div>
@@ -162,17 +172,23 @@ export function MemberSheet({ tenantId, member, admin, onClose }: {
                   <p className={cn("font-medium", member.status === "suspended" && "text-destructive")}>{member.status === "suspended" ? "Suspendido" : "Activo"}</p>
                   {member.status === "suspended" && member.status_note && <p className="mt-1 text-xs text-muted-foreground">Motivo: {member.status_note}</p>}
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setTab("salud")} className="rounded-lg border border-border p-3 text-left hover:border-primary">
-                    <p className="flex items-center gap-1 text-xs text-muted-foreground"><HeartPulse className="h-3.5 w-3.5 text-warning" />Salud</p>
-                    <p className="mt-1 line-clamp-2 text-sm">{note.isLoading ? "…" : note.data ? note.data : "Sin notas"}</p>
-                  </button>
-                  <button type="button" onClick={() => setTab("metricas")} className="rounded-lg border border-border p-3 text-left hover:border-primary">
-                    <p className="text-xs text-muted-foreground">Este mes</p>
-                    <p className="mt-1 font-display text-xl font-bold">{used}{limit !== null ? <span className="text-sm font-normal text-muted-foreground"> / {limit}</span> : null}</p>
-                    <p className="text-xs text-muted-foreground">clases contadas</p>
-                  </button>
-                </div>
+                {(showHealth || showMetrics) && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {showHealth && (
+                      <button type="button" onClick={() => setTab("salud")} className="rounded-lg border border-border p-3 text-left hover:border-primary">
+                        <p className="flex items-center gap-1 text-xs text-muted-foreground"><HeartPulse className="h-3.5 w-3.5 text-warning" />Salud</p>
+                        <p className="mt-1 line-clamp-2 text-sm">{note.isLoading ? "…" : note.data ? note.data : "Sin notas"}</p>
+                      </button>
+                    )}
+                    {showMetrics && (
+                      <button type="button" onClick={() => setTab("metricas")} className="rounded-lg border border-border p-3 text-left hover:border-primary">
+                        <p className="text-xs text-muted-foreground">Este mes</p>
+                        <p className="mt-1 font-display text-xl font-bold">{used}{limit !== null ? <span className="text-sm font-normal text-muted-foreground"> / {limit}</span> : null}</p>
+                        <p className="text-xs text-muted-foreground">clases contadas</p>
+                      </button>
+                    )}
+                  </div>
+                )}
               </TabsContent>
 
               <TabsContent value="nivel" className="mt-0 space-y-3">
@@ -180,22 +196,26 @@ export function MemberSheet({ tenantId, member, admin, onClose }: {
                   <p className="text-xs text-muted-foreground">Nivel en WOD</p>
                   <p className="font-medium">{member.preferred_level_name ?? "Sin preferencia"}</p>
                 </div>
-                <div>
-                  <h3 className="mb-2 text-sm font-semibold">Marcas (RMs)</h3>
-                  {rmsError && <p role="alert" className="text-sm text-destructive">No se pudieron cargar las marcas.</p>}
-                  {rmsLoading && <p className="text-sm text-muted-foreground">Cargando marcas…</p>}
-                  {!rmsLoading && !rmsError && !marks.length && <p className="text-sm text-muted-foreground">Aún no ha guardado marcas.</p>}
-                  {!rmsLoading && !rmsError && !!marks.length && (
-                    <ul className="space-y-1.5">
-                      {marks.map(({ e, value }) => (
-                        <li key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-                          <span className="min-w-0 truncate">{e.name}</span>
-                          <span className="shrink-0 font-medium tabular-nums">{formatMark(value, (e.unit || "kg") as ExerciseUnit)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                {showMetrics ? (
+                  <div>
+                    <h3 className="mb-2 text-sm font-semibold">Marcas (RMs)</h3>
+                    {rmsError && <p role="alert" className="text-sm text-destructive">No se pudieron cargar las marcas.</p>}
+                    {rmsLoading && <p className="text-sm text-muted-foreground">Cargando marcas…</p>}
+                    {!rmsLoading && !rmsError && !marks.length && <p className="text-sm text-muted-foreground">Aún no ha guardado marcas.</p>}
+                    {!rmsLoading && !rmsError && !!marks.length && (
+                      <ul className="space-y-1.5">
+                        {marks.map(({ e, value }) => (
+                          <li key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                            <span className="min-w-0 truncate">{e.name}</span>
+                            <span className="shrink-0 font-medium tabular-nums">{formatMark(value, (e.unit || "kg") as ExerciseUnit)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No tienes permiso para ver marcas.</p>
+                )}
               </TabsContent>
 
               <TabsContent value="metricas" className="mt-0 space-y-4">
@@ -268,30 +288,32 @@ export function MemberSheet({ tenantId, member, admin, onClose }: {
                       </div>
                     </div>
                   )}
-                  {admin.editable && (
-                    <>
-                      <div>
-                        <p className="mb-1.5 text-sm font-semibold">Rol</p>
-                        <div className="flex flex-wrap gap-2">
-                          {(Object.keys(ROLE) as TenantRole[]).map((k) => (
-                            <Button key={k} size="sm" variant={member.role === k ? "default" : "outline"} disabled={admin.pending || member.role === k} onClick={() => setConfirm({ kind: "role", role: k })}>{ROLE[k]}</Button>
-                          ))}
-                        </div>
-                        {member.role === "coach" && admin.customRoles.length > 0 && (
-                          <Select value={member.custom_role_id ?? "full"} onValueChange={(v) => {
-                            const roleId = v === "full" ? null : v;
-                            const label = roleId ? (admin.customRoles.find((c) => c.id === roleId)?.name ?? "Nivel") : "Profesor (todos los permisos)";
-                            setConfirm({ kind: "customRole", roleId, label });
-                          }} disabled={admin.pending}>
-                            <SelectTrigger aria-label="Nivel de profesor" className="mt-2 h-9 w-full sm:w-56"><SelectValue placeholder="Nivel de profesor" /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="full">Profesor (todos los permisos)</SelectItem>
-                              {admin.customRoles.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                        )}
-                        {member.role === "coach" && customName && <p className="mt-1 text-xs text-muted-foreground">Nivel: {customName}</p>}
+                  {admin.manageRoles && admin.editable && (
+                    <div>
+                      <p className="mb-1.5 text-sm font-semibold">Rol</p>
+                      <div className="flex flex-wrap gap-2">
+                        {(Object.keys(ROLE) as TenantRole[]).map((k) => (
+                          <Button key={k} size="sm" variant={member.role === k ? "default" : "outline"} disabled={admin.pending || member.role === k} onClick={() => setConfirm({ kind: "role", role: k })}>{ROLE[k]}</Button>
+                        ))}
                       </div>
+                      {member.role === "coach" && admin.customRoles.length > 0 && (
+                        <Select value={member.custom_role_id ?? "full"} onValueChange={(v) => {
+                          const roleId = v === "full" ? null : v;
+                          const label = roleId ? (admin.customRoles.find((c) => c.id === roleId)?.name ?? "Nivel") : "Profesor (permisos por defecto)";
+                          setConfirm({ kind: "customRole", roleId, label });
+                        }} disabled={admin.pending}>
+                          <SelectTrigger aria-label="Nivel de profesor" className="mt-2 h-9 w-full sm:w-56"><SelectValue placeholder="Nivel de profesor" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="full">Profesor (permisos por defecto)</SelectItem>
+                            {admin.customRoles.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      )}
+                      {member.role === "coach" && customName && <p className="mt-1 text-xs text-muted-foreground">Nivel: {customName}</p>}
+                    </div>
+                  )}
+                  {admin.manageAccess && admin.editable && (
+                    <>
                       <div>
                         <p className="mb-1.5 text-sm font-semibold">Estado de acceso</p>
                         {member.status === "active" ? (

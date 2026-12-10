@@ -15,8 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 const msg = (e: unknown) => e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : 'No se pudo guardar';
 export function ActivityLogos() {
-  const { tenantId, role } = useSession(); const qc = useQueryClient(); const { data = [] } = useQuery(activitiesQuery(tenantId)); const [open, setOpen] = useState(false);
-  if (!tenantId || role !== 'admin') return null;
+  const { tenantId, can } = useSession(); const qc = useQueryClient(); const { data = [] } = useQuery(activitiesQuery(tenantId)); const [open, setOpen] = useState(false);
+  if (!tenantId || !can('activities.manage')) return null;
   const reload = () => qc.invalidateQueries({ queryKey: ['activities', tenantId] });
   const run = async (p: PromiseLike<{ error: unknown }>) => { const { error } = await p; if (error) toast.error(msg(error)); else await reload(); };
   const save = async (id: string, url: string | null) => { await saveActivityLogo(tenantId, id, url); await reload(); };

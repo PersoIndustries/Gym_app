@@ -25,12 +25,15 @@ const ROLE: Record<TenantRole, string> = { athlete: "Alumno", coach: "Profesor",
 const ok = <T,>(r: { error: unknown; data: T | null }) => { if (r.error) throw r.error; return r.data as T; };
 
 function Members() {
-  const { tenantId, role, user, refresh } = useSession();
+  const { tenantId, user, refresh, can } = useSession();
   const qc = useQueryClient();
-  const isAdmin = role === "admin";
+  const canQuotas = can("members.manage_quotas");
+  const canRoles = can("members.manage_roles");
+  const canAccess = can("members.manage_access");
+  const canReview = can("members.review_join");
   const { data, isError } = useQuery(membersQuery(tenantId));
   const { data: plans = [] } = useQuery(plansQuery(tenantId));
-  const { data: customRoles = [] } = useQuery({ ...customRolesQuery(tenantId), enabled: !!tenantId && isAdmin });
+  const { data: customRoles = [] } = useQuery({ ...customRolesQuery(tenantId), enabled: !!tenantId && canRoles });
   const name = Object.fromEntries((data?.profiles ?? []).map((p) => [p.id, p.full_name ?? "Sin nombre"]));
   const inv = () => qc.invalidateQueries({ queryKey: ["members"] });
   const assign = useMutation({ mutationFn: async (v: { id: string; roleId: string | null }) => { if (!tenantId) throw new Error("Selecciona un box"); await assignCustomRole(tenantId, v.id, v.roleId); }, onSuccess: () => { inv(); toast.success("Permisos actualizados"); }, onError: (e) => toast.error(errText(e)) });
@@ -71,7 +74,7 @@ function Members() {
         <div className="space-y-2">{data.requests.map((r) => (
           <div key={r.id} className="flex items-center justify-between rounded-lg border border-primary/50 bg-card px-4 py-3">
             <span className="font-medium">{name[r.user_id] ?? "Nuevo usuario"}</span>
-            {isAdmin && <span className="flex gap-2"><Button size="sm" onClick={() => review.mutate({ id: r.id, approve: true })}>Aceptar</Button><Button size="sm" variant="ghost" onClick={() => review.mutate({ id: r.id, approve: false })}>Rechazar</Button></span>}
+            {canReview && <span className="flex gap-2"><Button size="sm" onClick={() => review.mutate({ id: r.id, approve: true })}>Aceptar</Button><Button size="sm" variant="ghost" onClick={() => review.mutate({ id: r.id, approve: false })}>Rechazar</Button></span>}
           </div>))}</div></section>}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -115,8 +118,11 @@ function Members() {
           tenantId={tenantId}
           member={sheetMember}
           onClose={() => setSheet(null)}
-          admin={isAdmin && sheetMember && selectedRow ? {
-            manageQuotas: true,
+          visibility={{ health: can("members.view_health"), metrics: can("members.view_metrics") }}
+          admin={(canQuotas || canRoles || canAccess) && sheetMember && selectedRow ? {
+            manageQuotas: canQuotas,
+            manageRoles: canRoles,
+            manageAccess: canAccess,
             editable: canChangeMember(selectedRow, user?.id, rows),
             catalog: plans.map((p) => ({ id: p.id, name: p.name })),
             customRoles: customRoles.map((c) => ({ id: c.id, name: c.name })),

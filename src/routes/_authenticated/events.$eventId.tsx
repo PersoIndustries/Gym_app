@@ -18,7 +18,7 @@ import { activitiesQuery, myPlanQuery } from "@/lib/data/gym";
 import { canAccessEvent } from "@/lib/access/membership";
 import { ActivityMark } from "@/components/ActivityMark";
 import { EVENT_FORMAT_LABEL, EVENT_INTENT_LABEL, EVENT_KIND_LABEL, EVENT_STATUS_LABEL, eventLevelLabel, eventPartnerAllowed, type EventIntent } from "@/lib/access/events";
-import { isBoxStaff, useSession } from "@/lib/auth/session";
+import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,7 @@ const err = (e: unknown) => toast.error(e instanceof Error ? e.message : String(
 
 function EventPage() {
   const { eventId } = Route.useParams();
-  const { tenantId, user, role, platformRole } = useSession();
+  const { tenantId, user, platformRole, can } = useSession();
   const qc = useQueryClient();
   const { data: e, isLoading } = useQuery(eventQuery(eventId));
   const { data: people = [] } = useQuery(eventAttendeesQuery(eventId, tenantId));
@@ -46,7 +46,7 @@ function EventPage() {
   if (!e) return <AppShell title="Evento"><p>Este evento no existe o no tienes acceso.</p></AppShell>;
   // El Super Admin gestiona cualquier evento de comunidad; la base de datos aplica la misma regla.
   const platformEdit = platformRole === "super_admin" && e.scope === "community";
-  const canEdit = platformEdit || (isBoxStaff(role) && e.tenant_id === tenantId && !(e.origin === "external" && e.status === "published"));
+  const canEdit = platformEdit || ((can("events.manage") || can("events.approve")) && e.tenant_id === tenantId && !(e.origin === "external" && e.status === "published"));
   const access = canAccessEvent(plan ?? null, e);
   const pairs = eventPartnerAllowed(e);
   const answered = mine?.intent === "going" || mine?.intent === "interested" ? mine.intent : null;

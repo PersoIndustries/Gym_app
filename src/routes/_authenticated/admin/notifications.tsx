@@ -19,7 +19,7 @@ import { pageHead } from "@/lib/seo";
 export const Route = createFileRoute("/_authenticated/admin/notifications")({ head: pageHead("Notificaciones", "Comunicados a todos los miembros del gimnasio."), component: Notifications });
 
 function Notifications() {
-  const { tenantId, role } = useSession();
+  const { tenantId, can } = useSession();
   const qc = useQueryClient();
   const flush = useServerFn(flushPush);
   const [title, setTitle] = useState("");
@@ -32,7 +32,7 @@ function Notifications() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo enviar"),
   });
   if (!tenantId) return <AppShell title="Notificaciones"><p className="text-sm text-muted-foreground">No tienes gimnasio activo.</p></AppShell>;
-  if (role !== "admin") return <AppShell title="Notificaciones"><p className="text-sm text-muted-foreground">Solo la administración del gimnasio puede enviar comunicados.</p></AppShell>;
+  if (!can("announcements.send")) return <AppShell title="Notificaciones"><p className="text-sm text-muted-foreground">No tienes permiso para enviar comunicados.</p></AppShell>;
   return (
     <AppShell title="Notificaciones">
       <section className="rounded-xl border border-border bg-card p-4">

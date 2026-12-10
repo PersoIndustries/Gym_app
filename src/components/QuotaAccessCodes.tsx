@@ -17,12 +17,13 @@ import { useSession } from "@/lib/auth/session";
 const blank = { code: "", plan: "none", approval: false, max: "", expires: "" };
 const STATE_CLASS = { active: "text-success", expired: "text-destructive", exhausted: "text-warning" } as const;
 export function QuotaAccessCodes() {
-  const { tenantId, role } = useSession(); const qc = useQueryClient();
-  const { data: invites = [], isError, isPending } = useQuery({ ...invitesQuery(tenantId), enabled: !!tenantId && role === "admin" });
+  const { tenantId, can } = useSession(); const qc = useQueryClient();
+  const allowed = can("invites.manage");
+  const { data: invites = [], isError, isPending } = useQuery({ ...invitesQuery(tenantId), enabled: !!tenantId && allowed });
   const { data: plans = [] } = useQuery(plansQuery(tenantId));
   const [open, setOpen] = useState(false); const [id, setId] = useState<string | null>(null); const [f, setF] = useState(blank);
   const save = useMutation({ mutationFn: async () => {
-    if (!tenantId || role !== "admin") throw new Error("Solo el admin puede gestionar códigos");
+    if (!tenantId || !allowed) throw new Error("No tienes permiso para gestionar códigos");
     const code = f.code.trim();
     if (!/^[A-Za-z0-9_-]{4,64}$/.test(code)) throw new Error("Usa entre 4 y 64 letras, números, guiones o guiones bajos");
     const max = f.max.trim() ? Number(f.max) : null;
@@ -32,10 +33,10 @@ export function QuotaAccessCodes() {
   const [removing, setRemoving] = useState<string | null>(null);
   const target = invites.find(i => i.id === removing);
   const remove = useMutation({ mutationFn: async (inviteId: string) => {
-    if (!tenantId || role !== "admin") throw new Error("Solo el admin puede gestionar códigos");
+    if (!tenantId || !allowed) throw new Error("No tienes permiso para gestionar códigos");
     await deleteInvite(tenantId, inviteId);
   }, onSuccess: () => { setRemoving(null); qc.invalidateQueries({ queryKey: ["invites"] }); qc.invalidateQueries({ queryKey: ["members"] }); toast.success("Código borrado"); }, onError: () => toast.error("No se pudo borrar el código") });
-  if (role !== "admin") return null;
+  if (!allowed) return null;
   return <section className="space-y-4">
     <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-1"><h2 className="font-semibold">Códigos de acceso</h2><InfoHelp label="Códigos de acceso">Cada código invita al mismo gimnasio. Puedes asignar una cuota al entrar o dejarla pendiente para asignarla después. No son códigos de descuento de Meowscle.</InfoHelp></div><Button size="sm" onClick={() => { setId(null); setF(blank); setOpen(true); }}><Plus />Nuevo código</Button></div>
     {isError && <p role="alert" className="text-destructive">No se pudieron cargar los códigos.</p>}

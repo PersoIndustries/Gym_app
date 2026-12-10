@@ -1,10 +1,23 @@
 import { useEffect } from "react";
 import { createFileRoute, Navigate, Outlet, useLocation } from "@tanstack/react-router";
 import { isBoxStaff, useSession } from "@/lib/auth/session";
-import { hasClassManagement } from "@/lib/access/permissions";
+import { hasClassManagement, type Permission } from "@/lib/access/permissions";
 
 // Guard de UI. La seguridad real la aplican las políticas RLS por tenant.
-const ADMIN_ONLY = ["/admin/plans", "/admin/gym-calendar", "/admin/roles"];
+const ROUTE_PERMS: { path: string; check: (can: (p: Permission) => boolean) => boolean }[] = [
+  { path: "/admin/plans", check: (can) => can("plans.manage") },
+  { path: "/admin/gym-calendar", check: (can) => can("closures.manage") },
+  { path: "/admin/roles", check: (can) => can("roles.manage") },
+  { path: "/admin/codes", check: (can) => can("invites.manage") },
+  { path: "/admin/brand", check: (can) => can("brand.manage") },
+  { path: "/admin/activities", check: (can) => can("activities.manage") },
+  { path: "/admin/notifications", check: (can) => can("announcements.send") },
+  { path: "/admin/settings", check: (can) => can("settings.manage") || can("levels.manage") },
+  { path: "/admin/rooms", check: (can) => can("rooms.view") || can("rooms.manage") },
+  { path: "/admin/classes", check: (can) => hasClassManagement(can) || can("class_templates.manage") || can("settings.manage") },
+  { path: "/admin/members", check: (can) => can("members.view") },
+];
+
 export const Route = createFileRoute("/_authenticated/admin")({ component: AdminLayout });
 function AdminLayout() {
   const { role, realRole, boxMode, setBoxMode, loading, can } = useSession();
@@ -13,7 +26,7 @@ function AdminLayout() {
   const { pathname } = useLocation();
   if (loading || restore) return null;
   if (!isBoxStaff(role)) return <Navigate to="/dashboard" />;
-  if (role !== "admin" && ADMIN_ONLY.some((p) => pathname.startsWith(p))) return <Navigate to="/admin" />;
-  if (role === "coach" && ((pathname.startsWith("/admin/classes") && !hasClassManagement(can)) || (pathname.startsWith("/admin/members") && !can("members.view")))) return <Navigate to="/admin" />;
+  const blocked = ROUTE_PERMS.find((r) => pathname.startsWith(r.path) && !r.check(can));
+  if (blocked) return <Navigate to="/admin" />;
   return <Outlet />;
 }

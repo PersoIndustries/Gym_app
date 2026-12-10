@@ -32,16 +32,18 @@ const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "Error"
 const ok = <T,>(r: { error: unknown; data?: unknown }) => { if (r.error) throw r.error; return r.data as T; };
 
 function AdminClasses() {
-  const { tenantId, role, can } = useSession(); const admin = role === "admin";
+  const { tenantId, can } = useSession();
+  const canTemplates = can("class_templates.manage");
+  const canRules = can("settings.manage");
   if (!tenantId) return <AppShell title="Clases"><p className="text-sm text-muted-foreground">No tienes box activo.</p></AppShell>;
   return (
     <AppShell title="Clases">
       <Tabs defaultValue="week">
-        <TabsList className="w-full justify-start overflow-x-auto"><TabsTrigger value="week">Semana</TabsTrigger>{admin && <TabsTrigger value="schedule">Horario fijo</TabsTrigger>}{can("exercises.manage") && <TabsTrigger value="exercises">Ejercicios</TabsTrigger>}{admin && <TabsTrigger value="rules">Reglas</TabsTrigger>}</TabsList>
+        <TabsList className="w-full justify-start overflow-x-auto"><TabsTrigger value="week">Semana</TabsTrigger>{canTemplates && <TabsTrigger value="schedule">Horario fijo</TabsTrigger>}{can("exercises.manage") && <TabsTrigger value="exercises">Ejercicios</TabsTrigger>}{canRules && <TabsTrigger value="rules">Reglas</TabsTrigger>}</TabsList>
         <TabsContent value="week"><Week tenantId={tenantId} /></TabsContent>
-        {admin && <TabsContent value="schedule"><Schedule tenantId={tenantId} /></TabsContent>}
+        {canTemplates && <TabsContent value="schedule"><Schedule tenantId={tenantId} /></TabsContent>}
         {can("exercises.manage") && <TabsContent value="exercises"><Exercises tenantId={tenantId} /></TabsContent>}
-        {admin && <TabsContent value="rules"><Rules tenantId={tenantId} /></TabsContent>}
+        {canRules && <TabsContent value="rules"><Rules tenantId={tenantId} /></TabsContent>}
       </Tabs>
     </AppShell>
   );
@@ -79,7 +81,7 @@ function Week({ tenantId }: { tenantId: string }) {
 
 const PLAN_NOTE = { new: "", exists: "Ya creada", closed: "Cierre" };
 function WeekConfirm({ tenantId, week, existing, pending, onClose, onConfirm }: { tenantId: string; week: number; existing: { template_id?: string | null; starts_at: string }[] | undefined; pending: boolean; onClose: () => void; onConfirm: () => void }) {
-  const { role } = useSession();
+  const { can } = useSession();
   const templates = useQuery(templatesQuery(tenantId));
   const closures = useQuery(eventsQuery(tenantId));
   const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
@@ -96,7 +98,7 @@ function WeekConfirm({ tenantId, week, existing, pending, onClose, onConfirm }: 
       <DialogHeader><DialogTitle>Crear la semana del {fmt(from)} al {fmt(last)}</DialogTitle><DialogDescription>Revisa las clases del horario fijo antes de crearlas. No se crea nada hasta que confirmes.</DialogDescription></DialogHeader>
       {failed ? <p role="alert" className="text-sm text-destructive">No se pudo cargar el horario fijo. Cierra e inténtalo de nuevo.</p>
         : !ready ? <p className="text-sm text-muted-foreground">Cargando el horario…</p>
-        : !plan.length ? <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No hay clases activas en el horario fijo, así que no hay nada que crear. {role === "admin" ? "Añádelas o actívalas en la pestaña «Horario fijo»." : "El horario fijo lo configura el admin del gimnasio."}</p>
+        : !plan.length ? <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No hay clases activas en el horario fijo, así que no hay nada que crear. {can("class_templates.manage") ? "Añádelas o actívalas en la pestaña «Horario fijo»." : "El horario fijo lo configura quien tenga permiso de horario fijo."}</p>
         : <div className="space-y-4">
           <p className="text-sm font-medium">{fresh ? `Se ${fresh === 1 ? "creará 1 clase" : `crearán ${fresh} clases`}` : "Esta semana ya está creada: no hay clases nuevas"}{plan.length > fresh && fresh > 0 ? ` · ${plan.length - fresh} no se ${plan.length - fresh === 1 ? "creará" : "crearán"}` : ""}</p>
           {days.map(day => <section key={day}>

@@ -3,6 +3,11 @@ import { classPermissions, hasClassManagement, hasPermission, type Permission } 
 describe("hasPermission", () => {
   it("admin always allowed", () => expect(hasPermission("admin", [], "classes.manage")).toBe(true));
   it("coach without custom role keeps default permissions", () => expect(hasPermission("coach", null, "classes.manage")).toBe(true));
+  it("coach without custom role does not get admin config by default", () => {
+    expect(hasPermission("coach", null, "plans.manage")).toBe(false);
+    expect(hasPermission("coach", null, "roles.manage")).toBe(false);
+    expect(hasPermission("coach", null, "members.manage_quotas")).toBe(false);
+  });
   it("coach without custom role respects box defaults", () => {
     expect(hasPermission("coach", null, "classes.manage", ["members.view"])).toBe(false);
     expect(hasPermission("coach", null, "members.view", ["members.view"])).toBe(true);
