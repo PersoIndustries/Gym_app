@@ -66,6 +66,8 @@
 - [x] Envío: respetar preferencias actuales, conservar fallos temporales, restringir destinos y aislar el envío inmediato por usuario/gimnasio; 10 pruebas pasan.
 - [ ] Ejecutar un aviso real tras publicar y comprobar recepción en Android e iOS; requiere publicación y teléfono con avisos activados.
 # Eventos por niveles
+- [x] Exportaciones de preguntas: 25 pruebas pasan (incluida generación real de PDF/Excel y texto para copiar); ACTIVITY_QUESTIONS_OK: 12 comprobaciones reales de respuestas y permisos, sin conservar datos; títulos largos del PDF sin solapamiento y errores de consulta visibles.
+- [ ] Comprobar copiar y descargar desde la ficha de actividad en ordenador y móvil con sesión real: Supabase externo no permite generar una sesión de prueba.
 - [x] Pregunta opcional y respuesta en la ficha de actividad, con responsables múltiples visibles; ACTIVITY_QUESTIONS_OK (10 comprobaciones reales) y 20 pruebas de eventos; compilación correcta. Revisión visual con sesión bloqueada por Supabase externo.
 - [x] Niveles (oficial, externo, gimnasio general, privado), revisión de plataforma antes de publicar a la comunidad, contador global sin nombres y nota oculta: EVENT_LEVELS_OK (17 comprobaciones reales), 177 pruebas pasan.
 - [ ] Comprobar las pantallas de eventos con sesión: Supabase externo no permite sesión de prueba.

@@ -62,7 +62,7 @@ export function EventActivities({ eventId, eventStart, tenantId, userId, myInten
 
 /** Exportar las respuestas a la pregunta: solo para quien gestiona la actividad (lo decide SQL). */
 function AnswersExport({ eventId, activityId, title, question, enabled }: { eventId: string; activityId: string; title: string; question: string; enabled: boolean }) {
-  const { data, isLoading } = useQuery(activityAnswersQuery(eventId, activityId, enabled));
+  const { data, isLoading, isError, refetch } = useQuery(activityAnswersQuery(eventId, activityId, enabled));
   const [busy, setBusy] = useState(false);
   const rows: AnswerRow[] = data ?? [];
   const sheet = { title, question, rows };
@@ -73,10 +73,11 @@ function AnswersExport({ eventId, activityId, title, question, enabled }: { even
     try { await deliverFile(await (ext === "pdf" ? answersPdf(sheet) : answersXlsx(sheet)), answersFileName(title, ext)); }
     catch { toast.error("No se pudo exportar"); } finally { setBusy(false); }
   };
-  const off = isLoading || busy || rows.length === 0;
+  const off = !enabled || isLoading || isError || busy || rows.length === 0;
   return <div className="space-y-2 border-t border-border pt-3">
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1"><p className="text-sm font-medium">Respuestas a la pregunta</p><InfoHelp label="Respuestas a la pregunta">Solo lo ven quienes gestionan la actividad. Incluye a todos los que asistirán; quien oculta su identidad sale como «Anónimo».</InfoHelp></div>
-    <p className="text-xs text-muted-foreground">{isLoading ? "Cargando…" : rows.length === 0 ? "Todavía no hay asistentes." : `${answered} de ${rows.length} han respondido.`}</p>
+    <p className="text-xs text-muted-foreground">{isError ? "No se pudieron cargar las respuestas." : isLoading ? "Cargando…" : rows.length === 0 ? "Todavía no hay asistentes." : `${answered} de ${rows.length} han respondido.`}</p>
+    {isError && <Button size="sm" variant="outline" onClick={() => void refetch()}>Reintentar</Button>}
     <div className="grid grid-cols-3 gap-2">
       <Button size="sm" variant="outline" disabled={off} onClick={copy}><Copy className="h-4 w-4" />Copiar</Button>
       <Button size="sm" variant="outline" disabled={off} onClick={() => file("pdf")}><FileText className="h-4 w-4" />PDF</Button>

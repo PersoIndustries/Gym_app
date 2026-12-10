@@ -31,12 +31,15 @@ const latin = (s: string) => s.replace(/[^\x00-\xFF]/g, "").trim();
 export async function answersPdf({ title, question, rows }: Sheet): Promise<Blob> {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF();
-  doc.setFontSize(15); doc.text(doc.splitTextToSize(latin(title), 180) as string[], 14, 18);
+  doc.setFontSize(15);
+  const heading = doc.splitTextToSize(latin(title), 180) as string[];
+  doc.text(heading, 14, 18);
+  const questionY = 20 + heading.length * 7;
   doc.setFontSize(11);
   const q = doc.splitTextToSize(latin(question), 180) as string[];
-  doc.text(q, 14, 27);
+  doc.text(q, 14, questionY);
   autoTable(doc, {
-    startY: 30 + q.length * 5, head: [[...HEAD]], body: rows.map(r => cells(r).map(latin)),
+    startY: questionY + q.length * 5 + 3, head: [[...HEAD]], body: rows.map(r => cells(r).map(latin)),
     styles: { fontSize: 10, cellPadding: 2, overflow: "linebreak" }, headStyles: { fillColor: [40, 40, 40] },
     columnStyles: { 0: { cellWidth: 45 }, 1: { cellWidth: 40 } },
   });
