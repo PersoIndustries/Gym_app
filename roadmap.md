@@ -75,3 +75,6 @@
 - [ ] Abrir las actividades en pantalla con sesión y reejecutar `tenant_isolation.sql` completo (solo se ejecutó su bloque nuevo): Supabase externo no permite sesión de prueba.
 - [ ] Panel del organizador con sus eventos y actividades delegadas, sin ampliar permisos del gimnasio.
 - [ ] Solicitud de autoría externa con justificante, aprobación de plataforma y pruebas de aislamiento.
+# Clases sueltas, salas, foto finish y comunicados
+- [x] Clase suelta desde Gestión > Clases, sala habitual por actividad reparada, foto finish sin entreno y con interruptor en Ajustes, y Notificaciones con comunicados: ANNOUNCEMENTS_OK (18) y 128 pruebas pasan.
+- [ ] Verificar en pantalla con sesión y la recepción real del comunicado en móviles: Supabase externo no permite obtener una sesión de prueba.
