@@ -737,6 +737,7 @@ export type Database = {
           name: string
           rm_lift: string | null
           tenant_id: string
+          unit: string
           updated_at: string
           uses_load: boolean
         }
@@ -748,6 +749,7 @@ export type Database = {
           name: string
           rm_lift?: string | null
           tenant_id: string
+          unit?: string
           updated_at?: string
           uses_load?: boolean
         }
@@ -758,6 +760,7 @@ export type Database = {
           name?: string
           rm_lift?: string | null
           tenant_id?: string
+          unit?: string
           updated_at?: string
           uses_load?: boolean
         }
@@ -1190,36 +1193,50 @@ export type Database = {
       personal_records: {
         Row: {
           created_at: string
+          exercise_id: string
           id: string
-          lift: string
+          lift: string | null
           recorded_on: string
           tenant_id: string | null
           updated_at: string
           user_id: string
-          weight_kg: number
+          value: number
+          weight_kg: number | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          exercise_id: string
           id?: string
-          lift: string
+          lift?: string | null
           recorded_on?: string
           tenant_id?: string | null
           updated_at?: string
           user_id: string
-          weight_kg: number
+          value: number
+          weight_kg?: number | null
         }
         Update: {
           created_at?: string
+          exercise_id?: string
           id?: string
-          lift?: string
+          lift?: string | null
           recorded_on?: string
           tenant_id?: string | null
           updated_at?: string
           user_id?: string
-          weight_kg?: number
+          value?: number
+          weight_kg?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "personal_records_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       platform_roles: {
         Row: {
@@ -1763,6 +1780,7 @@ export type Database = {
           facilities_enabled: boolean
           logo_url: string | null
           photo_finish_enabled: boolean
+          plan_prices_visible: boolean
           rounding_kg: number
           tenant_id: string
           theme_preset: string
@@ -1776,6 +1794,7 @@ export type Database = {
           facilities_enabled?: boolean
           logo_url?: string | null
           photo_finish_enabled?: boolean
+          plan_prices_visible?: boolean
           rounding_kg?: number
           tenant_id: string
           theme_preset?: string
@@ -1788,6 +1807,7 @@ export type Database = {
           facilities_enabled?: boolean
           logo_url?: string | null
           photo_finish_enabled?: boolean
+          plan_prices_visible?: boolean
           rounding_kg?: number
           tenant_id?: string
           theme_preset?: string

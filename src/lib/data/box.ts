@@ -12,7 +12,7 @@ export interface BoxClass { id: string; tenant_id: string; title: string; coach_
 export interface ClassSession { subtitle?: string; distance_km?: number | null; pace?: string; duration?: string; route_url?: string; focus?: string; equipment?: string; description?: string; published?: boolean }
 export interface MyEnrollment { class_id: string; intent: Intent; status: string }
 export interface WodItem { id: string; class_id: string; block: string; position: number; exercise_id: string | null; label: string | null; sets: number | null; reps: string | null; percent_rm: number | null; notes: string | null; alternatives: string | null; alternative_to: string | null; group_key?: string | null }
-export interface Exercise { id: string; name: string; category: string; uses_load: boolean; rm_lift: string | null }
+export interface Exercise { id: string; name: string; category: string; uses_load: boolean; unit: string; rm_lift?: string | null }
 
 export const EMPTY_COUNTS: Counts = { going: 0, maybe: 0, not_going: 0, waitlist: 0 };
 const must = <T,>(r: { data: unknown; error: unknown }) => { if (r.error) throw r.error; return r.data as T; };
@@ -51,17 +51,22 @@ export const classDetailQuery = (classId: string) => queryOptions({
 
 export const exercisesQuery = (tenantId: string | null) => queryOptions({
   queryKey: ["exercises", tenantId], enabled: !!tenantId,
-  queryFn: async () => tenantId ? must<Exercise[]>(await supabase.from("exercises").select("id, name, category, uses_load, rm_lift").eq("tenant_id", tenantId).order("name")) : [],
+  queryFn: async () => tenantId ? must<Exercise[]>(await supabase.from("exercises").select("id, name, category, uses_load, unit, rm_lift").eq("tenant_id", tenantId).order("name")) : [],
 });
 
 export const settingsQuery = (tenantId: string | null) => queryOptions({
   queryKey: ["settings", tenantId], enabled: !!tenantId,
-  queryFn: async () => tenantId ? (await supabase.from("tenant_settings").select("*").eq("tenant_id", tenantId).maybeSingle()).data ?? { rounding_kg: 2.5, default_cancel_hours: 4, default_min_attendees: 3, facilities_enabled: false, photo_finish_enabled: true } : null,
+  queryFn: async () => tenantId ? (await supabase.from("tenant_settings").select("*").eq("tenant_id", tenantId).maybeSingle()).data ?? { rounding_kg: 2.5, default_cancel_hours: 4, default_min_attendees: 3, facilities_enabled: false, photo_finish_enabled: true, plan_prices_visible: true } : null,
 });
 
 export const myRmsQuery = () => queryOptions({
   queryKey: ["rms"],
-  queryFn: async () => { const { data } = await supabase.auth.getUser(); if (!data.user) throw new Error("Inicia sesión"); const rows = must<{ lift: string; weight_kg: number }[]>(await supabase.from("personal_records").select("lift, weight_kg").eq("user_id", data.user.id)); return Object.fromEntries(rows.map((r) => [r.lift, Number(r.weight_kg)])) as Record<string, number>; },
+  queryFn: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw new Error("Inicia sesión");
+    const rows = must<{ exercise_id: string; value: number }[]>(await supabase.from("personal_records").select("exercise_id, value").eq("user_id", data.user.id).not("exercise_id", "is", null));
+    return Object.fromEntries(rows.map((r) => [r.exercise_id, Number(r.value)])) as Record<string, number>;
+  },
 });
 
 export const templatesQuery = (tenantId: string | null) => queryOptions({
@@ -72,12 +77,20 @@ export const templatesQuery = (tenantId: string | null) => queryOptions({
 
 export async function bookClass(classId: string, intent: Intent) { return must<string>(await supabase.rpc("book_class", { _class: classId, _intent: intent })); }
 export async function leaveClass(classId: string) { must(await supabase.rpc("leave_class", { _class: classId })); }
-export async function saveRm(lift: string, kg: number | null) {
-  if (kg !== null && (!Number.isFinite(kg) || kg <= 0)) throw new Error("El RM debe ser mayor que cero");
+export async function saveRm(exerciseId: string, value: number | null, tenantId?: string | null) {
+  if (value !== null && (!Number.isFinite(value) || value <= 0)) throw new Error("La marca debe ser mayor que cero");
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) throw new Error("Inicia sesión");
-  if (kg === null) { must(await supabase.from("personal_records").delete().eq("user_id", u.user.id).eq("lift", lift)); return; }
-  must(await supabase.from("personal_records").upsert({ user_id: u.user.id, lift, weight_kg: kg, recorded_on: new Date().toISOString().slice(0, 10) }, { onConflict: "user_id,lift" }));
+  if (value === null) { must(await supabase.from("personal_records").delete().eq("user_id", u.user.id).eq("exercise_id", exerciseId)); return; }
+  must(await supabase.from("personal_records").upsert({
+    user_id: u.user.id,
+    exercise_id: exerciseId,
+    value,
+    weight_kg: value,
+    lift: null,
+    tenant_id: tenantId ?? null,
+    recorded_on: new Date().toISOString().slice(0, 10),
+  }, { onConflict: "user_id,exercise_id" }));
 }
 export const monthClassesQuery = (tenant: string | null, year: number, month: number) => queryOptions({ queryKey: ["classes", tenant, "month", year, month], enabled: !!tenant, queryFn: async () => {
   if (!tenant) return { classes: [] as BoxClass[], counts: {} as Record<string, Counts>, mine: {} as Record<string, MyEnrollment> };

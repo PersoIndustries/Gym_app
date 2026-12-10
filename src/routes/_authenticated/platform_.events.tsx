@@ -125,7 +125,7 @@ function EventsTab() {
             <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, status: e.status === "published" ? "hidden" : "published" })}>{e.status === "published" ? <><EyeOff className="mr-1 h-4 w-4" />Ocultar</> : <><Eye className="mr-1 h-4 w-4" />Publicar</>}</Button>
             <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, featured: !e.featured })}><Star className="mr-1 h-4 w-4" />{e.featured ? "Quitar destacado" : "Destacar"}</Button>
           </>}
-          {level !== "box" && <EventEditor tenant={e.tenant_id} event={e} />}
+          <EventEditor tenant={e.tenant_id} event={e} />
           <Button asChild size="sm" variant="ghost"><Link to="/events/$eventId" params={{ eventId: e.id }}>Ver</Link></Button>
           <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRemove({ id: e.id, title: e.title })}><Trash2 className="mr-1 h-4 w-4" />Eliminar</Button>
         </div>

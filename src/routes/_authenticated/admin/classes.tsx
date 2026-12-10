@@ -16,7 +16,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, settingsQuery, templatesQuery, weekRange } from "@/lib/data/box";
 import { confirmed, occupied } from "@/lib/access/attendance";
 import { newClassError, weekPlan } from "@/lib/access/class-state";
-import { MAIN_LIFTS } from "@/lib/data/mock";
 import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
 import { GymCalendar } from "@/components/GymCalendar";
@@ -25,6 +24,7 @@ import { coachesQuery, activitiesQuery, eventsQuery } from "@/lib/data/gym";
 import { coachLabel } from "@/lib/access/coach";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { facilitiesQuery } from "@/lib/data/facilities";
+import { EXERCISE_UNITS, UNIT_LABEL, type ExerciseUnit, unitSupportsPercentRm } from "@/lib/training/units";
 
 export const Route = createFileRoute("/_authenticated/admin/classes")({ head: pageHead("Clases", "Horario, WODs, ejercicios y reglas del box."), component: AdminClasses });
 
@@ -253,10 +253,22 @@ function Schedule({ tenantId }: { tenantId: string }) {
 function Exercises({ tenantId }: { tenantId: string }) {
   const qc = useQueryClient();
   const { data = [] } = useQuery(exercisesQuery(tenantId));
-  const [f, setF] = useState({ name: "", category: "weightlifting", uses_load: true, rm_lift: "none" });
+  const blank = { name: "", category: "weightlifting", uses_load: true, unit: "kg" as ExerciseUnit };
+  const [f, setF] = useState(blank);
+  const [editId, setEditId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const inv = () => qc.invalidateQueries({ queryKey: ["exercises"] });
-  const add = useMutation({ mutationFn: async () => { if (!f.name.trim()) throw new Error("Pon un nombre"); return ok(await supabase.from("exercises").insert({ tenant_id: tenantId, name: f.name.trim(), category: f.category, uses_load: f.uses_load, rm_lift: f.rm_lift === "none" ? null : f.rm_lift })); }, onSuccess: () => { setF({ ...f, name: "" }); inv(); }, onError: err });
+  const setUnit = (unit: ExerciseUnit) => setF({ ...f, unit, uses_load: unitSupportsPercentRm(unit) ? f.uses_load || true : false });
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!f.name.trim()) throw new Error("Pon un nombre");
+      const row = { name: f.name.trim(), category: f.category, uses_load: f.uses_load, unit: f.unit, rm_lift: null };
+      if (editId) return ok(await supabase.from("exercises").update(row).eq("id", editId).eq("tenant_id", tenantId));
+      return ok(await supabase.from("exercises").insert({ tenant_id: tenantId, ...row }));
+    },
+    onSuccess: () => { setF(blank); setEditId(null); inv(); toast.success(editId ? "Ejercicio actualizado" : "Ejercicio añadido"); },
+    onError: err,
+  });
   const del = useMutation({ mutationFn: async (id: string) => ok(await supabase.from("exercises").delete().eq("id", id)), onSuccess: inv, onError: err });
   const CATS: Record<string, string> = { weightlifting: "Halterofilia/fuerza", gymnastics: "Gimnásticos", metcon: "Metcon", monostructural: "Cardio" };
   return (
@@ -265,16 +277,23 @@ function Exercises({ tenantId }: { tenantId: string }) {
         <div className="grid gap-2 sm:grid-cols-4">
           <Input placeholder="Nombre del ejercicio" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(CATS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
-          <Select value={f.rm_lift} onValueChange={(v) => setF({ ...f, rm_lift: v })}><SelectTrigger><SelectValue placeholder="Calcula con el RM de…" /></SelectTrigger><SelectContent><SelectItem value="none">Sin cálculo por RM</SelectItem>{MAIN_LIFTS.map((l) => <SelectItem key={l} value={l}>RM de {l}</SelectItem>)}</SelectContent></Select>
+          <Select value={f.unit} onValueChange={(v) => setUnit(v as ExerciseUnit)}><SelectTrigger aria-label="Unidad de la marca"><SelectValue placeholder="Unidad" /></SelectTrigger><SelectContent>{EXERCISE_UNITS.map((u) => <SelectItem key={u} value={u}>{UNIT_LABEL[u]}</SelectItem>)}</SelectContent></Select>
           <label className="flex items-center gap-2 text-sm"><Switch checked={f.uses_load} onCheckedChange={(v) => setF({ ...f, uses_load: v })} />Usa carga</label>
         </div>
-        <Button className="mt-3" size="sm" onClick={() => add.mutate()}>Añadir ejercicio</Button>
+        <p className="mt-2 text-xs text-muted-foreground">La unidad define cómo los socios registran su marca. El % RM en clase solo aplica a kg y lb.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" disabled={save.isPending} onClick={() => save.mutate()}>{editId ? "Guardar cambios" : "Añadir ejercicio"}</Button>
+          {editId && <Button size="sm" variant="ghost" onClick={() => { setEditId(null); setF(blank); }}>Cancelar</Button>}
+        </div>
       </section>
       <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
       {data.filter((e) => e.name.toLowerCase().includes(q.toLowerCase())).map((e) => (
-        <div key={e.id} className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
-          <div><p className="font-medium">{e.name}</p><p className="text-xs text-muted-foreground">{CATS[e.category] ?? e.category}{e.rm_lift ? ` · kilos según RM de ${e.rm_lift}` : ""}</p></div>
-          <button aria-label="Borrar" onClick={() => confirm(`¿Borrar ${e.name}?`) && del.mutate(e.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+        <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
+          <div className="min-w-0"><p className="font-medium">{e.name}</p><p className="text-xs text-muted-foreground">{CATS[e.category] ?? e.category} · marca en {UNIT_LABEL[(e.unit as ExerciseUnit)] ?? e.unit}{e.uses_load ? " · usa carga" : ""}</p></div>
+          <div className="flex shrink-0 gap-1">
+            <button aria-label={`Editar ${e.name}`} onClick={() => { setEditId(e.id); setF({ name: e.name, category: e.category, uses_load: e.uses_load, unit: (e.unit as ExerciseUnit) || "kg" }); }} className="text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></button>
+            <button aria-label={`Borrar ${e.name}`} onClick={() => confirm(`¿Borrar ${e.name}?`) && del.mutate(e.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+          </div>
         </div>))}
     </div>
   );

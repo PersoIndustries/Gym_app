@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useSession } from "@/lib/auth/session";
 import { supabase } from "@/integrations/supabase/client";
 import { settingsQuery } from "@/lib/data/box";
-import { addLevel, deleteLevel, levelsQuery, setBranding, setFacilitiesEnabled, setPhotoFinishEnabled } from "@/lib/data/levels";
+import { addLevel, deleteLevel, levelsQuery, setBranding, setFacilitiesEnabled, setPhotoFinishEnabled, setPlanPricesVisible } from "@/lib/data/levels";
 import { isValidLogoUrl, resolveTheme } from "@/lib/brand/themes";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { LogoUpload } from "@/components/LogoUpload";
@@ -23,12 +23,14 @@ export function BoxSettings() {
   const err = (e: unknown) => toast.error(e instanceof Error ? e.message : String(e));
   const toggle = useMutation({ mutationFn: (v: boolean) => setFacilitiesEnabled(tenantId!, v), onSuccess: () => { qc.invalidateQueries({ queryKey: ["settings"] }); qc.invalidateQueries({ queryKey: ["facilities"] }); toast.success("Ajuste guardado"); }, onError: err });
   const photo = useMutation({ mutationFn: (v: boolean) => setPhotoFinishEnabled(tenantId!, v), onSuccess: () => { qc.invalidateQueries({ queryKey: ["settings"] }); toast.success("Ajuste guardado"); }, onError: err });
+  const prices = useMutation({ mutationFn: (v: boolean) => setPlanPricesVisible(tenantId!, v), onSuccess: () => { qc.invalidateQueries({ queryKey: ["settings"] }); toast.success("Ajuste guardado"); }, onError: err });
   const add = useMutation({ mutationFn: () => addLevel(tenantId!, name, levels.length + 1), onSuccess: () => { setName(""); qc.invalidateQueries({ queryKey: ["levels"] }); }, onError: err });
   const del = useMutation({ mutationFn: deleteLevel, onSuccess: () => qc.invalidateQueries({ queryKey: ["levels"] }), onError: err });
   if (!tenantId) return null;
   return <section className="space-y-6">
     <label className="flex items-start justify-between gap-4 rounded-lg border border-border bg-card p-4"><span><span className="font-medium">Reservas de instalaciones activas</span><span className="block text-sm text-muted-foreground">Si está apagado, los socios no ven “Espacios” ni pueden reservar. Tú puedes seguir configurándolos.</span></span><Switch checked={!!settings?.facilities_enabled} disabled={role !== "admin" || toggle.isPending} onCheckedChange={v => toggle.mutate(v)} /></label>
     <label className="flex items-start justify-between gap-4 rounded-lg border border-border bg-card p-4"><span><span className="font-medium">Foto finish tras las clases</span><span className="block text-sm text-muted-foreground">Al terminar una clase, cada persona puede hacerse una foto con el logo del gimnasio y compartirla. La foto no se sube: se queda en su móvil. Si está apagado, nadie ve esa opción.</span></span><Switch checked={settings?.photo_finish_enabled !== false} disabled={role !== "admin" || photo.isPending} onCheckedChange={v => photo.mutate(v)} /></label>
+    <label className="flex items-start justify-between gap-4 rounded-lg border border-border bg-card p-4"><span><span className="font-medium">Mostrar precio de las cuotas a los socios</span><span className="block text-sm text-muted-foreground">Si está apagado, en Perfil solo ven el nombre y las condiciones de su cuota, no el importe. Tú sigues viendo los precios en Cuotas y Socios.</span></span><Switch checked={settings?.plan_prices_visible !== false} disabled={role !== "admin" || prices.isPending} onCheckedChange={v => prices.mutate(v)} /></label>
     <div className="rounded-lg border border-border bg-card p-4"><p className="flex items-center gap-2 font-medium"><Layers className="h-4 w-4 text-primary" />Niveles del WOD</p><p className="mb-3 text-sm text-muted-foreground">Aparecen en cada ejercicio para indicar pesos o reps por nivel (RX ♂, RX ♀, Open, Masters…).</p>
       <div className="flex flex-wrap gap-2">{levels.map(l => <span key={l.id} className="flex items-center gap-1 rounded bg-muted px-2 py-1 text-sm">{l.name}<button aria-label={`Quitar ${l.name}`} onClick={() => confirm(`¿Quitar el nivel ${l.name}?`) && del.mutate(l.id)}><Trash2 className="h-3.5 w-3.5 text-muted-foreground" /></button></span>)}</div>
       <div className="mt-3 flex gap-2"><Input placeholder="Nuevo nivel, p. ej. Open" value={name} onChange={e => setName(e.target.value)} /><Button disabled={!name.trim() || add.isPending} onClick={() => add.mutate()}>Añadir</Button></div></div>
