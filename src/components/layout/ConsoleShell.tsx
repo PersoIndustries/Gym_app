@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, Building2, CalendarDays, Code2, LogOut, Menu, Ticket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,8 +16,10 @@ const ITEMS = [{ to: "/platform", label: "Gimnasios", icon: Building2 }, { to: "
 /** Consola de Super Admin / Developer: menú lateral en escritorio y menú desplegable en móvil. */
 export function ConsoleShell({ title, subtitle, children, action }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode }) {
   const navigate = useNavigate();
-  const { platformRole } = useSession();
+  const { platformRole, setView } = useSession();
   const [open, setOpen] = useState(false);
+  // Entrar por enlace directo a /platform no pasaba por setView; alinear el contexto con la consola.
+  useEffect(() => { setView("console"); }, [setView]);
   const { data: inbox } = useQuery(eventInboxQuery(platformRole === "super_admin"));
   const pending = inbox ? inbox.review + inbox.proposals + inbox.claims : 0;
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth", replace: true }); };
