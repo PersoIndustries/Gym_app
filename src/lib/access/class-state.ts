@@ -27,3 +27,13 @@ export function sortForAthlete<T extends { id: string; starts_at: string; ends_a
 export function recentFinished<T extends { id: string; ends_at: string; status: string }>(list: T[], mine: Record<string, Mine>, now = new Date()) {
   return list.filter(c => c.status !== "cancelled" && isMyClass(mine[c.id]) && new Date(c.ends_at) <= now && now.getTime() - new Date(c.ends_at).getTime() < 864e5).sort((a, b) => new Date(b.ends_at).getTime() - new Date(a.ends_at).getTime())[0];
 }
+/** Clase puntual (fuera del horario fijo): devuelve por qué no se puede crear, o null. */
+export function newClassError(c: { title: string; start: Date; durationMin: number; capacity: number; minAttendees: number }, now = new Date()): string | null {
+  if (!c.title.trim()) return "Escribe el nombre de la clase";
+  if (Number.isNaN(c.start.getTime())) return "Elige fecha y hora";
+  if (c.start.getTime() <= now.getTime()) return "La clase debe empezar en el futuro";
+  if (!Number.isInteger(c.durationMin) || c.durationMin < 5 || c.durationMin > 480) return "La duración debe estar entre 5 y 480 minutos";
+  if (!Number.isInteger(c.capacity) || c.capacity < 1) return "El aforo debe ser al menos 1";
+  if (!Number.isInteger(c.minAttendees) || c.minAttendees < 0 || c.minAttendees > c.capacity) return "El mínimo no puede superar el aforo";
+  return null;
+}

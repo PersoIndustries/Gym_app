@@ -796,6 +796,54 @@ export type Database = {
           },
         ]
       }
+      gym_announcements: {
+        Row: {
+          audience: number
+          author_name: string | null
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          reachable: number
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: number
+          author_name?: string | null
+          body: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          reachable?: number
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audience?: number
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          reachable?: number
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gym_announcements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gym_events: {
         Row: {
           blocks_classes: boolean
@@ -1594,6 +1642,7 @@ export type Database = {
           default_min_attendees: number
           facilities_enabled: boolean
           logo_url: string | null
+          photo_finish_enabled: boolean
           rounding_kg: number
           tenant_id: string
           theme_preset: string
@@ -1606,6 +1655,7 @@ export type Database = {
           default_min_attendees?: number
           facilities_enabled?: boolean
           logo_url?: string | null
+          photo_finish_enabled?: boolean
           rounding_kg?: number
           tenant_id: string
           theme_preset?: string
@@ -1617,6 +1667,7 @@ export type Database = {
           default_min_attendees?: number
           facilities_enabled?: boolean
           logo_url?: string | null
+          photo_finish_enabled?: boolean
           rounding_kg?: number
           tenant_id?: string
           theme_preset?: string
@@ -2372,6 +2423,10 @@ export type Database = {
       save_push_subscription: {
         Args: { _auth: string; _endpoint: string; _p256dh: string }
         Returns: undefined
+      }
+      send_announcement: {
+        Args: { _body: string; _tenant: string; _title: string }
+        Returns: Json
       }
     }
     Enums: {

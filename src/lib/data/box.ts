@@ -56,7 +56,7 @@ export const exercisesQuery = (tenantId: string | null) => queryOptions({
 
 export const settingsQuery = (tenantId: string | null) => queryOptions({
   queryKey: ["settings", tenantId], enabled: !!tenantId,
-  queryFn: async () => tenantId ? (await supabase.from("tenant_settings").select("*").eq("tenant_id", tenantId).maybeSingle()).data ?? { rounding_kg: 2.5, default_cancel_hours: 4, default_min_attendees: 3, facilities_enabled: false } : null,
+  queryFn: async () => tenantId ? (await supabase.from("tenant_settings").select("*").eq("tenant_id", tenantId).maybeSingle()).data ?? { rounding_kg: 2.5, default_cancel_hours: 4, default_min_attendees: 3, facilities_enabled: false, photo_finish_enabled: true } : null,
 });
 
 export const myRmsQuery = () => queryOptions({

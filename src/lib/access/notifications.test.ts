@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNoticeOn, NOTICE_GROUPS, setNotice } from "./notifications";
+import { announcementError, isNoticeOn, NOTICE_GROUPS, setNotice } from "./notifications";
 
 describe("notification preferences", () => {
   it("has every notice on by default, including the class reminder and the Sunday summary", () => {
@@ -13,5 +13,14 @@ describe("notification preferences", () => {
   });
   it("does not offer a membership renewal notice", () => {
     expect(NOTICE_GROUPS.flatMap((g) => g.items.map((i) => i.kind as string))).not.toContain("membership_renewal");
+  });
+  it("lets people mute gym announcements", () => {
+    expect(isNoticeOn(setNotice([], "announcement", false), "announcement")).toBe(false);
+  });
+  it("rejects announcements with a title or message outside the allowed length", () => {
+    expect(announcementError("Ok", "Mañana cerramos a las 14:00")).toMatch(/título/);
+    expect(announcementError("Cierre", "Hola")).toMatch(/mensaje/);
+    expect(announcementError("Cierre", "x".repeat(241))).toMatch(/mensaje/);
+    expect(announcementError("  Cierre por festivo  ", "Mañana cerramos a las 14:00")).toBeNull();
   });
 });
