@@ -7,7 +7,8 @@ import { InfoHelp } from "@/components/InfoHelp";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { MAIN_LIFTS } from "@/lib/data/mock";
-import { myPlanQuery, saveProfile } from "@/lib/data/gym";
+import { myPlanQuery, saveProfile, healthNoteQuery, saveHealthNote } from "@/lib/data/gym";
+import { useMonthUsage } from "@/lib/data/use-month-usage";
 import type { FacilityWindow } from "@/lib/access/membership";
 import { WEEKDAYS } from "@/lib/data/box";
 import { myRmsQuery, saveRm, myProfileQuery, setAttendancePrivacy, setShowAlias } from "@/lib/data/box";
@@ -62,6 +63,7 @@ function Profile() {
     if (kg !== null && (!Number.isFinite(kg) || kg <= 0)) return;
     if ((rms[lift] ?? null) !== kg) save.mutate({ lift, kg });
   };
+  const monthUsage = useMonthUsage(new Date(), new Date());
   const staff = isBoxStaff(role);
   const canSwitchContext = memberships.length + (platformRole ? 1 : 0) >= 2;
   return (
@@ -70,11 +72,11 @@ function Profile() {
         <TabsList className="mb-5 flex h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="me">Mi perfil</TabsTrigger><TabsTrigger value="level">Mi nivel</TabsTrigger><TabsTrigger value="notices">Avisos</TabsTrigger><TabsTrigger value="privacy">Privacidad y cuenta</TabsTrigger>{staff && <TabsTrigger value="stats">Mis datos</TabsTrigger>}{platformRole && <TabsTrigger value="dev">Dev</TabsTrigger>}
         </TabsList>
-        <TabsContent value="me"><AccountForm prof={prof} />
+        <TabsContent value="me"><AccountForm prof={prof} /><HealthForm />
       <section className="rounded-xl border border-border bg-card p-5">
         <p className="font-display text-xl font-bold">{prof?.full_name || (user?.user_metadata?.["full_name"] as string) || "Sin nombre"}</p>
         <p className="text-sm text-muted-foreground">{user?.email}{tenantName ? ` · ${tenantName}` : ""}</p>
-        <div className="mt-4"><div className="flex items-center gap-1"><p className="text-xs text-muted-foreground">Mi cuota</p><InfoHelp label="Mi cuota">Tu gimnasio asigna la cuota y decide el acceso, las reservas y las clases permitidas. Los días de instalaciones y los de clases son independientes.</InfoHelp></div><p className="font-semibold text-primary">{plan?.name ?? "Sin cuota activa"}</p>{plan && <><p className="mt-1 text-sm text-muted-foreground">{(plan.price_cents/100).toLocaleString("es-ES")} €/mes · {plan.classes_enabled === false ? "Sin clases" : `${plan.weekly_class_limit ?? "Sin límite de"} clases semanales`}</p>{plan.classes_enabled !== false && <p className="mt-2 text-sm">Clases: {plan.allowed_weekdays.map(d=>WEEKDAYS[d]).join(", ") || "Sin días permitidos"}</p>}{plan.trial_class_limit != null && <p className="mt-2 text-sm text-primary">Prueba: {Math.max(0,plan.trial_class_limit-(plan.trial_used ?? 0))} de {plan.trial_class_limit} clases disponibles</p>}{Array.isArray(plan.facility_windows) && (plan.facility_windows as FacilityWindow[]).map((w,i)=><p key={i} className="mt-1 text-sm text-muted-foreground">Acceso a instalaciones: {WEEKDAYS[w.weekday]} · {w.from}–{w.to}</p>)}<p className="mt-2 text-sm text-muted-foreground">Reservas: {plan.facility_booking_enabled === false ? "No permitidas" : "Permitidas dentro de las franjas de acceso"}</p></>}</div>
+        <div className="mt-4"><div className="flex items-center gap-1"><p className="text-xs text-muted-foreground">Mi cuota</p><InfoHelp label="Mi cuota">Tu gimnasio asigna la cuota y decide el acceso, las reservas y las clases permitidas. Los días de instalaciones y los de clases son independientes.</InfoHelp></div><p className="font-semibold text-primary">{plan?.name ?? "Sin cuota activa"}</p>{plan && <><p className="mt-1 text-sm text-muted-foreground">{(plan.price_cents/100).toLocaleString("es-ES")} €/mes · {plan.classes_enabled === false ? "Sin clases" : `${plan.weekly_class_limit ?? "Sin límite de"} clases semanales`}</p>{plan.classes_enabled !== false && plan.monthly_class_limit != null && <p className="mt-2 text-sm">Este mes: <b>{monthUsage()}</b> de {plan.monthly_class_limit} clases. Cuentan tus reservas, también si no vienes; «No voy» y las clases canceladas no cuentan.</p>}{plan.classes_enabled !== false && <p className="mt-2 text-sm">Clases: {plan.allowed_weekdays.map(d=>WEEKDAYS[d]).join(", ") || "Sin días permitidos"}</p>}{plan.trial_class_limit != null && <p className="mt-2 text-sm text-primary">Prueba: {Math.max(0,plan.trial_class_limit-(plan.trial_used ?? 0))} de {plan.trial_class_limit} clases disponibles</p>}{Array.isArray(plan.facility_windows) && (plan.facility_windows as FacilityWindow[]).map((w,i)=><p key={i} className="mt-1 text-sm text-muted-foreground">Acceso a instalaciones: {WEEKDAYS[w.weekday]} · {w.from}–{w.to}</p>)}<p className="mt-2 text-sm text-muted-foreground">Reservas: {plan.facility_booking_enabled === false ? "No permitidas" : "Permitidas dentro de las franjas de acceso"}</p></>}</div>
       </section>
         </TabsContent>
         <TabsContent value="level">
@@ -155,6 +157,18 @@ function AccountForm({ prof }: { prof: Prof }) {
       <div><Label>Alias</Label><Input value={v.alias} onChange={(e) => setV({ ...v, alias: e.target.value })} placeholder="Cómo te llaman en el box" /></div>
             <div><Label>Correo electrónico</Label><Input type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></div>
     </div><div className="mt-3"><Label htmlFor="profile-bio">Sobre mí</Label><Textarea id="profile-bio" maxLength={500} value={v.bio} onChange={e => setV({ ...v, bio: e.target.value })}/><p className="mt-1 text-right text-xs text-muted-foreground">{v.bio.length}/500</p></div><Button className="mt-4" disabled={save.isPending} onClick={() => save.mutate()}>Guardar</Button></section>;
+}
+function HealthForm() {
+  const { user } = useSession(); const qc = useQueryClient();
+  const { data: saved, isLoading, isError } = useQuery(healthNoteQuery(user?.id));
+  const [v, setV] = useState("");
+  useEffect(() => { setV(saved ?? ""); }, [saved]);
+  const save = useMutation({ mutationFn: async () => { if (!user) throw new Error("Inicia sesión"); await saveHealthNote(user.id, v); }, onSuccess: () => { qc.invalidateQueries({ queryKey: ["health-note"] }); qc.invalidateQueries({ queryKey: ["health-notes"] }); toast.success(v.trim() ? "Nota guardada" : "Nota borrada"); }, onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar") });
+  return <section className="mb-5 rounded-xl border border-border bg-card p-5"><div className="flex items-center gap-1"><Label htmlFor="health-notes" className="font-semibold">Lesiones y salud</Label><InfoHelp label="Quién lo ve">Solo tú y los profesores y administradores de tus gimnasios. Los demás socios no lo ven nunca. Sirve para adaptar los ejercicios; no sustituye el consejo de un profesional sanitario. Puedes borrarlo cuando quieras dejando el campo vacío.</InfoHelp></div>
+    <p className="mb-2 text-sm text-muted-foreground">Opcional. Cuenta lo que tu profesor deba saber: lesiones, operaciones, alergias o ejercicios que debas evitar.</p>
+    {isError && <p role="alert" className="mb-2 text-sm text-destructive">No se pudo cargar tu nota.</p>}
+    <Textarea id="health-notes" maxLength={500} disabled={isLoading || isError} placeholder="Ej.: operado del hombro derecho, evitar fondos en anillas" value={v} onChange={e => setV(e.target.value)} /><p className="mt-1 text-right text-xs text-muted-foreground">{v.length}/500</p>
+    <Button className="mt-2" disabled={save.isPending || isLoading || isError || v.trim() === (saved ?? "")} onClick={() => save.mutate()}>Guardar</Button></section>;
 }
 function PasswordForm() {
   const [current, setCurrent] = useState(""); const [a, setA] = useState(""); const [b, setB] = useState("");

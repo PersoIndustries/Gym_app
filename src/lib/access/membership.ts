@@ -16,7 +16,7 @@ export function canReserveFacility(plan: MembershipPlan | null, startsAt: Date, 
 }
 
 /** Decide si una cuota permite apuntarse a una clase. Pura: reutilizable en servidor/RLS más adelante. */
-export function canAccessClass(plan: MembershipPlan | null, gymClass: GymClass, bookedThisWeek = 0, trialUsed = plan?.trial_used ?? 0): AccessResult {
+export function canAccessClass(plan: MembershipPlan | null, gymClass: GymClass, bookedThisWeek = 0, trialUsed = plan?.trial_used ?? 0, bookedThisMonth = 0): AccessResult {
   if (!plan) return { allowed: false, reason: "Sin cuota activa" };
   if (plan.classes_enabled === false) return { allowed: false, reason: "Tu cuota no permite clases" };
   if (plan.trial_class_limit != null && trialUsed >= plan.trial_class_limit) return { allowed: false, reason: "Has agotado las clases de prueba" };
@@ -26,6 +26,8 @@ export function canAccessClass(plan: MembershipPlan | null, gymClass: GymClass, 
     return { allowed: false, reason: `Tu cuota "${plan.name}" no incluye esta actividad` };
   if (plan.weekly_class_limit !== null && bookedThisWeek >= plan.weekly_class_limit)
     return { allowed: false, reason: "Has alcanzado el límite semanal de clases" };
+  if (plan.monthly_class_limit != null && bookedThisMonth >= plan.monthly_class_limit)
+    return { allowed: false, reason: "Has alcanzado el límite mensual de clases" };
   return { allowed: true };
 }
 
@@ -55,6 +57,7 @@ export function mergePlans(plans: MembershipPlan[]): MembershipPlan | null {
     allowed_weekdays: [...new Set(cls.flatMap(p => p.allowed_weekdays))].sort(),
     allowed_activity_type_ids: cls.some(p => p.allowed_activity_type_ids.length === 0) ? [] : [...new Set(cls.flatMap(p => p.allowed_activity_type_ids))],
     weekly_class_limit: unlimited || cls.length === 0 ? null : cls.reduce((s, p) => s + (p.weekly_class_limit ?? 0), 0),
+    monthly_class_limit: cls.length === 0 || cls.some(p => p.monthly_class_limit == null) ? null : cls.reduce((s, p) => s + (p.monthly_class_limit ?? 0), 0),
     trial_class_limit: allTrial ? cls.reduce((s, p) => s + (p.trial_class_limit ?? 0), 0) : null,
     facility_windows: plans.flatMap(p => p.facility_windows ?? []),
   };

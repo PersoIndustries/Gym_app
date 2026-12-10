@@ -13,6 +13,8 @@ export interface MembershipPlan {
   /** vacío = todas las actividades */
   allowed_activity_type_ids: string[];
   weekly_class_limit: number | null;
+  /** tope por mes natural; null o ausente = sin tope */
+  monthly_class_limit?: number | null;
   classes_enabled?: boolean;
   facility_booking_enabled?: boolean;
   trial_class_limit?: number | null;

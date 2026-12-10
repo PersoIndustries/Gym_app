@@ -13,6 +13,7 @@ import { pageHead } from "@/lib/seo";
 import { isUpcomingEnrollment } from "@/lib/access/class-state";
 import { coachesQuery, myPlanQuery } from "@/lib/data/gym";
 import { canAccessClass } from "@/lib/access/membership";
+import { useMonthUsage } from "@/lib/data/use-month-usage";
 
 export const Route = createFileRoute("/_authenticated/my-classes")({ head: pageHead("Mi actividad", "Tus clases, eventos e historial de entrenos."), component: MyClasses });
 function MyClasses() {
@@ -21,6 +22,7 @@ function MyClasses() {
   const a = useQuery(classesQuery(tenantId, 0)); const b = useQuery(classesQuery(tenantId, 1));
   const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
   const { book, leave, busy } = useClassActions();
+  const monthUsage = useMonthUsage(new Date(), new Date(Date.now() + 14 * 86400000));
   const p = useQuery(classesQuery(tenantId, -1));
   const { data: myEvents = [] } = useQuery(myEventsQuery(user?.id, tenantId));
   const [tab, setTab] = useState<"next" | "history">("next");
@@ -36,7 +38,7 @@ function MyClasses() {
       <h2 className="mb-2 text-sm font-semibold">Clases</h2>
       {all.length === 0 ? <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No tienes clases próximas.</p> :
         <div className="space-y-2">{all.map(({ c, d }) => <div key={c.id}><p className="mb-1 text-xs capitalize text-muted-foreground">{new Date(c.starts_at).toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })}</p>
-          <ClassCard c={c} blockedReason={(() => { const access = canAccessClass(plan ?? null, { ...c, coach: c.coach_name ?? "", booked: 0, activity_type_id: c.activity_type_id ?? "" }); return access.allowed ? undefined : access.reason; })()} coachAvatar={coaches.find(x => x.user_id === c.coach_id)?.avatar_url} counts={d.counts[c.id] ?? EMPTY_COUNTS} mine={d.mine[c.id]} busy={busy} onIntent={(intent) => book.mutate({ id: c.id, intent })} onLeave={() => leave.mutate(c.id)} /></div>)}</div>}
+          <ClassCard c={c} blockedReason={(() => { const access = canAccessClass(plan ?? null, { ...c, coach: c.coach_name ?? "", booked: 0, activity_type_id: c.activity_type_id ?? "" }, 0, undefined, monthUsage(c)); return access.allowed ? undefined : access.reason; })()} coachAvatar={coaches.find(x => x.user_id === c.coach_id)?.avatar_url} counts={d.counts[c.id] ?? EMPTY_COUNTS} mine={d.mine[c.id]} busy={busy} onIntent={(intent) => book.mutate({ id: c.id, intent })} onLeave={() => leave.mutate(c.id)} /></div>)}</div>}
       </>}
     </AppShell>
   );

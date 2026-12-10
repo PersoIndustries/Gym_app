@@ -23,7 +23,9 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BLOCKS, classDetailQuery, exercisesQuery, myRmsQuery, settingsQuery, updateClass, updatePhases, deletePhase, deleteWod, deleteGroupItems, groupTitle, FORMAT_LABEL, type WodGroup, type GroupFormat, addWod, addAttendee, markAttendee, saveRm, copyClassSetup, reorderWod, pasteClassSetup, hasClassClipboard, clipboardTitle, applyClassContentToSameActivityDay, countSameActivityDayPeers, type WodItem, type Phase } from "@/lib/data/box";
-import { coachesQuery, membersQuery, activitiesQuery, myPlanQuery } from "@/lib/data/gym";
+import { coachesQuery, membersQuery, activitiesQuery, myPlanQuery, healthNotesQuery } from "@/lib/data/gym";
+import { useMonthUsage } from "@/lib/data/use-month-usage";
+import { HealthBadge } from "@/components/HealthBadge";
 import { coachLabel } from "@/lib/access/coach";
 import { classState, STATE_LABEL, STATE_STYLE, INTENT_STYLE } from "@/lib/access/class-state";
 import { useClassActions } from "@/lib/data/use-class-actions";
@@ -69,6 +71,9 @@ function ClassPage() {
   const flush = useServerFn(flushPush);
   const cancel = useMutation({ mutationFn: (s: string) => updateClass(classId, { status: s, cancelled_reason: s === "cancelled" ? "Cancelada por el box" : null }), onSuccess: () => { refresh(); flush().catch(() => undefined); }, onError: errorToast });
   const mark = useMutation({ mutationFn: (v: { uid: string; attended: boolean }) => markAttendee(classId, v.uid, v.attended), onSuccess: refresh, onError: errorToast });
+  const classDay = data ? new Date(data.cls.starts_at) : new Date();
+  const monthUsage = useMonthUsage(classDay, classDay);
+  const { data: healthNotes = {} } = useQuery(healthNotesQuery((data?.attendees ?? []).flatMap(a => a.user_id ? [a.user_id] : []), staff));
   if (isLoading || !data) return <AppShell title="Clase"><p className="text-sm text-muted-foreground">Cargando…</p></AppShell>;
   const { cls, wod, attendees } = data;
   const perms = classPermissions(can, user?.id, cls.coach_id);
@@ -76,7 +81,7 @@ function ClassPage() {
   const activity = activities.find(a => a.id === cls.activity_type_id);
   const room = rooms.find(r => r.id === cls.facility_id);
   const mode = activity ? activityMode(activity.name, (activity as { mode?: string }).mode) : "wod";
-  const access = canAccessClass(plan ?? null, { ...cls, activity_type_id: cls.activity_type_id ?? "", coach: cls.coach_name ?? "", booked: 0 }, 0, Math.max(0, (plan?.trial_used ?? 0) - (plan?.trial_class_ids?.includes(cls.id) ? 1 : 0)));
+  const access = canAccessClass(plan ?? null, { ...cls, activity_type_id: cls.activity_type_id ?? "", coach: cls.coach_name ?? "", booked: 0 }, 0, Math.max(0, (plan?.trial_used ?? 0) - (plan?.trial_class_ids?.includes(cls.id) ? 1 : 0)), monthUsage(cls));
   const me = attendees.find(a => a.user_id === user?.id);
   const booked = attendees.filter(a => a.status === "booked");
   const counts = { going: booked.filter(a => a.intent === "going").length, maybe: attendees.filter(a => a.intent === "maybe").length, not_going: attendees.filter(a => a.intent === "not_going").length, waitlist: attendees.filter(a => a.status === "waitlist").length };
@@ -141,7 +146,7 @@ function ClassPage() {
     </section>)}
     {mode === "wod" && wodStaff && tenantId && <div className="mt-4 flex flex-wrap gap-2"><NewPhase phases={allPhases} classId={cls.id} onDone={refresh} first={allPhases.length===0}/></div>}
     <div className="mt-6 mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">Asistentes ({booked.length})</h2>{staff && perms.addParticipant && <AddParticipant tenantId={cls.tenant_id} classId={cls.id} onDone={refresh}/>}</div>
-    {([["Asistirán", attendees.filter(a=>a.intent==="going")], ["No asistirán", attendees.filter(a=>a.intent!=="going")]] as const).map(([label,list])=>list.length>0 && <div key={label} className="mb-4"><h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label} ({list.length})</h3><div className="space-y-2">{list.map((a,index)=><div key={a.user_id ?? `anonymous-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-3 text-sm"><span className="flex min-w-0 items-center gap-3"><PersonAvatar name={a.full_name} url={a.avatar_url} anonymous={a.full_name==="Anónimo"}/><span className="break-words">{a.full_name}{a.user_id===user?.id && " (tú)"}</span></span><span className="flex items-center gap-1"><Badge variant="outline" className={INTENT_STYLE[a.intent]}>{a.status==="waitlist" ? "En espera" : INTENT_LABEL[a.intent]}</Badge>{staff && perms.attendance && a.user_id && <><Button title="Vino" size="icon" variant="ghost" className={a.attended===true ? "text-success" : "text-muted-foreground"} onClick={()=>{if(a.user_id)mark.mutate({uid:a.user_id,attended:true});}}><Check className="h-4 w-4"/></Button><Button title="No vino" size="icon" variant="ghost" className={a.attended===false ? "text-destructive" : "text-muted-foreground"} onClick={()=>{if(a.user_id)mark.mutate({uid:a.user_id,attended:false});}}><X className="h-4 w-4"/></Button></>}</span></div>)}</div></div>)}{attendees.length===0 && <p className="text-sm text-muted-foreground">Nadie apuntado todavía.</p>}
+    {([["Asistirán", attendees.filter(a=>a.intent==="going")], ["No asistirán", attendees.filter(a=>a.intent!=="going")]] as const).map(([label,list])=>list.length>0 && <div key={label} className="mb-4"><h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label} ({list.length})</h3><div className="space-y-2">{list.map((a,index)=><div key={a.user_id ?? `anonymous-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-3 text-sm"><span className="flex min-w-0 items-center gap-3"><PersonAvatar name={a.full_name} url={a.avatar_url} anonymous={a.full_name==="Anónimo"}/><span className="break-words">{a.full_name}{a.user_id===user?.id && " (tú)"}</span>{staff && a.user_id && <HealthBadge name={a.full_name} note={healthNotes[a.user_id]} />}</span><span className="flex items-center gap-1"><Badge variant="outline" className={INTENT_STYLE[a.intent]}>{a.status==="waitlist" ? "En espera" : INTENT_LABEL[a.intent]}</Badge>{staff && perms.attendance && a.user_id && <><Button title="Vino" size="icon" variant="ghost" className={a.attended===true ? "text-success" : "text-muted-foreground"} onClick={()=>{if(a.user_id)mark.mutate({uid:a.user_id,attended:true});}}><Check className="h-4 w-4"/></Button><Button title="No vino" size="icon" variant="ghost" className={a.attended===false ? "text-destructive" : "text-muted-foreground"} onClick={()=>{if(a.user_id)mark.mutate({uid:a.user_id,attended:false});}}><X className="h-4 w-4"/></Button></>}</span></div>)}</div></div>)}{attendees.length===0 && <p className="text-sm text-muted-foreground">Nadie apuntado todavía.</p>}
   </AppShell>;
 }
 function LoadButton({lift,rm,percent,rounding}:{lift:string;rm:number|undefined;percent:number;rounding:number}) {

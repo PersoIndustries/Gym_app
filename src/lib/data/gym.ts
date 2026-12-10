@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { MembershipPlan } from "@/lib/domain/types";
+import type { UsageRow } from "@/lib/access/usage";
 
 export type GymEvent = Database["public"]["Tables"]["gym_events"]["Row"];
 export const result = <T,>(r: { data: T | null; error: unknown }): T => { if (r.error) throw r.error; if (r.data === null) throw new Error("No se encontraron datos"); return r.data; };
@@ -73,3 +74,22 @@ export async function deleteInvite(tenant: string, id: string) {
 }
 export async function setMemberStatus(tenant: string, id: string, status: "active" | "suspended", note: string | null) { assertOk(await supabase.from("tenant_members").update({ status, status_note: note }).eq("tenant_id", tenant).eq("id", id)); }
 export async function removeMember(tenant: string, id: string) { assertOk(await supabase.from("tenant_members").delete().eq("tenant_id", tenant).eq("id", id)); }
+
+/** Clases de un socio en un rango, para su cupo y su historial. RLS: uno mismo o el equipo del gimnasio. */
+export const classUsageQuery = (tenant: string | null, user: string | undefined, from: string, to: string, enabled = true) => queryOptions({
+  queryKey: ["classes", tenant, "usage", user, from, to], enabled: enabled && !!tenant && !!user,
+  queryFn: async (): Promise<UsageRow[]> => {
+    if (!tenant || !user) return [];
+    const rows = result(await supabase.from("class_enrollments").select("class_id,status,intent,attended,classes!inner(title,starts_at,status)").eq("tenant_id", tenant).eq("user_id", user).gte("classes.starts_at", from).lt("classes.starts_at", to));
+    return rows.map(r => ({ class_id: r.class_id, status: r.status, intent: r.intent, attended: r.attended, title: r.classes.title, starts_at: r.classes.starts_at, class_status: r.classes.status })).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
+  },
+});
+/** Nota médica propia o de un socio del gimnasio (solo la lee el equipo). */
+export const healthNoteQuery = (user: string | undefined) => queryOptions({ queryKey: ["health-note", user], enabled: !!user, queryFn: async () => { if (!user) return ""; const r = await supabase.from("member_health_notes").select("notes").eq("user_id", user).maybeSingle(); if (r.error) throw r.error; return r.data?.notes ?? ""; } });
+export const healthNotesQuery = (users: string[], enabled: boolean) => queryOptions({ queryKey: ["health-notes", [...users].sort().join(",")], enabled: enabled && users.length > 0, queryFn: async () => Object.fromEntries(result(await supabase.from("member_health_notes").select("user_id,notes").in("user_id", users)).map(r => [r.user_id, r.notes])) as Record<string, string> });
+export async function saveHealthNote(user: string, notes: string) {
+  const text = notes.trim();
+  if (text.length > 500) throw new Error("Máximo 500 caracteres");
+  if (!text) assertOk(await supabase.from("member_health_notes").delete().eq("user_id", user));
+  else assertOk(await supabase.from("member_health_notes").upsert({ user_id: user, notes: text }));
+}

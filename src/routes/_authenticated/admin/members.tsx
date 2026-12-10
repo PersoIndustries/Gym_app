@@ -12,7 +12,8 @@ import { pageHead } from "@/lib/seo";
 import { membersQuery, plansQuery, addMembership, endMembership, changeMemberRole, setMemberStatus, removeMember } from "@/lib/data/gym";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { useState } from "react";
-import { Ban, CheckCircle2, MoreVertical, Trash2 } from "lucide-react";
+import { Ban, CheckCircle2, ClipboardList, MoreVertical, Trash2 } from "lucide-react";
+import { MemberSheet } from "@/components/admin/MemberSheet";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { customRolesQuery, assignCustomRole } from "@/lib/data/roles";
@@ -39,6 +40,7 @@ function Members() {
   const remove = useMutation({ mutationFn: async (id: string) => { if (!tenantId) throw new Error("Selecciona un box"); await removeMember(tenantId, id); }, onSuccess: () => { toast.success("Socio dado de baja del box"); inv(); }, onError: (e) => toast.error(errText(e)) });
   const status = useMutation({ mutationFn: async (v: { id: string; status: "active" | "suspended"; note: string | null }) => { if (!tenantId) throw new Error("Selecciona un box"); await setMemberStatus(tenantId, v.id, v.status, v.note); }, onSuccess: (_d, v) => { toast.success(v.status === "suspended" ? "Socio suspendido: no podrá reservar" : "Socio reactivado"); inv(); }, onError: (e) => toast.error(errText(e)) });
   const [f, setF] = useState<MemberFilter>({ q: "", role: "all", state: "all" });
+  const [sheet, setSheet] = useState<string | null>(null);
   const day = new Date().toLocaleDateString("sv-SE");
   const activeOf = (uid: string) => (data?.memberships ?? []).filter(x=>x.user_id===uid&&x.status==="active"&&x.starts_on<=day&&(!x.ends_on||x.ends_on>=day)).flatMap(x=>{const p=plans.find(pl=>pl.id===x.plan_id);return p?[{ms:x,plan:p}]:[];});
   const rows: MemberRow[] = (data?.members ?? []).map(m => ({ id: m.id, user_id: m.user_id, name: name[m.user_id] ?? "Sin nombre", role: m.role, status: m.status === "suspended" ? "suspended" : "active", quotas: activeOf(m.user_id).length }));
@@ -69,6 +71,7 @@ function Members() {
         <div key={m.id} className={`rounded-lg border bg-card px-4 py-3 ${r.status==="suspended" ? "border-destructive/40 opacity-80" : "border-border"}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3"><PersonAvatar name={r.name} url={data!.profiles.find(p=>p.id===m.user_id)?.avatar_url}/><div className="min-w-0"><p className="flex flex-wrap items-center gap-2 font-medium">{r.name}{m.user_id === user?.id && " (tú)"}<Badge variant="secondary">{ROLE[r.role]}</Badge>{m.custom_role_id && <Badge variant="outline">{customRoles.find(c=>c.id===m.custom_role_id)?.name ?? "Rol"}</Badge>}{r.status==="suspended" && <Badge variant="destructive">Suspendido</Badge>}</p><p className="text-xs text-muted-foreground">{active.length ? `${active.length} cuota${active.length>1?"s":""} · ${(total/100).toLocaleString("es-ES")} €/mes` : "Sin cuota activa"}{m.status_note ? ` · ${m.status_note}` : ""}</p></div></div>
+            <div className="flex shrink-0 items-center gap-1"><Button size="sm" variant="outline" aria-label={`Ver ficha de ${r.name}`} onClick={() => setSheet(m.user_id)}><ClipboardList className="h-4 w-4" />Ficha</Button>
             {editable && <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" aria-label={`Acciones para ${r.name}`}><MoreVertical className="h-4 w-4"/></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
               <DropdownMenuLabel>Rol</DropdownMenuLabel>
               {(Object.keys(ROLE) as TenantRole[]).filter(k=>k!==r.role).map(k=><DropdownMenuItem key={k} onClick={()=>setRole.mutate({id:m.id,role:k})}>{k==="coach"?"Hacer profesor":k==="admin"?"Hacer admin":"Pasar a alumno"}</DropdownMenuItem>)}
@@ -80,7 +83,7 @@ function Members() {
                 ? <DropdownMenuItem onClick={()=>{const note=prompt(`Motivo de la suspensión de ${r.name} (opcional)`); if(note!==null) status.mutate({id:m.id,status:"suspended",note:note.trim()||null});}}><Ban className="h-4 w-4"/>Suspender</DropdownMenuItem>
                 : <DropdownMenuItem onClick={()=>status.mutate({id:m.id,status:"active",note:null})}><CheckCircle2 className="h-4 w-4"/>Reactivar</DropdownMenuItem>}
               <DropdownMenuItem className="text-destructive" onClick={()=>confirm(`¿Dar de baja a ${r.name} del box? Perderá el acceso y sus cuotas dejarán de aplicarse.`)&&remove.mutate(m.id)}><Trash2 className="h-4 w-4"/>Dar de baja</DropdownMenuItem>
-            </DropdownMenuContent></DropdownMenu>}
+            </DropdownMenuContent></DropdownMenu>}</div>
           </div>
           {isAdmin && <div className="mt-2 flex flex-wrap items-center gap-2">
             {active.map(a=><Badge key={a.ms.id} variant="outline" className="gap-1">{a.plan.name}<button type="button" aria-label={`Quitar ${a.plan.name}`} className="ml-1 text-muted-foreground hover:text-destructive" onClick={()=>confirm(`¿Quitar la cuota ${a.plan.name}?`)&&quota.mutate({uid:m.user_id,end:a.ms.id})}>×</button></Badge>)}
@@ -88,6 +91,7 @@ function Members() {
           </div>}
           {!isAdmin && active.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{active.map(a=><Badge key={a.ms.id} variant="outline">{a.plan.name}</Badge>)}</div>}
         </div>); })}</div>
+      {tenantId && <MemberSheet key={sheet ?? "none"} tenantId={tenantId} onClose={() => setSheet(null)} member={sheet ? { user_id: sheet, name: name[sheet] ?? "Sin nombre", plans: activeOf(sheet).map(a => ({ name: a.plan.name, monthly: a.plan.monthly_class_limit, classes: a.plan.classes_enabled })) } : null} />}
     </AppShell>
   );
 }

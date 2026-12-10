@@ -1018,6 +1018,36 @@ export type Database = {
           },
         ]
       }
+      member_health_notes: {
+        Row: {
+          created_at: string
+          notes: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          notes: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          notes?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_health_notes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_plans: {
         Row: {
           allowed_activity_type_ids: string[]
@@ -1027,6 +1057,7 @@ export type Database = {
           facility_booking_enabled: boolean
           facility_windows: NonNullable<Json>
           id: string
+          monthly_class_limit: number | null
           name: string
           price_cents: number
           tenant_id: string
@@ -1043,6 +1074,7 @@ export type Database = {
           facility_booking_enabled?: boolean
           facility_windows?: NonNullable<Json>
           id?: string
+          monthly_class_limit?: number | null
           name: string
           price_cents?: number
           tenant_id: string
@@ -1058,6 +1090,7 @@ export type Database = {
           facility_booking_enabled?: boolean
           facility_windows?: NonNullable<Json>
           id?: string
+          monthly_class_limit?: number | null
           name?: string
           price_cents?: number
           tenant_id?: string
@@ -2200,6 +2233,7 @@ export type Database = {
         Returns: boolean
       }
       can_manage_item_levels: { Args: { _item: string }; Returns: boolean }
+      can_read_health_notes: { Args: { _user: string }; Returns: boolean }
       can_see_event_activity: {
         Args: { _event: string; _tenant: string }
         Returns: boolean
