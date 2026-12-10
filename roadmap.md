@@ -83,3 +83,6 @@
 - [ ] Ver la campanita en pantalla con sesión y en móviles reales: Supabase externo no permite obtener una sesión de prueba.
 - [x] `announcements.sql` reejecutada tras la campanita: ANNOUNCEMENTS_OK (18). En la vista previa con sesión del usuario la campanita cargó sus avisos sin errores.
 - [ ] Reejecutar `tenant_isolation.sql` completo tras la campanita, y pulsar la campanita con sesión: la sesión del usuario no se comparte con el navegador de pruebas.
+# Campanita 7 días, códigos, inicio y consola
+- [x] Campanita de 7 días con iconos y colores, aviso «¡Buen trabajo!» al acabar la clase (CLASS_DONE_OK: 9 comprobaciones reales, sin conservar datos), borrado de códigos con aviso del último disponible, estados Caducado/Agotado, flecha en «Últimas clases» y acceso a la consola desde el gimnasio para plataforma.
+- [ ] Ver estos cambios en pantalla con sesión: Supabase externo no permite sesión de prueba. El «¡Buen trabajo!» solo se lanza con los avisos por hora, tras publicar.
