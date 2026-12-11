@@ -1201,7 +1201,7 @@ export type Database = {
           updated_at: string
           user_id: string
           value: number
-          weight_kg: number | null
+          weight_kg: number
         }
         ComputedFields: never
         Insert: {
@@ -1214,7 +1214,7 @@ export type Database = {
           updated_at?: string
           user_id: string
           value: number
-          weight_kg?: number | null
+          weight_kg: number
         }
         Update: {
           created_at?: string
@@ -1226,7 +1226,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           value?: number
-          weight_kg?: number | null
+          weight_kg?: number
         }
         Relationships: [
           {
