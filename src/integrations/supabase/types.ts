@@ -887,11 +887,13 @@ export type Database = {
           body: string
           created_at: string
           created_by: string | null
+          hidden_at: string | null
           id: string
           reachable: number
           tenant_id: string
           title: string
           updated_at: string
+          visible_until: string
         }
         ComputedFields: never
         Insert: {
@@ -900,11 +902,13 @@ export type Database = {
           body: string
           created_at?: string
           created_by?: string | null
+          hidden_at?: string | null
           id?: string
           reachable?: number
           tenant_id: string
           title: string
           updated_at?: string
+          visible_until?: string
         }
         Update: {
           audience?: number
@@ -912,11 +916,13 @@ export type Database = {
           body?: string
           created_at?: string
           created_by?: string | null
+          hidden_at?: string | null
           id?: string
           reachable?: number
           tenant_id?: string
           title?: string
           updated_at?: string
+          visible_until?: string
         }
         Relationships: [
           {
@@ -2224,6 +2230,7 @@ export type Database = {
         Args: { _class: string; _user: string }
         Returns: string
       }
+      announcement_until: { Args: { _until: string }; Returns: string }
       assign_invite_membership: {
         Args: { _invite: string; _user: string }
         Returns: undefined
@@ -2251,6 +2258,7 @@ export type Database = {
         Returns: boolean
       }
       can_edit_event_activity: { Args: { _activity: string }; Returns: boolean }
+      can_manage_announcements: { Args: { _tenant: string }; Returns: boolean }
       can_manage_class: {
         Args: { _action: string; _class: string }
         Returns: boolean
@@ -2592,8 +2600,17 @@ export type Database = {
         Returns: undefined
       }
       send_announcement: {
-        Args: { _body: string; _tenant: string; _title: string }
+        Args: {
+          _body: string
+          _tenant: string
+          _title: string
+          _until?: string
+        }
         Returns: Json
+      }
+      set_announcement_visibility: {
+        Args: { _hidden: boolean; _id: string; _until?: string }
+        Returns: undefined
       }
       submit_event_proposal: {
         Args: {
