@@ -301,7 +301,7 @@ export function MemberSheet({ tenantId, member, admin, visibility, onClose }: {
                           const roleId = v === "full" ? null : v;
                           const label = roleId ? (admin.customRoles.find((c) => c.id === roleId)?.name ?? "Nivel") : "Profesor (permisos por defecto)";
                           setConfirm({ kind: "customRole", roleId, label });
-                        }} disabled={admin.pending}>
+                        }} disabled={!!admin.pending}>
                           <SelectTrigger aria-label="Nivel de profesor" className="mt-2 h-9 w-full sm:w-56"><SelectValue placeholder="Nivel de profesor" /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="full">Profesor (permisos por defecto)</SelectItem>
