@@ -9,6 +9,9 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { House, RefreshCw, Wifi, WifiOff, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useConnectionStatus } from "@/hooks/use-connection-status";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "@/lib/auth/session";
 import { ViewPickerDialog } from "@/components/layout/ViewPickerDialog";
@@ -43,6 +46,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const { online } = useConnectionStatus();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
@@ -50,28 +54,26 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+        {online ? <TriangleAlert className="mx-auto mb-4 size-10 text-warning" aria-hidden="true" /> : <WifiOff className="mx-auto mb-4 size-10 text-warning" aria-hidden="true" />}
+        <p className="mb-2 text-sm font-semibold text-primary">Meowscle</p>
+        <h1 className="text-xl font-semibold text-foreground">
+          {online ? "No hemos podido cargar esta página" : "Estás sin conexión"}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          {online ? "La carga ha fallado. Puedes reintentarlo o volver al inicio." : "Comprueba tus datos móviles o wifi y vuelve a intentarlo."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
+          <Button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
+            <RefreshCw aria-hidden="true" /> Reintentar
+          </Button>
+          <Button asChild variant="outline">
+            <a href="/"><House aria-hidden="true" /> Volver al inicio</a>
+          </Button>
         </div>
       </div>
     </div>
@@ -120,10 +122,22 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <ConnectionBanner />
         {children}
         <Scripts />
       </body>
     </html>
+  );
+}
+
+function ConnectionBanner() {
+  const { online, restored } = useConnectionStatus();
+  if (online && !restored) return null;
+  return (
+    <div role="status" aria-live="polite" className={`sticky top-0 z-[100] flex items-center justify-center gap-2 border-b bg-background px-4 py-3 text-center text-sm font-medium ${online ? "border-success/30 text-success" : "border-warning/30 text-warning"}`}>
+      {online ? <Wifi className="size-4 shrink-0" aria-hidden="true" /> : <WifiOff className="size-4 shrink-0" aria-hidden="true" />}
+      <span>{online ? "Conexión restablecida" : "Sin conexión a internet. Comprueba tus datos o wifi."}</span>
+    </div>
   );
 }
 

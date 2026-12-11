@@ -1,4 +1,5 @@
 # Mejoras durante desarrollo
+- [ ] Aviso de pérdida y recuperación de conexión y pantalla de error en español; comprobar transiciones y reintento.
 - [x] Tope mensual de clases por cuota (mes natural), nota de lesiones y salud en el perfil y ficha del socio con asistencias; MONTHLY_MEDICAL_OK (16) y 232 pruebas pasan. Pantallas con sesión pendientes de prueba manual.
 - [x] Separar acceso a instalaciones de permiso de reserva, con días y franjas propios; validación SQL también para staff participante.
 - [x] Cuotas: clases opcionales, límite semanal 0, bono de prueba total por periodo de cuota y precio mensual 0; 118 pruebas y 16 comprobaciones SQL reales pasan, sin datos temporales.
