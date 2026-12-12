@@ -56,6 +56,13 @@ export async function notifyWod(classId: string, at: Date | null): Promise<numbe
   return data ?? 0;
 }
 
+/** Sends the teacher's own message to the people going to a class. Returns how many people it was addressed to. */
+export async function notifyClass(classId: string, message: string): Promise<number> {
+  const { data, error } = await supabase.rpc("notify_class", { _class: classId, _message: message });
+  if (error) throw new Error(error.message);
+  return data ?? 0;
+}
+
 /** The person's notices of the last week for the bell, newest first. */
 export const inboxQuery = (userId?: string) => queryOptions({
   queryKey: ["notice-inbox", userId], enabled: !!userId, refetchInterval: 60000, refetchOnWindowFocus: true,

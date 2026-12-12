@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementError, badgeLabel, inInbox, isNoticeOn, NOTICE_GROUPS, noticeAge, noticeRoute, noticeTone, setNotice, unreadNotices } from "./notifications";
+import { announcementError, classNoticeError, cleanClassNotice, CLASS_NOTICE_TEMPLATES, badgeLabel, inInbox, isNoticeOn, NOTICE_GROUPS, noticeAge, noticeRoute, noticeTone, setNotice, unreadNotices } from "./notifications";
 
 describe("notification preferences", () => {
   it("has every notice on by default, including the class reminder and the Sunday summary", () => {
@@ -73,5 +73,17 @@ describe("notice inbox (bell)", () => {
     expect(noticeTone("class_done")).toBe("success");
     expect(noticeTone("announcement")).toBe("announce");
     expect(noticeTone("class_reminder")).toBe("info");
+  });
+  it("accepts class notices of 5 to 200 characters after collapsing spaces", () => {
+    expect(classNoticeError("Hola")).toMatch(/entre 5 y 200/);
+    expect(classNoticeError("  a    b  ")).toMatch(/entre 5 y 200/);
+    expect(classNoticeError("x".repeat(201))).toMatch(/entre 5 y 200/);
+    expect(classNoticeError("x".repeat(200))).toBeNull();
+    expect(cleanClassNotice("  Hoy   en\nsala 2 ")).toBe("Hoy en sala 2");
+    expect(noticeTone("class_notice")).toBe("warning");
+    expect(NOTICE_GROUPS.flatMap((g) => g.items.map((i) => i.kind))).toContain("class_notice");
+  });
+  it("templates are only a start: the teacher must still complete them or they stay valid text", () => {
+    for (const t of CLASS_NOTICE_TEMPLATES) expect(t.text.length).toBeLessThan(200);
   });
 });

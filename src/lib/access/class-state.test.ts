@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classState, isUpcomingEnrollment, madridInstant, newClassError, weekPlan } from "./class-state";
+import { classState, deleteImpact, isUpcomingEnrollment, madridInstant, newClassError, weekPlan } from "./class-state";
 const c = { starts_at: "2026-11-19T10:00:00Z", ends_at: "2026-11-19T11:00:00Z", status: "scheduled" };
 describe("Class lifecycle", () => {
  it("is pending before the start", () => expect(classState(c,new Date("2026-11-19T09:59:00Z"))).toBe("pending"));
@@ -42,4 +42,21 @@ describe("vista previa de crear semana", () => {
     const plan = weekPlan([t("lun", 1, "07:00")], "2026-12-14", [], [{ title: "Obras", starts_at: "2026-12-14T00:00:00Z", ends_at: "2026-12-14T06:00:00Z", blocks_classes: true }]);
     expect(plan[0]?.state).toBe("new");
   });
+});
+describe("eliminar una clase", () => {
+ const before = new Date("2026-11-19T09:00:00Z"), after = new Date("2026-11-19T12:00:00Z");
+ it("an empty class needs no extra confirmation", () => {
+  const r = deleteImpact(c, [{ status: "declined", intent: "not_going" }], before);
+  expect(r.people).toBe(0); expect(r.needsAck).toBe(false); expect(r.suggestCancel).toBe(false); expect(r.lines).toHaveLength(1);
+ });
+ it("an upcoming class with people asks for confirmation, counts the waitlist and suggests cancelling", () => {
+  const r = deleteImpact(c, [{ status: "booked", intent: "going" }, { status: "waitlist", intent: "going" }, { status: "booked", intent: "not_going" }], before);
+  expect(r.people).toBe(2); expect(r.waiting).toBe(1); expect(r.needsAck).toBe(true); expect(r.notified).toBe(true); expect(r.suggestCancel).toBe(true);
+  expect(r.lines.join(" ")).toMatch(/2 personas apuntadas \(1 en lista de espera\)/);
+ });
+ it("a finished class warns about the attendance history and tells nobody", () => {
+  const r = deleteImpact(c, [{ status: "booked", intent: "going" }], after);
+  expect(r.needsAck).toBe(true); expect(r.notified).toBe(false); expect(r.lines.join(" ")).toMatch(/historial/);
+ });
+ it("a cancelled class tells nobody again", () => expect(deleteImpact({ ...c, status: "cancelled" }, [{ status: "booked", intent: "going" }], before).notified).toBe(false));
 });

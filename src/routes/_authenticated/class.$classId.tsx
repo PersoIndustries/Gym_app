@@ -1,5 +1,6 @@
 import { SocialPhoto } from "@/components/SocialPhoto";
-import { WodNotice } from "@/components/WodNotice";
+import { ClassNotice } from "@/components/ClassNotice";
+import { DeleteClass } from "@/components/DeleteClass";
 import { useServerFn } from "@tanstack/react-start";
 import { flushPush } from "@/lib/push/push.functions";
 import { facilitiesQuery } from "@/lib/data/facilities";
@@ -55,7 +56,7 @@ function ClassPage() {
   const canManage = isBoxStaff(role);
   const staff = canManage && !preview;
   const qc = useQueryClient();
-  const { data, isLoading } = useQuery(classDetailQuery(classId));
+  const { data, isLoading, isError } = useQuery({ ...classDetailQuery(classId), retry: false });
   const { data: exercises = [] } = useQuery(exercisesQuery(tenantId));
   const { data: rms = {} } = useQuery(myRmsQuery());
   const { data: settings } = useQuery(settingsQuery(tenantId));
@@ -76,6 +77,7 @@ function ClassPage() {
   const monthUsage = useMonthUsage(classDay, classDay);
   const canHealth = can("members.view_health");
   const { data: healthNotes = {} } = useQuery(healthNotesQuery((data?.attendees ?? []).flatMap(a => a.user_id ? [a.user_id] : []), staff && canHealth));
+  if (isError) return <AppShell title="Clase"><p role="alert" className="text-sm text-muted-foreground">Esta clase ya no existe o no tienes acceso a ella.</p><Button asChild className="mt-4" variant="outline"><Link to="/calendar">Ir al calendario</Link></Button></AppShell>;
   if (isLoading || !data) return <AppShell title="Clase"><p className="text-sm text-muted-foreground">Cargando…</p></AppShell>;
   const { cls, wod, attendees } = data;
   const perms = classPermissions(can, user?.id, cls.coach_id);
@@ -127,7 +129,8 @@ function ClassPage() {
       {cls.status === "cancelled" && <p className="mt-3 text-sm text-destructive">Clase cancelada. {cls.cancelled_reason}</p>}
       {!staff && cls.status !== "cancelled" && new Date(cls.starts_at) > new Date() && <div className="mt-4"><IntentSwitch value={me?.intent} disabled={busy} blockedReason={access.allowed ? undefined : (access.reason || "No tienes una cuota activa que cubra esta clase. Pide al box que te la asigne.")} onChange={i => book.mutate({id:cls.id,intent:i})}/></div>}
       {staff && perms.cancel && <Button className="mt-4" size="sm" variant="outline" disabled={cancel.isPending} onClick={() => (cls.status==="cancelled" || confirm("¿Cancelar esta clase?")) && cancel.mutate(cls.status==="cancelled" ? "scheduled" : "cancelled")}>{cls.status==="cancelled" ? "Reactivar clase" : "Cancelar clase"}</Button>}
-      {wodStaff && cls.status !== "cancelled" && new Date(cls.starts_at) > new Date() && <WodNotice classId={cls.id} startsAt={cls.starts_at} scheduledAt={cls.notify_wod_at ?? null} onDone={refresh}/>}
+      {staff && (perms.wod || perms.edit) && cls.status !== "cancelled" && new Date(cls.ends_at) > new Date() && <ClassNotice classId={cls.id} startsAt={cls.starts_at} scheduledAt={cls.notify_wod_at ?? null} canWod={perms.wod} onDone={refresh}/>}
+      {staff && perms.createDelete && <DeleteClass cls={cls} attendees={attendees} canCancel={perms.cancel}/>}
     </section>
     {mode !== "wod" && <ClassSessionPanel classId={cls.id} mode={mode} session={cls.session ?? {}} staff={wodStaff} onDone={refresh}/>}
     {canShareClass(cls, Date.now(), settings?.photo_finish_enabled !== false) && <SocialPhoto activityLogo={activity?.logo_url} title={cls.title} gym={tenantName ?? "Mi gimnasio"} activity={activity?.name ?? MODE_LABEL[mode]} date={new Date(cls.starts_at).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })} gymLogo={settings && "logo_url" in settings ? settings.logo_url as string | null : null}

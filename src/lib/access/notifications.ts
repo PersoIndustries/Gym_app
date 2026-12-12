@@ -1,4 +1,4 @@
-export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement" | "late_dropout" | "class_done";
+export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement" | "late_dropout" | "class_done" | "class_notice";
 
 export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: NoticeKind; label: string; help: string }[] }[] = [
   { title: "Mis clases", items: [
@@ -7,6 +7,7 @@ export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: Notice
     { kind: "class_at_risk", label: "Clase en riesgo de cancelarse", help: "Si tu clase no llega al mínimo, dos horas antes de la hora límite. El profesor de la clase también lo recibe." },
     { kind: "class_cancelled", label: "Clase cancelada", help: "Cuando se cancela una clase a la que ibas o que impartes." },
     { kind: "wod_published", label: "Entreno publicado", help: "Cuando el profesor avisa de que ya está el contenido de tu clase." },
+    { kind: "class_notice", label: "Avisos del profesor", help: "Mensajes del equipo sobre una clase a la que estás apuntado: cambio de sala, de hora, material…" },
     { kind: "class_done", label: "Clase terminada", help: "Un «¡Buen trabajo!» al acabar una clase a la que estabas apuntado, con acceso directo a la foto finish si el gimnasio la tiene activada." },
   ] },
   { title: "Gimnasio y eventos", items: [
@@ -37,6 +38,20 @@ export function announcementError(title: string, body: string): string | null {
   if (b < ANNOUNCEMENT_BODY.min || b > ANNOUNCEMENT_BODY.max) return `El mensaje debe tener entre ${ANNOUNCEMENT_BODY.min} y ${ANNOUNCEMENT_BODY.max} caracteres`;
   return null;
 }
+
+export const CLASS_NOTICE = { min: 5, max: 200 } as const;
+/** Mirrors SQL notify_class: spaces are collapsed before measuring. Returns why the message cannot be sent, or null. */
+export const cleanClassNotice = (message: string) => message.replace(/\s+/g, " ").trim();
+export function classNoticeError(message: string): string | null {
+  const n = cleanClassNotice(message).length;
+  return n < CLASS_NOTICE.min || n > CLASS_NOTICE.max ? `El mensaje debe tener entre ${CLASS_NOTICE.min} y ${CLASS_NOTICE.max} caracteres` : null;
+}
+/** Starting points for the most common class notices; the teacher completes them. */
+export const CLASS_NOTICE_TEMPLATES: { label: string; text: string }[] = [
+  { label: "Cambio de sala", text: "Cambio de sala: la clase se hará en " },
+  { label: "Cambio de hora", text: "Cambio de hora: la clase empezará a las " },
+  { label: "Material", text: "Para esta clase trae " },
+];
 
 export type NoticeRoute =
   | { to: "/class/$classId"; params: { classId: string }; hash?: "foto" }
@@ -75,7 +90,7 @@ export const inInbox = (iso: string, now: Date) => new Date(iso).getTime() >= in
 
 export type NoticeTone = "danger" | "warning" | "success" | "announce" | "info";
 const TONES: Record<string, NoticeTone> = {
-  class_cancelled: "danger", late_dropout: "danger", class_at_risk: "warning", event_closing: "warning",
+  class_cancelled: "danger", late_dropout: "danger", class_at_risk: "warning", event_closing: "warning", class_notice: "warning",
   waitlist_promoted: "success", class_done: "success", announcement: "announce", event_new: "announce",
 };
 /** How a notice is coloured in the bell: bad news, warnings, good news, gym messages, or plain information. */

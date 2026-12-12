@@ -61,3 +61,17 @@ export function weekPlan<T extends WeekTemplate>(templates: T[], monday: string,
     return { template: t, day, start, end, state: made ? "exists" : closed ? "closed" : "new", closure: !made && closed ? closed.title : null };
   }).sort((a, b) => a.start.getTime() - b.start.getTime());
 }
+/** What deleting a class takes with it (mirrors SQL `notify_class_deleted`: only a class that has not started announces its removal). */
+export function deleteImpact(c: { status: string; starts_at: string; ends_at: string }, attendees: readonly { status: string; intent: string }[], now = new Date()) {
+  const going = attendees.filter(a => a.intent === "going" && a.status !== "cancelled");
+  const waiting = going.filter(a => a.status === "waitlist").length;
+  const people = going.length;
+  const state = classState(c, now);
+  const notified = state === "pending" && people > 0;
+  const plural = people === 1 ? "persona apuntada" : "personas apuntadas";
+  const lines = ["La clase desaparece del calendario junto con su entreno. No se puede deshacer."];
+  if (people > 0) lines.push(`Hay ${people} ${plural}${waiting ? ` (${waiting} en lista de espera)` : ""}. Sus reservas se borran y dejan de contar en su tope semanal y mensual.`);
+  if (notified) lines.push("Recibirán un aviso de que la clase se ha eliminado.");
+  if (people > 0 && state === "finished") lines.push("También se borra de su historial de asistencias.");
+  return { people, waiting, state, notified, needsAck: people > 0, suggestCancel: notified, lines };
+}

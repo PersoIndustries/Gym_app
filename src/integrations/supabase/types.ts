@@ -2523,6 +2523,10 @@ export type Database = {
           used: number
         }[]
       }
+      notify_class: {
+        Args: { _class: string; _message: string }
+        Returns: number
+      }
       notify_wod: { Args: { _at: string; _class: string }; Returns: number }
       organizer_events: {
         Args: Record<PropertyKey, never>
