@@ -1,6 +1,7 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { CreateTenantButton } from "@/components/platform/RealTenants";
 import { ConsoleShell } from "@/components/layout/ConsoleShell";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { computeMrr, fmtEUR, platformMembersQuery, platformTenantsQuery, type PlatformTenant, type TenantStatus } from "@/lib/data/platform";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { computeMrr, deletePlatformTenant, fmtEUR, platformMembersQuery, platformTenantsQuery, type PlatformTenant, type TenantStatus } from "@/lib/data/platform";
 import { useSession } from "@/lib/auth/session";
 import type { TenantRole } from "@/lib/domain/types";
 import { pageHead } from "@/lib/seo";
@@ -150,89 +152,151 @@ function Platform() {
 }
 
 function TenantSheet({ t, onClose }: { t: PlatformTenant; onClose: () => void }) {
+  const { platformRole } = useSession();
+  const qc = useQueryClient();
   const { data: members = [], isLoading } = useQuery(platformMembersQuery(t.id));
   const [uq, setUq] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const [typed, setTyped] = useState("");
   const ulist = members.filter((u) => u.name.toLowerCase().includes(uq.toLowerCase()));
+  const canDelete = !!platformRole;
+  const nameOk = typed.trim() === t.name;
+  const remove = useMutation({
+    mutationFn: () => deletePlatformTenant(t.id),
+    onSuccess: () => {
+      toast.success(`«${t.name}» eliminado`);
+      setConfirm(false);
+      setTyped("");
+      onClose();
+      void qc.invalidateQueries({ queryKey: ["platform-tenants"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo eliminar"),
+  });
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
-        <SheetHeader>
-          <SheetTitle className="text-2xl">{t.name}</SheetTitle>
-          <p className="text-sm text-muted-foreground">
-            {t.city ?? "—"} · {t.owner_name ?? "Sin titular"} · desde {t.created_at}
-          </p>
-        </SheetHeader>
-        <Tabs defaultValue="ops" className="mt-6">
-          <TabsList>
-            <TabsTrigger value="ops">Suscripción</TabsTrigger>
-            <TabsTrigger value="users">Miembros ({members.length})</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="ops" className="space-y-4 pt-4">
-            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 sm:gap-4">
-              <div className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">Estado del box</p>
-                <p className="font-medium">{STATUS[t.status]}</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">Plan SaaS</p>
-                <p className="font-medium">
-                  {t.plan_label}
-                  {t.billing ? ` · ${t.billing === "year" ? "anual" : "mensual"}` : ""}
-                </p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">Cuota efectiva</p>
-                <p className="font-medium">{fmtEUR(t.monthly_cents)}/mes</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">Fin de prueba</p>
-                <p className="font-medium">{t.trial_ends_on ?? "—"}</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">Código de acceso</p>
-                <p className="font-mono font-medium">{t.invite_code ?? "—"}</p>
-              </div>
-              <div className="rounded-lg border border-border p-3">
-                <p className="text-xs text-muted-foreground">Descuento</p>
-                <p className="font-medium">{t.discount_pct > 0 ? `${t.discount_pct}%` : "Ninguno"}</p>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              La edición de plan, estado y códigos se hace en el box o vía Lovable/SQL: la suscripción solo admite lectura desde la consola.
+    <>
+      <Sheet open onOpenChange={(o) => !o && onClose()}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
+          <SheetHeader>
+            <SheetTitle className="text-2xl">{t.name}</SheetTitle>
+            <p className="text-sm text-muted-foreground">
+              {t.city ?? "—"} · {t.owner_name ?? "Sin titular"} · desde {t.created_at}
             </p>
-          </TabsContent>
+          </SheetHeader>
+          <Tabs defaultValue="ops" className="mt-6">
+            <TabsList>
+              <TabsTrigger value="ops">Suscripción</TabsTrigger>
+              <TabsTrigger value="users">Miembros ({members.length})</TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="users" className="space-y-3 pt-4">
-            <Input placeholder="Buscar miembro…" value={uq} onChange={(e) => setUq(e.target.value)} />
-            {isLoading ? (
-              <p className="text-sm text-muted-foreground">Cargando…</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Miembro</TableHead>
-                    <TableHead>Rol</TableHead>
-                    <TableHead>Estado</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ulist.map((u) => (
-                    <TableRow key={u.id} className={u.status === "suspended" ? "opacity-60" : ""}>
-                      <TableCell className="font-medium">{u.name}</TableCell>
-                      <TableCell>{ROLE[u.role]}</TableCell>
-                      <TableCell>
-                        <Badge variant={u.status === "suspended" ? "destructive" : "secondary"}>{u.status === "suspended" ? "Suspendido" : "Activo"}</Badge>
-                      </TableCell>
+            <TabsContent value="ops" className="space-y-4 pt-4">
+              <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 sm:gap-4">
+                <div className="rounded-lg border border-border p-3">
+                  <p className="text-xs text-muted-foreground">Estado del box</p>
+                  <p className="font-medium">{STATUS[t.status]}</p>
+                </div>
+                <div className="rounded-lg border border-border p-3">
+                  <p className="text-xs text-muted-foreground">Plan SaaS</p>
+                  <p className="font-medium">
+                    {t.plan_label}
+                    {t.billing ? ` · ${t.billing === "year" ? "anual" : "mensual"}` : ""}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border p-3">
+                  <p className="text-xs text-muted-foreground">Cuota efectiva</p>
+                  <p className="font-medium">{fmtEUR(t.monthly_cents)}/mes</p>
+                </div>
+                <div className="rounded-lg border border-border p-3">
+                  <p className="text-xs text-muted-foreground">Fin de prueba</p>
+                  <p className="font-medium">{t.trial_ends_on ?? "—"}</p>
+                </div>
+                <div className="rounded-lg border border-border p-3">
+                  <p className="text-xs text-muted-foreground">Código de acceso</p>
+                  <p className="font-mono font-medium">{t.invite_code ?? "—"}</p>
+                </div>
+                <div className="rounded-lg border border-border p-3">
+                  <p className="text-xs text-muted-foreground">Descuento</p>
+                  <p className="font-medium">{t.discount_pct > 0 ? `${t.discount_pct}%` : "Ninguno"}</p>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                La edición de plan, estado y códigos se hace en el box o vía Lovable/SQL: la suscripción solo admite lectura desde la consola.
+              </p>
+              {canDelete && (
+                <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4">
+                  <p className="text-sm font-medium text-destructive">Zona peligrosa</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Elimina el gimnasio y todos sus datos (socios del box, clases, cuotas, códigos…). Las cuentas de las personas no se borran. No se puede deshacer.
+                  </p>
+                  <Button
+                    className="mt-3"
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => { setTyped(""); setConfirm(true); }}
+                  >
+                    Eliminar gimnasio
+                  </Button>
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="users" className="space-y-3 pt-4">
+              <Input placeholder="Buscar miembro…" value={uq} onChange={(e) => setUq(e.target.value)} />
+              {isLoading ? (
+                <p className="text-sm text-muted-foreground">Cargando…</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Miembro</TableHead>
+                      <TableHead>Rol</TableHead>
+                      <TableHead>Estado</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-            {!isLoading && ulist.length === 0 && <p className="text-sm text-muted-foreground">No hay miembros.</p>}
-          </TabsContent>
-        </Tabs>
-      </SheetContent>
-    </Sheet>
+                  </TableHeader>
+                  <TableBody>
+                    {ulist.map((u) => (
+                      <TableRow key={u.id} className={u.status === "suspended" ? "opacity-60" : ""}>
+                        <TableCell className="font-medium">{u.name}</TableCell>
+                        <TableCell>{ROLE[u.role]}</TableCell>
+                        <TableCell>
+                          <Badge variant={u.status === "suspended" ? "destructive" : "secondary"}>{u.status === "suspended" ? "Suspendido" : "Activo"}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+              {!isLoading && ulist.length === 0 && <p className="text-sm text-muted-foreground">No hay miembros.</p>}
+            </TabsContent>
+          </Tabs>
+        </SheetContent>
+      </Sheet>
+
+      <AlertDialog open={confirm} onOpenChange={(o) => { if (!o) { setConfirm(false); setTyped(""); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="break-words">¿Eliminar «{t.name}»?</AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3 break-words">
+              <span className="block">
+                Se borrarán socios del box, clases, cuotas, códigos y la suscripción. Las cuentas de usuario se mantienen. Esta acción no se puede deshacer.
+              </span>
+              <label className="block text-sm text-foreground">
+                Escribe <span className="font-semibold">{t.name}</span> para confirmar
+                <Input className="mt-2" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" aria-label="Nombre del gimnasio" />
+              </label>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={!nameOk || remove.isPending}
+              onClick={(e) => { e.preventDefault(); if (nameOk) remove.mutate(); }}
+            >
+              {remove.isPending ? "Eliminando…" : "Eliminar definitivamente"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
