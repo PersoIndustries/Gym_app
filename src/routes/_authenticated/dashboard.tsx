@@ -134,7 +134,7 @@ function Dashboard() {
         );
       })}</div>
         : <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aún no tienes reservas.<div className="mt-3"><Button asChild size="sm"><Link to="/calendar">Ver calendario</Link></Button></div></div>}
-      <h2 className="mt-6 mb-3 font-semibold">Últimas clases</h2>
+      <h2 className="mt-6 mb-3 font-semibold">Últimas clases realizadas</h2>
       {last.length ? <div className="space-y-2">{last.map((c) => {
         const activity = activityOf(c.activity_type_id);
         return (

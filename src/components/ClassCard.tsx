@@ -36,7 +36,8 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
   const teaching = !!user?.id && c.coach_id === user.id;
   const my = isMyClass(mine);
   const wait = mine?.status === "waitlist";
-  const topBadges = my || teaching;
+  const statusBadge = wait ? "En espera" : past && my ? "✓ Fuiste" : null;
+  const topBadges = teaching || !!statusBadge;
   const plazas = `${occupied(counts)}/${c.capacity} · ${confirmed(counts)}/${c.min_attendees} mín.`;
   const tag = <span className={cn("absolute right-0 top-0 rounded-bl-md rounded-tr-lg px-2 py-0.5 text-[11px] font-medium", STATE_STYLE[state])}>{STATE_LABEL[state]}</span>;
   const box = cn("relative overflow-hidden rounded-lg border border-border bg-card p-3", cancelled && "opacity-60");
@@ -78,7 +79,7 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
       {tag}
       <div className="absolute left-0 top-0 flex max-w-[70%] flex-wrap gap-1">
         {teaching && <span className="rounded-br-md rounded-tl-lg bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">Impartes</span>}
-        {my && <span className={cn("rounded-br-md px-2 py-0.5 text-[11px] font-semibold", !teaching && "rounded-tl-lg", wait ? "bg-warning/20 text-warning" : "bg-primary text-primary-foreground")}>{wait ? "En espera" : past ? "✓ Fuiste" : "✓ Tu clase"}</span>}
+        {statusBadge && <span className={cn("rounded-br-md px-2 py-0.5 text-[11px] font-semibold", !teaching && "rounded-tl-lg", wait ? "bg-warning/20 text-warning" : "bg-primary text-primary-foreground")}>{statusBadge}</span>}
       </div>
       <div className="flex items-start gap-2.5">
         {timeCol}
