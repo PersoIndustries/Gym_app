@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EventCard } from "@/components/events/EventCard";
+import { ProposeCommunityEventCta } from "@/components/events/ProposeCommunityEventCta";
 import { calendarEventsQuery, type CommunityEvent } from "@/lib/data/events";
 import { daysFromWeekStart, weekDayLabels } from "@/lib/access/calendar";
 import { normalizeWeekStartsOn, settingsQuery } from "@/lib/data/box";
@@ -48,5 +49,6 @@ export function EventsBrowser({ tenant }: { tenant: string | null }) {
       </div>
       <div className="mt-3">{!day ? <p className="text-sm text-muted-foreground">Toca un día para ver sus eventos.</p> : !dayEvents.length ? <p className="text-sm text-muted-foreground">No hay eventos ese día.</p> : <div className="grid gap-3 sm:grid-cols-2">{dayEvents.map(e => <EventCard key={e.id} e={e} to="app" />)}</div>}</div>
     </>}
+    <ProposeCommunityEventCta />
   </div>;
 }

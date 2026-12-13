@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { EventCard } from "@/components/events/EventCard";
 import { EventEditor } from "@/components/events/EventEditor";
+import { ProposeCommunityEventCta } from "@/components/events/ProposeCommunityEventCta";
 import { calendarEventsQuery } from "@/lib/data/events";
 import { activitiesQuery, myPlanQuery } from "@/lib/data/gym";
 import { useSession } from "@/lib/auth/session";
@@ -37,5 +38,6 @@ function EventsPage() {
     {isError && <p role="alert" className="text-destructive">No se pudieron cargar los eventos.</p>}
     {!list.length && <p className="text-sm text-muted-foreground">No hay eventos próximos.</p>}
     <div className="grid gap-3 sm:grid-cols-2">{list.map(e => <EventCard key={e.id} e={e} to="app" highlight={e.activity_type_ids.length > 0 && isRelevantForPlan(e.activity_type_ids, plan?.allowed_activity_type_ids ?? null)} />)}</div>
+    <ProposeCommunityEventCta />
   </AppShell>;
 }
