@@ -16,6 +16,10 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        /** Acciones de gestión en pantallas mixtas: cenefa a rayas del tema. */
+        staff: "border border-staff/50 text-staff-foreground shadow-none bg-staff-hatch hover:border-staff/80 hover:bg-staff/5",
+        /** Gestión con riesgo (cancelar, eliminar…): misma cenefa, texto/borde destructivo suave. */
+        staffDanger: "border border-destructive/30 text-destructive/80 shadow-none bg-staff-hatch hover:border-destructive/55 hover:text-destructive hover:bg-destructive/5",
       },
       size: {
         default: "h-9 px-4 py-2",

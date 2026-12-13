@@ -34,7 +34,7 @@ export function DeleteClass({ cls, attendees, canCancel }: { cls: { id: string; 
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo eliminar la clase"),
   });
   return <>
-    <Button className="mt-4 ml-2 text-destructive hover:text-destructive" size="sm" variant="ghost" onClick={() => { setAck(false); setOpen(true); }}><Trash2 className="mr-1 h-4 w-4"/>Eliminar clase</Button>
+    <Button className="mt-4 ml-2" size="sm" variant="staffDanger" onClick={() => { setAck(false); setOpen(true); }}><Trash2 className="mr-1 h-4 w-4"/>Eliminar clase</Button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[88vh] overflow-y-auto">
         <DialogHeader><DialogTitle>¿Eliminar «{cls.title}»?</DialogTitle><DialogDescription>{new Date(cls.starts_at).toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</DialogDescription></DialogHeader>

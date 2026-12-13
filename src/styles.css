@@ -64,6 +64,8 @@
   --color-chart-5: var(--chart-5);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-staff: var(--staff);
+  --color-staff-foreground: var(--staff-foreground);
   --font-display: "Space Grotesk", ui-sans-serif, sans-serif;
   --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
   --color-sidebar: var(--sidebar);
@@ -100,6 +102,16 @@
   --destructive-foreground: oklch(0.98 0 0);
   --success: oklch(0.74 0.16 155);
   --warning: oklch(0.8 0.15 75);
+  /* Acciones de gestión en pantallas mixtas: marca muy sutil acorde al tema. */
+  --staff: color-mix(in oklab, var(--border) 70%, var(--primary) 30%);
+  --staff-foreground: color-mix(in oklab, var(--muted-foreground) 85%, var(--primary) 15%);
+  --staff-hatch: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 7px,
+    color-mix(in oklab, var(--primary) 4%, transparent) 7px,
+    color-mix(in oklab, var(--primary) 4%, transparent) 14px
+  );
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 13%);
   --ring: oklch(0.89 0.2 128);
@@ -191,6 +203,24 @@
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-ring: var(--primary);
+  --staff: color-mix(in oklab, var(--border) 70%, var(--primary) 30%);
+  --staff-foreground: color-mix(in oklab, var(--muted-foreground) 85%, var(--primary) 15%);
+  --staff-hatch: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 7px,
+    color-mix(in oklab, var(--primary) 4%, transparent) 7px,
+    color-mix(in oklab, var(--primary) 4%, transparent) 14px
+  );
+}
+@utility bg-staff-hatch {
+  background-color: color-mix(in oklab, var(--card) 97%, var(--primary) 3%);
+  background-image: var(--staff-hatch);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-staff-hatch {
+    background-image: none;
+  }
 }
 [data-theme="chalk"], [data-theme="mint"] {
   --background: oklch(0.98 0.003 170);

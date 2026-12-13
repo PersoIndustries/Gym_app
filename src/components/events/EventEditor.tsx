@@ -37,7 +37,7 @@ export function EventEditor({ tenant, event, activities = [] }: { tenant: string
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar"),
   });
   return <>
-    <Button size="sm" variant={event ? "outline" : "default"} onClick={() => setOpen(true)}>{event ? <><Pencil className="mr-1 h-4 w-4" />Editar</> : <><Plus className="mr-1 h-4 w-4" />Evento</>}</Button>
+    <Button size="sm" variant="staff" onClick={() => setOpen(true)}>{event ? <><Pencil className="mr-1 h-4 w-4" />Editar</> : <><Plus className="mr-1 h-4 w-4" />Evento</>}</Button>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90vh] overflow-y-auto">
       <DialogHeader><DialogTitle>{event ? "Editar evento" : "Nuevo evento o carrera"}</DialogTitle></DialogHeader>
       <label className="text-sm">Título<Input value={f.title} placeholder="Open interno, HYROX Madrid…" onChange={e => setF({ ...f, title: e.target.value })} /></label>

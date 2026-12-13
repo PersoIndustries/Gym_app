@@ -68,7 +68,7 @@ export function ClassNotice({ classId, startsAt, scheduledAt, canWod, onDone }: 
   const wodOpen = canWod && new Date(startsAt) > new Date();
   const current: Mode = wodOpen ? mode : "message";
   return <Popover open={open} onOpenChange={setOpen}>
-    <PopoverTrigger asChild><Button className="mt-4 ml-2" size="sm" variant="outline"><BellRing className="mr-1 h-4 w-4"/>Avisar a los asistentes</Button></PopoverTrigger>
+    <PopoverTrigger asChild><Button className="mt-4 ml-2" size="sm" variant="staff"><BellRing className="mr-1 h-4 w-4"/>Avisar a los asistentes</Button></PopoverTrigger>
     <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] space-y-3">
       {wodOpen && <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="Tipo de aviso">
         <Button type="button" size="sm" role="radio" aria-checked={current === "wod"} variant={current === "wod" ? "default" : "outline"} onClick={() => setMode("wod")}>Entreno publicado</Button>

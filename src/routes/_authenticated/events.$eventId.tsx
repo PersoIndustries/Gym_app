@@ -67,7 +67,7 @@ function EventPage() {
         {e.scope === "community" && <Button size="sm" variant="outline" onClick={share}><Copy className="mr-1 h-4 w-4" />Invitar a un compañero</Button>}
         {e.origin === "external" && e.status === "published" && tenantId && <OwnershipRequest eventId={e.id} tenantId={tenantId} />}
         {canEdit && <EventEditor tenant={platformEdit ? e.tenant_id : tenantId} event={e} activities={platformEdit ? [] : activities} />}
-        {canEdit && <Button size="sm" variant="ghost" onClick={() => confirm("¿Borrar este evento?") && del.mutate()}><Trash2 className="h-4 w-4" /></Button>}
+        {canEdit && <Button size="sm" variant="staffDanger" onClick={() => confirm("¿Borrar este evento?") && del.mutate()}><Trash2 className="h-4 w-4" /></Button>}
       </div>
     </section>
     {tenantId && user && <section className="mt-5 space-y-3 border-b border-border pb-5">
