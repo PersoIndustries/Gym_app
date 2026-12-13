@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, Bell, CalendarClock, CheckCheck, CircleCheck, Megaphone, TriangleAlert, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Bell, CalendarClock, CheckCheck, CircleCheck, Megaphone, Shield, TriangleAlert, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSession } from "@/lib/auth/session";
-import { badgeLabel, INBOX_DAYS, noticeAge, noticeRoute, noticeTone, unreadNotices, type NoticeTone } from "@/lib/access/notifications";
+import { badgeLabel, INBOX_DAYS, isPlatformNotice, isStaffNotice, noticeAge, noticeRoute, noticeTone, unreadNotices, type NoticeTone } from "@/lib/access/notifications";
 import { inboxQuery, markNoticesRead } from "@/lib/data/notifications";
 
 const TONE: Record<NoticeTone, { icon: LucideIcon; box: string; label: string }> = {
@@ -56,17 +56,24 @@ export function NotificationBell() {
         {inbox.isError ? <div className="rounded-lg border border-dashed border-border p-5 text-center text-sm"><p role="alert" className="text-destructive">No se pudieron cargar los avisos.</p><Button variant="outline" size="sm" className="mt-3" onClick={() => inbox.refetch()}>Reintentar</Button></div>
           : inbox.isPending ? <p className="p-5 text-center text-sm text-muted-foreground">Cargando…</p>
           : list.length === 0 ? <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No tienes avisos esta semana. Aquí verás cancelaciones, plazas conseguidas y comunicados del gimnasio.</p>
-          : <ul className="-mx-2 min-h-0 flex-1 space-y-1 overflow-y-auto">{list.map((n) => {
-            const tone = TONE[noticeTone(n.kind)]; const Icon = tone.icon;
+          : <ul className="-mx-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto">{list.map((n) => {
+            const tone = TONE[noticeTone(n.kind)]; const Icon = tone.icon; const staff = isStaffNotice(n.kind); const platform = isPlatformNotice(n.kind);
+            const titleClass = platform ? "font-bold text-destructive" : staff ? `font-bold text-warning ${n.read_at ? "opacity-80" : ""}` : n.read_at ? "font-medium text-muted-foreground" : "font-bold";
             return <li key={n.id}>
-              <button type="button" onClick={() => openNotice(n)} className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-3 rounded-lg px-2 py-3 text-left ${n.read_at ? "" : "bg-primary/5"}`}>
-                <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${tone.box} ${n.read_at ? "opacity-60" : ""}`}><Icon className="h-4 w-4" /></span>
+              <button type="button" onClick={() => openNotice(n)} className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 rounded-lg px-2 py-2 text-left ${n.read_at ? "" : "bg-primary/5"}`}>
+                <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${tone.box} ${n.read_at ? "opacity-60" : ""}`}><Icon className="h-3.5 w-3.5" /></span>
                 <span className="min-w-0">
-                  <span className={`block break-words leading-snug ${n.read_at ? "font-medium text-muted-foreground" : "font-bold"}`}><span className="sr-only">{tone.label}: </span>{n.title}{!n.read_at && <span className="sr-only"> (sin leer)</span>}</span>
-                  <span className={`mt-1 block whitespace-pre-line break-words text-sm leading-relaxed ${n.read_at ? "text-muted-foreground" : "text-foreground/80"}`}>{n.body}</span>
-                  <span className="mt-1.5 block text-xs text-muted-foreground first-letter:uppercase">{noticeAge(n.created_at, now)}</span>
+                  <span className="flex items-start gap-2">
+                    <span className={`min-w-0 flex-1 break-words leading-snug ${titleClass}`}>
+                      <span className="sr-only">{tone.label}: {platform ? "Plataforma: " : staff ? "Gestión: " : ""}</span>
+                      {staff && <Shield className={`mr-1 inline h-3.5 w-3.5 -translate-y-px ${platform ? "text-destructive" : "text-warning"}`} aria-hidden title={platform ? "Plataforma" : "Gestión"} />}
+                      {n.title}{!n.read_at && <span className="sr-only"> (sin leer)</span>}
+                    </span>
+                    <span className="shrink-0 pt-0.5 text-xs text-muted-foreground first-letter:uppercase">{noticeAge(n.created_at, now)}</span>
+                  </span>
+                  <span className={`mt-1 line-clamp-2 whitespace-pre-line break-words text-sm leading-snug ${n.read_at ? "text-muted-foreground" : "text-foreground/80"}`}>{n.body}</span>
                 </span>
-                <span aria-hidden className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${n.read_at ? "bg-transparent" : "bg-primary"}`} />
+                <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read_at ? "bg-transparent" : "bg-primary"}`} />
               </button>
             </li>; })}</ul>}
       </DialogContent>

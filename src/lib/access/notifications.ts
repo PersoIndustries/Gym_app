@@ -1,4 +1,4 @@
-export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement" | "late_dropout" | "class_done" | "class_notice" | "join_request" | "join_approved";
+export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement" | "late_dropout" | "class_done" | "class_notice" | "join_request" | "join_approved" | "event_proposal";
 
 export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: NoticeKind; label: string; help: string }[] }[] = [
   { title: "Mis clases", items: [
@@ -24,6 +24,17 @@ export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: Notice
     { kind: "join_request", label: "Solicitudes de acceso", help: "Cuando alguien pide entrar en el gimnasio con un código que necesita aprobación. Solo llega a quien puede aceptar socios." },
   ] },
 ];
+
+/** Platform/ops kinds that never appear in mute prefs but are staff-only in the bell. */
+const PLATFORM_KINDS = new Set<string>(["event_proposal"]);
+const STAFF_KINDS = new Set<string>([
+  ...NOTICE_GROUPS.filter((g) => g.staff).flatMap((g) => g.items.map((i) => i.kind)),
+  ...PLATFORM_KINDS,
+]);
+/** True when the notice is for coaches/admins/platform ops, not for every member. */
+export const isStaffNotice = (kind: string) => STAFF_KINDS.has(kind);
+/** True when the notice is for platform super_admins (not box staff). */
+export const isPlatformNotice = (kind: string) => PLATFORM_KINDS.has(kind);
 
 /** Every notice is on unless the person turned it off. */
 export const isNoticeOn = (disabled: readonly string[], kind: NoticeKind) => !disabled.includes(kind);
@@ -97,7 +108,7 @@ export const inInbox = (iso: string, now: Date) => new Date(iso).getTime() >= in
 export type NoticeTone = "danger" | "warning" | "success" | "announce" | "info";
 const TONES: Record<string, NoticeTone> = {
   class_cancelled: "danger", late_dropout: "danger", class_at_risk: "warning", event_closing: "warning", class_notice: "warning",
-  waitlist_promoted: "success", class_done: "success", join_approved: "success", announcement: "announce", event_new: "announce", join_request: "announce",
+  waitlist_promoted: "success", class_done: "success", join_approved: "success", announcement: "announce", event_new: "announce", join_request: "announce", event_proposal: "announce",
 };
 /** How a notice is coloured in the bell: bad news, warnings, good news, gym messages, or plain information. */
 export const noticeTone = (kind: string): NoticeTone => TONES[kind] ?? "info";

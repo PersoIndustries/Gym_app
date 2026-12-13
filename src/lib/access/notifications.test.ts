@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcementError, classNoticeError, cleanClassNotice, CLASS_NOTICE_TEMPLATES, badgeLabel, inInbox, isNoticeOn, NOTICE_GROUPS, noticeAge, noticeRoute, noticeTone, setNotice, unreadNotices } from "./notifications";
+import { announcementError, classNoticeError, cleanClassNotice, CLASS_NOTICE_TEMPLATES, badgeLabel, inInbox, isNoticeOn, isPlatformNotice, isStaffNotice, NOTICE_GROUPS, noticeAge, noticeRoute, noticeTone, setNotice, unreadNotices } from "./notifications";
 
 describe("notification preferences", () => {
   it("has every notice on by default, including the class reminder and the Sunday summary", () => {
@@ -93,5 +93,17 @@ describe("notice inbox (bell)", () => {
     expect(NOTICE_GROUPS.find((g) => g.items.some((i) => i.kind === "join_approved"))?.staff).toBeUndefined();
     expect(noticeTone("join_approved")).toBe("success");
     expect(noticeTone("join_request")).toBe("announce");
+  });
+  it("marks coach, admin and platform notices as gestión in the bell", () => {
+    expect(isStaffNotice("late_dropout")).toBe(true);
+    expect(isStaffNotice("join_request")).toBe(true);
+    expect(isStaffNotice("event_proposal")).toBe(true);
+    expect(isStaffNotice("announcement")).toBe(false);
+    expect(isStaffNotice("event_new")).toBe(false);
+    expect(isStaffNotice("class_reminder")).toBe(false);
+    expect(noticeTone("event_proposal")).toBe("announce");
+    expect(isPlatformNotice("event_proposal")).toBe(true);
+    expect(isPlatformNotice("join_request")).toBe(false);
+    expect(isPlatformNotice("late_dropout")).toBe(false);
   });
 });
