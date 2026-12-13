@@ -1,5 +1,6 @@
 # Mejoras durante desarrollo
-- [ ] Eliminar clases con confirmación según inscritos y avisos personalizados de clase; comprobar permisos, destinatarios y borrado en cascada.
+- [x] Eliminar clases con confirmación según inscritos y avisos personalizados de clase; CLASS_NOTICES_OK (14 comprobaciones de permisos, destinatarios y borrado en cascada), 256 pruebas y compilación correcta.
+- [ ] Probar «Eliminar clase» y «Avisar a los asistentes» con sesión y recepción en móviles; bloqueado por sesión de Supabase externo no disponible para pruebas automáticas.
 - [ ] Aviso de pérdida y recuperación de conexión y pantalla de error en español; comprobar transiciones y reintento.
 - [x] Tope mensual de clases por cuota (mes natural), nota de lesiones y salud en el perfil y ficha del socio con asistencias; MONTHLY_MEDICAL_OK (16) y 232 pruebas pasan. Pantallas con sesión pendientes de prueba manual.
 - [x] Separar acceso a instalaciones de permiso de reserva, con días y franjas propios; validación SQL también para staff participante.

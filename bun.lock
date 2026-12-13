@@ -7,7 +7,7 @@
       "dependencies": {
         "@block65/webcrypto-web-push": "^2.0.0",
         "@hookform/resolvers": "^5.2.2",
-        "@lovable.dev/workflows-sdk": "0.0.0-dev.70",
+        "@lovable.dev/workflows-sdk": "0.0.0-dev.75",
         "@noble/curves": "^2.4.0",
         "@radix-ui/react-accordion": "^1.2.12",
         "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -202,7 +202,7 @@
 
     "@lovable.dev/vite-tanstack-config": ["@lovable.dev/vite-tanstack-config@2.28.0", "", { "dependencies": { "@tanstack/devtools-vite": "^0.8.1", "lightningcss": "^1.30.0" }, "peerDependencies": { "@tailwindcss/vite": ">=4.0.0", "@tanstack/react-start": ">=1.100.0", "@vitejs/plugin-react": ">=4.0.0", "nitro": ">=3.0.260603-beta", "vite": ">=5.0.0 <9.0.0", "vite-tsconfig-paths": ">=6.0.0" }, "optionalPeers": ["nitro"] }, "sha512-giWBrcfqkFOjBssoHlY+htbmRxrBFtl2dGYhIg+hTASrfahqAESkkVCoSWn02YmmTSofAGLeVG/51DrPUa11dg=="],
 
-    "@lovable.dev/workflows-sdk": ["@lovable.dev/workflows-sdk@0.0.0-dev.70", "", { "dependencies": { "@lovable.dev/ai-gateway": "^0.1.11", "@standard-schema/spec": "^1.1.0", "@tanstack/workflow-core": "0.0.4" }, "peerDependencies": { "typescript": ">=5.4", "vite": ">=7.3.1 <9" }, "optionalPeers": ["typescript", "vite"], "bin": { "lovable-workflows-generate-manifests": "./dist/cli/generate-manifests.js" } }, "sha512-39axkX/kybPIlKkD15MhZVH3YYaVmGgxlHAbHTHt3Vxa4xde3CCQjh2qCDkwBZF4gb55RYfuYkSAmKTkIZ5vkw=="],
+    "@lovable.dev/workflows-sdk": ["@lovable.dev/workflows-sdk@0.0.0-dev.75", "", { "dependencies": { "@lovable.dev/ai-gateway": ">=0.1.11 <1.0.0", "@standard-schema/spec": "^1.1.0", "@tanstack/workflow-core": "0.0.4" }, "peerDependencies": { "typescript": ">=5.4", "vite": ">=7.3.1 <9" }, "optionalPeers": ["typescript", "vite"], "bin": { "lovable-workflows-generate-manifests": "./dist/cli/generate-manifests.js" } }, "sha512-F/3U2RBoR1fYpIcK/noiKtWZfkot3FMgNLyHrV58NbqN3jiHFDTcenqscUzaRlir4R/fh2Qm0yVNswpGL/6c8Q=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.0", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^2.0.0-alpha.3", "@emnapi/runtime": "^2.0.0-alpha.3" } }, "sha512-kDoONqMa+VnZ4vvvu/ZUurpJ4gkZU57e7g69qpNgWhYcZFPUHZM2CEMKm+cG6ufDVALbjMvfmMjFVqaK7uEMnA=="],
 
