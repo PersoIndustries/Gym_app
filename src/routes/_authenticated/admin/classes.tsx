@@ -23,6 +23,7 @@ import { InfoHelp } from "@/components/InfoHelp";
 import { coachesQuery, activitiesQuery, eventsQuery } from "@/lib/data/gym";
 import { coachLabel } from "@/lib/access/coach";
 import { PersonAvatar } from "@/components/PersonAvatar";
+import { ActivityMark } from "@/components/ActivityMark";
 import { facilitiesQuery } from "@/lib/data/facilities";
 import { EXERCISE_UNITS, UNIT_LABEL, type ExerciseUnit, unitSupportsPercentRm } from "@/lib/training/units";
 
@@ -201,16 +202,22 @@ function Schedule({ tenantId }: { tenantId: string }) {
       </section>
       {[1, 2, 3, 4, 5, 6, 0].map((d) => { const rows = data.filter((t) => t.weekday === d); if (!rows.length) return null; return (
         <section key={d}><h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{WEEKDAYS[d]}</h3>
-          <div className="space-y-1.5">{rows.map((t) => (
+          <div className="space-y-1.5">{rows.map((t) => {
+            const activity = activities.find((a) => a.id === t.activity_type_id);
+            const coach = coachLabel(coaches, t.coach_id, t.coach_name);
+            return (
             <button key={t.id} type="button" onClick={() => startEdit(t)} className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm text-left transition-colors hover:border-primary/50 hover:bg-accent/30">
               <span className="w-12 shrink-0 font-display font-bold">{t.start_time.slice(0, 5)}</span>
+              <ActivityMark url={activity?.logo_url} name={activity?.name ?? t.title} className="h-8 w-8 shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{t.title}</p>
                 <p className="text-xs text-muted-foreground">{t.min_attendees}-{t.capacity} plazas · cierre {t.cancel_hours_before} h</p>
               </div>
-              <PersonAvatar name={coachLabel(coaches, t.coach_id, t.coach_name) ?? "Sin profesor"} url={coaches.find(c => c.user_id === t.coach_id)?.avatar_url ?? null} className="h-7 w-7 shrink-0" />
+              {coach && <PersonAvatar name={coach} url={coaches.find(c => c.user_id === t.coach_id)?.avatar_url ?? null} className="h-7 w-7 shrink-0" />}
               {!t.active && <Badge variant="secondary" className="shrink-0">Pausada</Badge>}
-            </button>))}</div></section>); })}
+            </button>
+            );
+          })}</div></section>); })}
 
       <Dialog open={open} onOpenChange={(v) => { if (!v) close(); else setOpen(true); }}>
         <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
