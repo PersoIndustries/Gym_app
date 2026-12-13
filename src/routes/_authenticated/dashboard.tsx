@@ -5,7 +5,7 @@ import { Camera, CalendarDays, ChevronRight, Megaphone } from "lucide-react";
 import { calendarEventsQuery } from "@/lib/data/events";
 import { Button } from "@/components/ui/button";
 import { isMyClass, isUpcomingEnrollment, recentFinished } from "@/lib/access/class-state";
-import { EMPTY_COUNTS, classesQuery, settingsQuery } from "@/lib/data/box";
+import { EMPTY_COUNTS, classesAheadQuery, classesQuery, settingsQuery } from "@/lib/data/box";
 import { GymNotices } from "@/components/GymNotices";
 import { atRisk, confirmed, occupied } from "@/lib/access/attendance";
 import { isBoxStaff, isPlatformRole, useSession } from "@/lib/auth/session";
@@ -20,6 +20,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 function Dashboard() {
   const { role, user, tenantId, tenantName, loading, memberships, platformRole } = useSession();
   const { data } = useQuery(classesQuery(tenantId, 0));
+  const { data: ahead } = useQuery(classesAheadQuery(tenantId, 10));
   const { data: events = [] } = useQuery(calendarEventsQuery(tenantId));
   const { data: prev } = useQuery(classesQuery(tenantId, -1));
   const { data: settings } = useQuery(settingsQuery(tenantId));
@@ -28,12 +29,12 @@ function Dashboard() {
   if (!memberships.length && !platformRole) return <Navigate to="/join" />;
   const name = (user?.user_metadata?.["full_name"] as string) || user?.email?.split("@")[0] || "atleta";
   const classes = data?.classes ?? [];
-  const cnt = (id: string) => data?.counts[id] ?? EMPTY_COUNTS;
+  const cnt = (id: string) => ahead?.counts[id] ?? data?.counts[id] ?? EMPTY_COUNTS;
   if (isBoxStaff(role)) {
     const today = classes.filter((c) => new Date(c.starts_at).toDateString() === new Date().toDateString());
     const risky = classes.filter((c) => atRisk(c, cnt(c.id)));
     const occ = today.reduce((a, c) => a + occupied(cnt(c.id)), 0); const cap = today.reduce((a, c) => a + c.capacity, 0);
-    const mineTeaching = classes
+    const mineTeaching = (ahead?.classes ?? [])
       .filter((c) => c.coach_id === user?.id && c.status !== "cancelled" && new Date(c.ends_at) > new Date())
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
       .slice(0, 6);
@@ -51,7 +52,7 @@ function Dashboard() {
               </Link>
             ))}</div>
           ) : (
-            <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">No tienes clases asignadas esta semana.</p>
+            <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">No tienes clases asignadas en los próximos días.</p>
           )}
         </section>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -63,7 +64,10 @@ function Dashboard() {
       </AppShell>
     );
   }
-  const upcoming = classes.filter((c) => isUpcomingEnrollment(c,data?.mine[c.id])).slice(0, 3);
+  const upcoming = (ahead?.classes ?? [])
+    .filter((c) => isUpcomingEnrollment(c, ahead?.mine[c.id]))
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+    .slice(0, 3);
   const done = settings?.photo_finish_enabled === false ? undefined : recentFinished(classes, data?.mine ?? {});
   const mineAll = { ...(prev?.mine ?? {}), ...(data?.mine ?? {}) };
   const last = [...(prev?.classes ?? []), ...classes].filter(c => isMyClass(mineAll[c.id]) && new Date(c.ends_at) <= new Date()).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 3);

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
 import { ClassCard } from "@/components/ClassCard";
-import { EMPTY_COUNTS, classesQuery } from "@/lib/data/box";
+import { EMPTY_COUNTS, classesAheadQuery, classesQuery } from "@/lib/data/box";
 import { useClassActions } from "@/lib/data/use-class-actions";
 import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
@@ -19,17 +19,20 @@ export const Route = createFileRoute("/_authenticated/my-classes")({ head: pageH
 function MyClasses() {
   const { tenantId, user } = useSession();
   const { data: plan } = useQuery(myPlanQuery(tenantId, user?.id));
-  const a = useQuery(classesQuery(tenantId, 0)); const b = useQuery(classesQuery(tenantId, 1));
+  const week = useQuery(classesQuery(tenantId, 0));
+  const ahead = useQuery(classesAheadQuery(tenantId, 10));
   const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
   const { book, leave, busy } = useClassActions();
-  const monthUsage = useMonthUsage(new Date(), new Date(Date.now() + 14 * 86400000));
+  const monthUsage = useMonthUsage(new Date(), new Date(Date.now() + 10 * 86400000));
   const p = useQuery(classesQuery(tenantId, -1));
   const { data: myEvents = [] } = useQuery(myEventsQuery(user?.id, tenantId));
   const [tab, setTab] = useState<"next" | "history">("next");
-  const history = [p.data, a.data].flatMap(d => d ? d.classes.filter(c => isMyClass(d.mine[c.id]) && new Date(c.ends_at) <= new Date()) : []).sort((x, y) => y.starts_at.localeCompare(x.starts_at));
+  const history = [p.data, week.data].flatMap(d => d ? d.classes.filter(c => isMyClass(d.mine[c.id]) && new Date(c.ends_at) <= new Date()) : []).sort((x, y) => y.starts_at.localeCompare(x.starts_at));
   const events = myEvents.flatMap(r => r.community_events && new Date(r.community_events.ends_at) > new Date() ? [{ ...r.community_events, intent: r.intent }] : []).sort((x, y) => x.starts_at.localeCompare(y.starts_at));
   const dateFmt = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const all = [a.data, b.data].flatMap((d) => (d ? d.classes.filter((c) => isUpcomingEnrollment(c, d.mine[c.id])).map((c) => ({ c, d })) : []));
+  const all = (ahead.data?.classes ?? [])
+    .filter((c) => isUpcomingEnrollment(c, ahead.data?.mine[c.id]))
+    .map((c) => ({ c, d: ahead.data! }));
   return (
     <AppShell title="Mi actividad">
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">{([["next","Próximas"],["history","Historial"]] as const).map(([k,l]) => <button key={k} onClick={() => setTab(k)} className={cn("rounded-md py-2 text-sm font-medium", tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>)}</div>

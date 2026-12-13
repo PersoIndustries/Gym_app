@@ -24,18 +24,39 @@ export function weekRange(offset = 0) {
   return { from: monday, to: end };
 }
 
+/** Ventana rodante desde ahora (p. ej. próximas reservas en el inicio). */
+export function rollingRange(daysAhead: number) {
+  const from = new Date();
+  const to = new Date(from.getTime() + daysAhead * 86_400_000);
+  return { from, to };
+}
+
+async function loadClassesInRange(tenantId: string, from: Date, to: Date) {
+  const classes = must<BoxClass[]>(await supabase.from("classes").select("*").eq("tenant_id", tenantId).gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()).order("starts_at"));
+  const att = must<{ class_id: string; going: number; maybe: number; not_going: number; waitlist: number }[]>(await supabase.rpc("class_attendance", { _tenant: tenantId, _from: from.toISOString(), _to: to.toISOString() }));
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("Inicia sesión");
+  const mine = must<MyEnrollment[]>(await supabase.from("class_enrollments").select("class_id, intent, status").eq("user_id", u.user.id).in("class_id", classes.map((c) => c.id).concat("00000000-0000-0000-0000-000000000000")));
+  const counts: Record<string, Counts> = {}; att.forEach((a) => (counts[a.class_id] = a));
+  return { classes, counts, mine: Object.fromEntries(mine.map((m) => [m.class_id, m])) as Record<string, MyEnrollment> };
+}
+
 export const classesQuery = (tenantId: string | null, offset = 0) => queryOptions({
   queryKey: ["classes", tenantId, offset], enabled: !!tenantId,
   queryFn: async () => {
     if (!tenantId) throw new Error("Selecciona un box");
     const { from, to } = weekRange(offset);
-    const classes = must<BoxClass[]>(await supabase.from("classes").select("*").eq("tenant_id", tenantId).gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()).order("starts_at"));
-    const att = must<{ class_id: string; going: number; maybe: number; not_going: number; waitlist: number }[]>(await supabase.rpc("class_attendance", { _tenant: tenantId, _from: from.toISOString(), _to: to.toISOString() }));
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) throw new Error("Inicia sesión");
-    const mine = must<MyEnrollment[]>(await supabase.from("class_enrollments").select("class_id, intent, status").eq("user_id", u.user.id).in("class_id", classes.map((c) => c.id).concat("00000000-0000-0000-0000-000000000000")));
-    const counts: Record<string, Counts> = {}; att.forEach((a) => (counts[a.class_id] = a));
-    return { classes, counts, mine: Object.fromEntries(mine.map((m) => [m.class_id, m])) as Record<string, MyEnrollment> };
+    return loadClassesInRange(tenantId, from, to);
+  },
+});
+
+/** Clases en los próximos `daysAhead` días (ahora → ahora+N), no semanas calendario. */
+export const classesAheadQuery = (tenantId: string | null, daysAhead = 10) => queryOptions({
+  queryKey: ["classes", tenantId, "ahead", daysAhead], enabled: !!tenantId,
+  queryFn: async () => {
+    if (!tenantId) throw new Error("Selecciona un box");
+    const { from, to } = rollingRange(daysAhead);
+    return loadClassesInRange(tenantId, from, to);
   },
 });
 
