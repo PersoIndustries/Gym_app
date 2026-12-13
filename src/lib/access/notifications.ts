@@ -1,4 +1,4 @@
-export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement" | "late_dropout" | "class_done" | "class_notice";
+export type NoticeKind = "class_reminder" | "waitlist_promoted" | "class_cancelled" | "class_at_risk" | "wod_published" | "weekly_digest" | "event_new" | "event_closing" | "announcement" | "late_dropout" | "class_done" | "class_notice" | "join_request" | "join_approved";
 
 export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: NoticeKind; label: string; help: string }[] }[] = [
   { title: "Mis clases", items: [
@@ -15,9 +15,13 @@ export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: Notice
     { kind: "announcement", label: "Comunicados del gimnasio", help: "Cuando la administración envía un mensaje a todos los socios." },
     { kind: "event_new", label: "Nuevos eventos", help: "Cuando se publica un evento del gimnasio o de la comunidad." },
     { kind: "event_closing", label: "Cierre de inscripciones", help: "5 días y 24 horas antes de un evento al que no te has apuntado." },
+    { kind: "join_approved", label: "Solicitud aceptada", help: "Cuando un gimnasio acepta tu solicitud para entrar." },
   ] },
   { title: "Si das clases", staff: true, items: [
     { kind: "late_dropout", label: "Bajas de última hora", help: "Cuando alguien se da de baja de tu clase en las dos horas anteriores. No dice quién." },
+  ] },
+  { title: "Si gestionas socios", staff: true, items: [
+    { kind: "join_request", label: "Solicitudes de acceso", help: "Cuando alguien pide entrar en el gimnasio con un código que necesita aprobación. Solo llega a quien puede aceptar socios." },
   ] },
 ];
 
@@ -58,6 +62,7 @@ export type NoticeRoute =
   | { to: "/events/$eventId"; params: { eventId: string } }
   | { to: "/calendar" }
   | { to: "/platform/events" }
+  | { to: "/admin/members" }
   | { to: "/dashboard" };
 /** Where tapping a notice leads: only known in-app screens, anything else goes to the home screen. */
 export function noticeRoute(url: string): NoticeRoute {
@@ -66,6 +71,7 @@ export function noticeRoute(url: string): NoticeRoute {
   const ev = /^\/events\/([0-9a-f-]{36})$/i.exec(url)?.[1];
   if (ev) return { to: "/events/$eventId", params: { eventId: ev } };
   if (url === "/platform/events") return { to: "/platform/events" };
+  if (url === "/admin/members") return { to: "/admin/members" };
   return url === "/calendar" ? { to: "/calendar" } : { to: "/dashboard" };
 }
 
@@ -91,7 +97,7 @@ export const inInbox = (iso: string, now: Date) => new Date(iso).getTime() >= in
 export type NoticeTone = "danger" | "warning" | "success" | "announce" | "info";
 const TONES: Record<string, NoticeTone> = {
   class_cancelled: "danger", late_dropout: "danger", class_at_risk: "warning", event_closing: "warning", class_notice: "warning",
-  waitlist_promoted: "success", class_done: "success", announcement: "announce", event_new: "announce",
+  waitlist_promoted: "success", class_done: "success", join_approved: "success", announcement: "announce", event_new: "announce", join_request: "announce",
 };
 /** How a notice is coloured in the bell: bad news, warnings, good news, gym messages, or plain information. */
 export const noticeTone = (kind: string): NoticeTone => TONES[kind] ?? "info";

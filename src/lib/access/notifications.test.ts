@@ -86,4 +86,12 @@ describe("notice inbox (bell)", () => {
   it("templates are only a start: the teacher must still complete them or they stay valid text", () => {
     for (const t of CLASS_NOTICE_TEMPLATES) expect(t.text.length).toBeLessThan(200);
   });
+  it("sends join requests to the members screen, only offered to staff, and welcomes as good news", () => {
+    expect(noticeRoute("/admin/members")).toEqual({ to: "/admin/members" });
+    expect(noticeRoute("/admin/plans")).toEqual({ to: "/dashboard" });
+    expect(NOTICE_GROUPS.find((g) => g.items.some((i) => i.kind === "join_request"))?.staff).toBe(true);
+    expect(NOTICE_GROUPS.find((g) => g.items.some((i) => i.kind === "join_approved"))?.staff).toBeUndefined();
+    expect(noticeTone("join_approved")).toBe("success");
+    expect(noticeTone("join_request")).toBe("announce");
+  });
 });
