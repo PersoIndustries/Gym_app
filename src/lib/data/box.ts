@@ -80,6 +80,7 @@ export const exercisesQuery = (tenantId: string | null) => queryOptions({
 
 export const settingsQuery = (tenantId: string | null) => queryOptions({
   queryKey: ["settings", tenantId], enabled: !!tenantId,
+  staleTime: 5 * 60_000,
   queryFn: async () => tenantId ? (await supabase.from("tenant_settings").select("*").eq("tenant_id", tenantId).maybeSingle()).data ?? { rounding_kg: 2.5, default_cancel_hours: 4, default_min_attendees: 3, facilities_enabled: false, photo_finish_enabled: true, plan_prices_visible: true, week_starts_on: DEFAULT_WEEK_STARTS_ON, coach_permissions: null } : null,
 });
 

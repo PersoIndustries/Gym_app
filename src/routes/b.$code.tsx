@@ -21,7 +21,7 @@ function BoxEntry() {
   const { code } = Route.useParams();
   const navigate = useNavigate();
   const { data: brand, isLoading } = useQuery(brandingByCodeQuery(code));
-  useApplyTheme(brand?.theme_preset);
+  useApplyTheme(brand?.theme_preset, code.toUpperCase());
   const go = () => { navigate({ to: "/auth", search: { code: code.toUpperCase() } }); };
   return (
     <div className="grid min-h-screen place-items-center bg-hero px-5">

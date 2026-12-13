@@ -10,6 +10,8 @@ import { AppCredit } from "./AppCredit";
 import { Logo } from "./Logo";
 import { RoleSwitcher } from "./RoleSwitcher";
 import { ScreenHelp } from "@/components/ScreenHelp";
+import { useApplyTheme } from "@/lib/brand/use-box-theme";
+import { DEFAULT_THEME } from "@/lib/brand/themes";
 
 const ITEMS = [{ to: "/platform", label: "Gimnasios", icon: Building2 }, { to: "/platform/events", label: "Eventos", icon: CalendarDays }, { to: "/codes", label: "Códigos", icon: Ticket }, { to: "/metrics", label: "Métricas", icon: BarChart3 }, { to: "/dev", label: "Dev / Roadmap", icon: Code2 }] as const;
 
@@ -18,6 +20,7 @@ export function ConsoleShell({ title, subtitle, children, action }: { title: str
   const navigate = useNavigate();
   const { platformRole, setView } = useSession();
   const [open, setOpen] = useState(false);
+  useApplyTheme(DEFAULT_THEME);
   // Entrar por enlace directo a /platform no pasaba por setView; alinear el contexto con la consola.
   useEffect(() => { setView("console"); }, [setView]);
   const { data: inbox } = useQuery(eventInboxQuery(platformRole === "super_admin"));

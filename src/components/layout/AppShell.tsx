@@ -24,7 +24,7 @@ export function AppShell({ title, children, action }: { title: string; children:
   const { data: settings } = useQuery(settingsQuery(tenantId));
   const showSpaces = facilitiesVisible(!!settings?.facilities_enabled, isBoxStaff(role));
   const brand = settings as { theme_preset?: string; logo_url?: string | null } | null | undefined;
-  useApplyTheme(brand?.theme_preset);
+  useApplyTheme(brand?.theme_preset, tenantId);
   const canToggle = realRole === "coach" || realRole === "admin";
   // Navegar primero: así el guard de /admin no intercepta el cambio de vista a mitad de render.
   const toggle = () => { const m = boxMode === "athlete" ? "staff" : "athlete"; setBoxMode(m); void navigate({ to: m === "staff" ? "/admin" : "/dashboard" }); };

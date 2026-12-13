@@ -16,6 +16,7 @@ import { enablePush, pushSupported } from "@/lib/data/notifications";
 import { requestPasswordReset } from "@/lib/data/passwords";
 import { pageHead } from "@/lib/seo";
 import { BrandImage } from "@/components/BrandImage";
+import { DEFAULT_THEME } from "@/lib/brand/themes";
 import { brandingByCodeQuery, useApplyTheme } from "@/lib/brand/use-box-theme";
 import { getPushKey } from "@/lib/push/push.functions";
 import { offerAppInstall } from "@/lib/pwa/install";
@@ -37,7 +38,7 @@ function AuthPage() {
   const getKey = useServerFn(getPushKey);
   const pendingCode = flow.code ?? null;
   const { data: brand } = useQuery(brandingByCodeQuery(pendingCode));
-  useApplyTheme(brand?.theme_preset);
+  useApplyTheme(brand?.theme_preset ?? (pendingCode ? undefined : DEFAULT_THEME), pendingCode?.toUpperCase());
   // One navigation path for login, immediate signup and callbacks, after real roles load.
   useEffect(() => {
     sessionStorage.removeItem("bf.next");
