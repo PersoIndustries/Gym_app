@@ -26,14 +26,21 @@ export function EventEditor({ tenant, event, activities = [] }: { tenant: string
     price: event?.price_cents != null ? String(event.price_cents / 100) : "", capacity: event?.capacity != null ? String(event.capacity) : "",
     categories: (event?.categories ?? ["RX", "Scaled"]).join(", "), activity_type_ids: event?.activity_type_ids ?? [], allowed_plan_ids: event?.allowed_plan_ids ?? [] as string[],
   }));
+  const askNotify = !event || event.status !== "published";
   const save = useMutation({
-    mutationFn: () => saveEvent(tenant, event?.id ?? null, {
+    mutationFn: (notify?: boolean) => saveEvent(tenant, event?.id ?? null, {
       title: f.title, description: f.description || null, location: f.location || null, url: f.url || null, kind: f.kind, format: f.format,
       scope: f.level === "box" ? "box" : "community", origin: f.level === "box" || f.level === "community" ? "gym" : f.level, starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString(),
       price_cents: f.price ? Math.round(Number(f.price.replace(",", ".")) * 100) : null, capacity: f.capacity ? Number(f.capacity) : null,
       categories: f.categories.split(",").map(s => s.trim()).filter(Boolean), activity_type_ids: f.activity_type_ids, allowed_plan_ids: f.level === "box" ? f.allowed_plan_ids : [],
-    }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["community-events"] }); qc.invalidateQueries({ queryKey: ["community-event"] }); setOpen(false); toast.success(tenant && f.level !== "box" && event?.status !== "published" ? "Guardado: se mostrará a la comunidad cuando se apruebe" : "Evento guardado"); },
+    }, notify),
+    onSuccess: (_d, notify) => {
+      qc.invalidateQueries({ queryKey: ["community-events"] }); qc.invalidateQueries({ queryKey: ["community-event"] }); setOpen(false);
+      if (tenant && f.level !== "box" && event?.status !== "published") toast.success("Guardado: se mostrará a la comunidad cuando se apruebe");
+      else if (notify === true) toast.success("Evento guardado · se avisará a los socios");
+      else if (notify === false) toast.success("Evento guardado · sin aviso");
+      else toast.success("Evento guardado");
+    },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar"),
   });
   return <>
@@ -62,7 +69,13 @@ export function EventEditor({ tenant, event, activities = [] }: { tenant: string
         {tenant && f.level === "external" && <span className="mt-1 block text-xs text-muted-foreground">Meowscle lo revisa. Una vez publicado queda sin dueño y solo Meowscle puede cambiarlo.</span>}
       </label>
       {tenant && f.level === "box" && plans.length > 0 && <fieldset className="text-sm"><legend className="mb-1">Quién puede apuntarse</legend><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant={f.allowed_plan_ids.length === 0 ? "default" : "outline"} onClick={() => setF({ ...f, allowed_plan_ids: [] })}>Todo el box</Button>{plans.map(p => { const on = f.allowed_plan_ids.includes(p.id); return <Button key={p.id} type="button" size="sm" variant={on ? "default" : "outline"} onClick={() => setF({ ...f, allowed_plan_ids: on ? f.allowed_plan_ids.filter(x => x !== p.id) : [...f.allowed_plan_ids, p.id] })}>{p.name}</Button>; })}</div><p className="mt-1 text-xs text-muted-foreground">Sin cuotas elegidas puede apuntarse cualquier socio del box. Los eventos de comunidad no piden cuota.</p></fieldset>}
-      <Button disabled={save.isPending || !f.title.trim()} onClick={() => save.mutate()}>Guardar evento</Button>
+      {askNotify ? <div className="space-y-2">
+        <p className="text-xs text-muted-foreground">Al publicarse, ¿avisamos a los socios en la campanita?</p>
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={save.isPending || !f.title.trim()} onClick={() => save.mutate(true)}>Guardar y avisar</Button>
+          <Button variant="outline" disabled={save.isPending || !f.title.trim()} onClick={() => save.mutate(false)}>Guardar sin avisar</Button>
+        </div>
+      </div> : <Button disabled={save.isPending || !f.title.trim()} onClick={() => save.mutate(undefined)}>Guardar evento</Button>}
     </DialogContent></Dialog>
   </>;
 }

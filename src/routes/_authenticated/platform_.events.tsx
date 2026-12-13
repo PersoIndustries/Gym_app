@@ -95,7 +95,7 @@ function EventsTab() {
   const [reject, setReject] = useState<{ id: string; title: string } | null>(null);
   const [remove, setRemove] = useState<{ id: string; title: string } | null>(null);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["community-events"] }); void qc.invalidateQueries({ queryKey: ["community-event"] }); };
-  const m = useMutation({ mutationFn: ({ id, ...patch }: { id: string; status?: string; featured?: boolean; review_note?: string | null }) => moderateEvent(id, patch), onSuccess: () => { refresh(); setReject(null); }, onError: err });
+  const m = useMutation({ mutationFn: ({ id, ...patch }: { id: string; status?: string; featured?: boolean; review_note?: string | null; notify_on_publish?: boolean }) => moderateEvent(id, patch), onSuccess: () => { refresh(); setReject(null); }, onError: err });
   const del = useMutation({ mutationFn: deleteEvent, onSuccess: () => { refresh(); setRemove(null); toast.success("Evento eliminado"); }, onError: err });
   const rows = filterEvents(data, { q }).filter(e => (!estado || e.status === estado) && (!nivel || levelOf(e) === nivel)).sort((a, b) => Number(b.status === "review") - Number(a.status === "review"));
   return <>
@@ -120,9 +120,15 @@ function EventsTab() {
           <Badge variant={e.status === "published" ? "default" : e.status === "review" ? "secondary" : "outline"}>{EVENT_STATUS_LABEL[e.status] ?? e.status}</Badge>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          {e.status === "review" && <><Button size="sm" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, status: "published" })}>Aprobar</Button><Button size="sm" variant="secondary" onClick={() => setReject({ id: e.id, title: e.title })}>Rechazar</Button></>}
+          {e.status === "review" && <>
+            <Button size="sm" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, status: "published", notify_on_publish: true })}>Aprobar y avisar</Button>
+            <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, status: "published", notify_on_publish: false })}>Aprobar sin avisar</Button>
+            <Button size="sm" variant="secondary" onClick={() => setReject({ id: e.id, title: e.title })}>Rechazar</Button>
+          </>}
           {level !== "box" && ["published", "hidden", "rejected"].includes(e.status) && <>
-            <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, status: e.status === "published" ? "hidden" : "published" })}>{e.status === "published" ? <><EyeOff className="mr-1 h-4 w-4" />Ocultar</> : <><Eye className="mr-1 h-4 w-4" />Publicar</>}</Button>
+            {e.status === "published"
+              ? <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, status: "hidden" })}><EyeOff className="mr-1 h-4 w-4" />Ocultar</Button>
+              : <><Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, status: "published", notify_on_publish: true })}><Eye className="mr-1 h-4 w-4" />Publicar y avisar</Button><Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, status: "published", notify_on_publish: false })}><Eye className="mr-1 h-4 w-4" />Publicar sin avisar</Button></>}
             <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ id: e.id, featured: !e.featured })}><Star className="mr-1 h-4 w-4" />{e.featured ? "Quitar destacado" : "Destacar"}</Button>
           </>}
           <EventEditor tenant={e.tenant_id} event={e} />

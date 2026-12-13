@@ -6,7 +6,6 @@ import type { EventIntent, ProposalInput } from "@/lib/access/events";
 
 export type CommunityEvent = Database["public"]["Tables"]["community_events"]["Row"];
 export type EventInput = Pick<CommunityEvent, "title" | "description" | "location" | "url" | "kind" | "format" | "scope" | "origin" | "starts_at" | "ends_at" | "price_cents" | "capacity" | "categories" | "activity_type_ids" | "allowed_plan_ids">;
-
 /** Eventos de comunidad publicados (público) + internos de mi box. */
 export const calendarEventsQuery = (tenant: string | null) => queryOptions({
   queryKey: ["community-events", tenant],
@@ -34,14 +33,17 @@ export const eventAttendeesQuery = (event: string, tenant: string | null) => que
 export const eventGoingCountQuery = (event: string) => queryOptions({ queryKey: ["event-going", event], queryFn: async () => { const r = await supabase.rpc("event_going_count", { _event: event }); if (r.error) throw r.error; return r.data ?? 0; } });
 export const myParticipationQuery = (event: string, user: string | undefined, tenant: string | null) => queryOptions({ queryKey: ["event-me", event, user, tenant], enabled: !!user && !!tenant, queryFn: async () => (await supabase.from("event_participants").select("*").eq("event_id", event).eq("user_id", user!).eq("tenant_id", tenant!).maybeSingle()).data });
 
-export async function saveEvent(tenant: string | null, id: string | null, e: EventInput) {
+export async function saveEvent(tenant: string | null, id: string | null, e: EventInput, notify?: boolean) {
   if (!e.title.trim()) throw new Error("Escribe un título");
   if (new Date(e.ends_at) < new Date(e.starts_at)) throw new Error("La fecha de fin es anterior al inicio");
-  if (id) assertOk(await supabase.from("community_events").update(e).eq("id", id));
-  else assertOk(await supabase.from("community_events").insert({ ...e, tenant_id: tenant }));
+  const row = { ...e, ...(notify === undefined ? {} : { notify_on_publish: notify }), ...(id ? {} : { tenant_id: tenant }) };
+  if (id) assertOk(await supabase.from("community_events").update(row as never).eq("id", id));
+  else assertOk(await supabase.from("community_events").insert(row as never));
 }
 export async function deleteEvent(id: string) { assertOk(await supabase.from("community_events").delete().eq("id", id)); }
-export async function moderateEvent(id: string, patch: { status?: string; featured?: boolean; review_note?: string | null }) { assertOk(await supabase.from("community_events").update(patch).eq("id", id)); }
+export async function moderateEvent(id: string, patch: { status?: string; featured?: boolean; review_note?: string | null; notify_on_publish?: boolean }) {
+  assertOk(await supabase.from("community_events").update(patch as never).eq("id", id));
+}
 export async function setParticipation(event: string, tenant: string, user: string, p: { intent: EventIntent; looking_for_partner: boolean; category: string | null; note: string | null }) {
   assertOk(await supabase.from("event_participants").upsert({ event_id: event, tenant_id: tenant, user_id: user, ...p }, { onConflict: "event_id,user_id,tenant_id" }));
 }
