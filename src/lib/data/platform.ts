@@ -190,10 +190,10 @@ export async function createPlatformTenant(input: { name: string; city: string; 
   if (r.error) throw r.error;
 }
 
-/** Borrado irreversible del box (cascada). Solo super_admin vía RLS. */
+/** Borrado irreversible del box (cascada). Staff de plataforma vía RLS. */
 export async function deletePlatformTenant(id: string) {
   const r = await supabase.from("tenants").delete().eq("id", id).select("id");
-  if (r.error) throw r.error;
+  if (r.error) throw new Error(r.error.message || "No se pudo eliminar el gimnasio");
   if (!r.data?.length) throw new Error("No se pudo eliminar el gimnasio");
 }
 

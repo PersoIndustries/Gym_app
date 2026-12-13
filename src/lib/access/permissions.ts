@@ -1,8 +1,9 @@
 // Mirror of SQL has_tenant_permission(): admin has everything; a coach without
 // a custom role uses tenant coach_permissions (null = COACH_DEFAULT); with a role, only its permissions.
-// Legacy umbrella permissions (classes.manage, attendance.manage) imply their granular children.
+// Legacy umbrella permissions (classes.manage, attendance.manage) imply their granular children,
+// except classes.create_delete which must be granted explicitly.
 export const PERMISSIONS = [
-  { key: "classes.manage", group: "Clases", label: "Gestión completa de clases y WOD", help: "Incluye todos los permisos de clases, WOD y ejercicios." },
+  { key: "classes.manage", group: "Clases", label: "Gestión completa de clases y WOD", help: "Incluye editar, programar WOD y ejercicios. No incluye crear ni borrar clases (eso va aparte)." },
   { key: "classes.create_delete", group: "Clases", label: "Crear y borrar clases", help: "Añadir o eliminar clases del calendario." },
   { key: "classes.edit_any", group: "Clases", label: "Editar cualquier clase", help: "Cambiar horario o aforo de todas las clases." },
   { key: "classes.edit_own", group: "Clases", label: "Editar sus clases", help: "Solo las clases donde es el profesor." },
@@ -68,7 +69,8 @@ export const COACH_DEFAULT: Permission[] = [
 
 function implied(perms: readonly string[], perm: string): boolean {
   if (perms.includes(perm)) return true;
-  if (perms.includes("classes.manage") && (perm.startsWith("classes.") || perm.startsWith("wod.") || perm === "exercises.manage" || perm === "levels.manage")) return true;
+  // create/delete stays explicit: unchecking it in Roles must actually block creating classes.
+  if (perms.includes("classes.manage") && perm !== "classes.create_delete" && (perm.startsWith("classes.") || perm.startsWith("wod.") || perm === "exercises.manage" || perm === "levels.manage")) return true;
   if (perms.includes("attendance.manage") && perm.startsWith("attendance.")) return true;
   return false;
 }

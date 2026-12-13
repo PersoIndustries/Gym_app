@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DevHomeRouteImport } from './routes/dev-home'
 import { Route as EmpezarRouteImport } from './routes/empezar'
+import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as PreciosRouteImport } from './routes/precios'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -77,6 +78,11 @@ const DevHomeRoute = DevHomeRouteImport.update({
 const EmpezarRoute = EmpezarRouteImport.update({
   id: '/empezar',
   path: '/empezar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactoRoute = ContactoRouteImport.update({
+  id: '/contacto',
+  path: '/contacto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreciosRoute = PreciosRouteImport.update({
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/dev-home': typeof DevHomeRoute
   '/empezar': typeof EmpezarRoute
+  '/contacto': typeof ContactoRoute
   '/precios': typeof PreciosRoute
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -343,6 +350,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/dev-home': typeof DevHomeRoute
   '/empezar': typeof EmpezarRoute
+  '/contacto': typeof ContactoRoute
   '/precios': typeof PreciosRoute
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -390,6 +398,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/dev-home': typeof DevHomeRoute
   '/empezar': typeof EmpezarRoute
+  '/contacto': typeof ContactoRoute
   '/precios': typeof PreciosRoute
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -438,6 +447,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/dev-home'
     | '/empezar'
+    | '/contacto'
     | '/precios'
     | '/privacidad'
     | '/reset-password'
@@ -484,6 +494,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/dev-home'
     | '/empezar'
+    | '/contacto'
     | '/precios'
     | '/privacidad'
     | '/reset-password'
@@ -530,6 +541,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/dev-home'
     | '/empezar'
+    | '/contacto'
     | '/precios'
     | '/privacidad'
     | '/reset-password'
@@ -578,6 +590,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   DevHomeRoute: typeof DevHomeRoute
   EmpezarRoute: typeof EmpezarRoute
+  ContactoRoute: typeof ContactoRoute
   PreciosRoute: typeof PreciosRoute
   PrivacidadRoute: typeof PrivacidadRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -625,6 +638,13 @@ declare module '@tanstack/react-router' {
       path: '/empezar'
       fullPath: '/empezar'
       preLoaderRoute: typeof EmpezarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contacto': {
+      id: '/contacto'
+      path: '/contacto'
+      fullPath: '/contacto'
+      preLoaderRoute: typeof ContactoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/precios': {
@@ -994,6 +1014,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   DevHomeRoute: DevHomeRoute,
   EmpezarRoute: EmpezarRoute,
+  ContactoRoute: ContactoRoute,
   PreciosRoute: PreciosRoute,
   PrivacidadRoute: PrivacidadRoute,
   ResetPasswordRoute: ResetPasswordRoute,

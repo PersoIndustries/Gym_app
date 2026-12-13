@@ -70,7 +70,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const boxRole: TenantRole = realRole && realRole !== "athlete" && boxMode === "athlete" ? "athlete" : realRole ?? "athlete";
     const role: AppRole = effView === "console" && platformRole ? platformRole : boxRole;
     const coachDefaults = active ? (q.data?.coachDefaults?.[active.tenant_id] ?? null) : null;
-    return { user, loading: !user || q.isLoading, memberships, platformRole, role, view: effView, setView, realRole, suspended: !!active?.suspended, boxMode, setBoxMode, tenantId: active?.tenant_id ?? null, tenantName: active?.tenant_name ?? null, setTenantId, refresh: () => void q.refetch(), can: (perm) => hasPermission(boxRole, active?.permissions ?? null, perm, coachDefaults) };
+    return { user, loading: !user || q.isLoading, memberships, platformRole, role, view: effView, setView, realRole, suspended: !!active?.suspended, boxMode, setBoxMode, tenantId: active?.tenant_id ?? null, tenantName: active?.tenant_name ?? null, setTenantId, refresh: () => void q.refetch(), can: (perm) => !active?.suspended && hasPermission(boxRole, active?.permissions ?? null, perm, coachDefaults) };
   }, [user, q.data, q.isLoading, storedTenant, view, boxMode]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

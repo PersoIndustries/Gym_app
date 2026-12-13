@@ -13,7 +13,7 @@ export function ViewPickerDialog() {
   const s = useSession();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: state => state.location.pathname });
-  const entryFlow = ["/auth", "/empezar", "/join", "/bienvenida", "/reset-password"].includes(pathname) || pathname.startsWith("/b/");
+  const entryFlow = ["/auth", "/empezar", "/contacto", "/join", "/bienvenida", "/reset-password"].includes(pathname) || pathname.startsWith("/b/");
   const [open, setOpen] = useState(false);
   const [remember, setRemember] = useState(false);
   const options = viewOptions(s.memberships, s.platformRole);

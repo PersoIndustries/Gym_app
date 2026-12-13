@@ -1,5 +1,3 @@
-import type { SaasPlanId } from "@/lib/access/saas-plans";
-
 export interface AuthFlow { intent?: string; code?: string; plan?: string; mode?: string }
 
 /** Only explicitly supported values can influence navigation; never accept a redirect URL. */
@@ -20,7 +18,8 @@ export function authCallbackUrl(origin: string, flow: AuthFlow): string {
 }
 
 export function authDestination(flow: AuthFlow, role: string | null, platformRole: string | null) {
-  if (flow.intent === "create_gym") return { to: "/empezar" as const, search: { plan: (flow.plan ?? "pro") as SaasPlanId } };
+  // Alta pública cerrada: la intención de crear box deriva a contacto (el alta real es consola).
+  if (flow.intent === "create_gym") return { to: "/contacto" as const };
   if (flow.code) return { to: "/join" as const, search: { code: flow.code } };
   if (platformRole) return { to: "/platform" as const };
   if (role) return { to: role === "athlete" ? "/dashboard" as const : "/admin" as const };

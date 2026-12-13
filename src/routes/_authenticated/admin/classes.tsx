@@ -55,7 +55,10 @@ function Week({ tenantId }: { tenantId: string }) {
   const qc = useQueryClient();
   const { data } = useQuery(classesQuery(tenantId, week));
   const gen = useMutation({
-    mutationFn: async () => ok<number>(await supabase.rpc("generate_week_classes", { _tenant: tenantId, _week_start: weekRange(week).from.toLocaleDateString("sv-SE") })),
+    mutationFn: async () => {
+      if (!can("classes.create_delete") || !can("classes.assign_coach")) throw new Error("No tienes permiso para crear la semana");
+      return ok<number>(await supabase.rpc("generate_week_classes", { _tenant: tenantId, _week_start: weekRange(week).from.toLocaleDateString("sv-SE") }));
+    },
     onSuccess: (n) => { toast.success(n ? `${n} ${n === 1 ? "clase creada" : "clases creadas"}` : "La semana ya estaba creada"); setConfirm(false); qc.invalidateQueries({ queryKey: ["classes"] }); }, onError: err,
   });
   const [confirm, setConfirm] = useState(false);
@@ -65,7 +68,9 @@ function Week({ tenantId }: { tenantId: string }) {
   return (
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {can("classes.create_delete") && <NewClass tenantId={tenantId} />}<Button variant="outline" onClick={() => setConfirm(true)} disabled={gen.isPending || !canGenerate}>Crear semana del {weekRange(week).from.toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</Button><InfoHelp label="Crear semana">Crea las clases a partir del horario fijo activo, sin duplicar las ya generadas. Los cambios en el horario fijo se aplican al generar nuevas clases.</InfoHelp>
+        {can("classes.create_delete") && <NewClass tenantId={tenantId} />}
+        {canGenerate && <Button variant="outline" onClick={() => setConfirm(true)} disabled={gen.isPending}>Crear semana del {weekRange(week).from.toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</Button>}
+        {canGenerate && <InfoHelp label="Crear semana">Crea las clases a partir del horario fijo activo, sin duplicar las ya generadas. Los cambios en el horario fijo se aplican al generar nuevas clases.</InfoHelp>}
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Clases</p><p className="font-display text-xl font-bold">{classes.length}</p></div>
@@ -128,6 +133,7 @@ function NewClass({ tenantId }: { tenantId: string }) {
   const [open, setOpen] = useState(false); const [f, setF] = useState(blank);
   const save = useMutation({
     mutationFn: async () => {
+      if (!can("classes.create_delete")) throw new Error("No tienes permiso para crear clases");
       const start = new Date(`${f.date}T${f.time}`);
       const problem = newClassError({ title: f.title, start, durationMin: f.duration, capacity: f.capacity, minAttendees: f.min });
       if (problem) throw new Error(problem);

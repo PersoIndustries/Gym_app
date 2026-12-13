@@ -21,6 +21,8 @@ import { hasPermission as hp } from "./permissions";
 import { test as t, expect as e } from "vitest";
 t("classes.manage implies granular class and WOD permissions", () => {
   e(hp("coach", ["classes.manage"], "wod.manage_own")).toBe(true);
+  e(hp("coach", ["classes.manage"], "classes.edit_any")).toBe(true);
+  e(hp("coach", ["classes.manage"], "classes.create_delete")).toBe(false);
   e(hp("coach", ["classes.manage"], "attendance.manage_own")).toBe(false);
 });
 t("granular own permission does not grant any", () => {
@@ -55,6 +57,10 @@ it("granular permissions open class management without the legacy umbrella", () 
   expect(hasClassManagement(check(["members.view"]))).toBe(false);
 });
 it("legacy permissions keep independent class and attendance rights", () => {
-  const permissions = classPermissions(check(["classes.manage", "attendance.manage"]), "teacher-a", "teacher-b");
+  const permissions = classPermissions(check(["classes.manage", "classes.create_delete", "attendance.manage"]), "teacher-a", "teacher-b");
   expect(Object.values(permissions).every(Boolean)).toBe(true);
+});
+it("classes.manage alone does not let a coach create or delete classes", () => {
+  expect(classPermissions(check(["classes.manage"]), "teacher-a", "teacher-b").createDelete).toBe(false);
+  expect(hasPermission("athlete", ["classes.create_delete"], "classes.create_delete")).toBe(false);
 });
