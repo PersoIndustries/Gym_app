@@ -14,6 +14,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { eventsQuery, plansQuery, saveEvent, deleteEvent, type GymEvent } from "@/lib/data/gym";
 import { closureError, closureLabel, dayClosure, emptyClosure, openPlanNames, sortClosures, type ClosureForm } from "@/lib/access/closures";
 import { dayKey, eventsOnDay, monthCells, monthKey, shiftMonth } from "@/lib/access/events";
+import { weekDayLabels } from "@/lib/access/calendar";
+import { normalizeWeekStartsOn, settingsQuery } from "@/lib/data/box";
 import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -25,6 +27,8 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("es-ES", { day: "numer
 function GymClosures() {
   const { tenantId } = useSession();
   const qc = useQueryClient();
+  const { data: settings } = useQuery(settingsQuery(tenantId));
+  const weekStartsOn = normalizeWeekStartsOn(settings?.week_starts_on);
   const { data: events = [], isError, isLoading } = useQuery(eventsQuery(tenantId));
   const { data: plans = [] } = useQuery(plansQuery(tenantId));
   const today = dayKey(new Date());
@@ -67,8 +71,8 @@ function GymClosures() {
     </div>
     {isError && <p role="alert" className="mb-3 text-destructive">No se pudieron cargar los cierres.</p>}
     <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border bg-border">
-      {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map(d => <div key={d} className="bg-background py-1.5 text-center text-xs font-medium text-muted-foreground">{d}</div>)}
-      {monthCells(ym).map((day, i) => {
+      {weekDayLabels(weekStartsOn).map(d => <div key={d} className="bg-background py-1.5 text-center text-xs font-medium text-muted-foreground">{d}</div>)}
+      {monthCells(ym, weekStartsOn).map((day, i) => {
         if (!day) return <div key={`gap-${i}`} className="bg-background" />;
         const state = dayClosure(events, day); const sel = day === selected;
         return <button key={day} type="button" aria-pressed={sel} onClick={() => setSelected(day)}

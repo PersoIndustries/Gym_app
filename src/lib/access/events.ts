@@ -1,4 +1,5 @@
 /** Reglas puras de eventos, niveles y reservas; la base de datos las aplica igual. */
+import { daysFromWeekStart, DEFAULT_WEEK_STARTS_ON, type WeekStartsOn } from "./calendar";
 export type EventScope = "box" | "community";
 export type EventIntent = "going" | "interested" | "not_going";
 export const EVENT_INTENT_LABEL: Record<EventIntent, string> = { going: "Voy", interested: "Me interesa", not_going: "No voy" };
@@ -87,11 +88,11 @@ export function shiftMonth(ym: string, delta: number): string {
   const [y = 0, m = 1] = ym.split("-").map(Number);
   return monthKey(new Date(y, m - 1 + delta, 1));
 }
-/** Casillas del mes empezando en lunes; null para los huecos anteriores al día 1. */
-export function monthCells(ym: string): (string | null)[] {
+/** Casillas del mes según el día de inicio de semana; null para los huecos anteriores al día 1. */
+export function monthCells(ym: string, weekStartsOn: WeekStartsOn = DEFAULT_WEEK_STARTS_ON): (string | null)[] {
   if (!validMonth(ym)) return [];
   const [y = 0, m = 1] = ym.split("-").map(Number);
-  const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+  const lead = daysFromWeekStart(new Date(y, m - 1, 1), weekStartsOn), days = new Date(y, m, 0).getDate();
   return [...Array<null>(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${ym}-${pad(i + 1)}`)];
 }
 /** Eventos que ocurren en un día (los de varios días aparecen en todos). */

@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/auth/session";
-import { EMPTY_COUNTS, classesQuery, weekRange } from "@/lib/data/box";
+import { EMPTY_COUNTS, classesQuery, normalizeWeekStartsOn, settingsQuery, weekRange } from "@/lib/data/box";
 import { facilitiesQuery } from "@/lib/data/facilities";
 import { activitiesQuery, coachesQuery } from "@/lib/data/gym";
 import { coachLabel } from "@/lib/access/coach";
@@ -37,8 +37,10 @@ function Rooms() {
   const [activityQ, setActivityQ] = useState("");
   const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
   const [editingRoomName, setEditingRoomName] = useState("");
-  const offset = Math.floor((day.getTime() - weekRange(0).from.getTime()) / (7 * 864e5));
-  const { data } = useQuery(classesQuery(tenantId, offset));
+  const { data: settings } = useQuery(settingsQuery(tenantId));
+  const weekStartsOn = normalizeWeekStartsOn(settings?.week_starts_on);
+  const offset = Math.floor((day.getTime() - weekRange(0, weekStartsOn).from.getTime()) / (7 * 864e5));
+  const { data } = useQuery(classesQuery(tenantId, offset, weekStartsOn));
   const { data: facilities = [] } = useQuery(facilitiesQuery(tenantId));
   const { data: activities = [] } = useQuery(activitiesQuery(tenantId));
   const { data: coaches = [] } = useQuery(coachesQuery(tenantId));

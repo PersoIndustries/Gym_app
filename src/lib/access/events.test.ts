@@ -116,6 +116,12 @@ describe("calendario público", () => {
     expect(safeMonth("no-vale", new Date(2027, 2, 9))).toBe("2027-03");
     expect(dayKey(new Date(2027, 2, 9))).toBe("2027-03-09");
   });
+  it("con domingo como inicio, el lead del mes cambia", () => {
+    expect(monthCells("2027-03", 0)[0]).toBe(null); // 1 marzo 2027 es lunes → un hueco
+    expect(monthCells("2027-03", 0)[1]).toBe("2027-03-01");
+    expect(monthCells("2027-05", 0)[0]).toBe(null); // 1 mayo 2027 es sábado
+    expect(monthCells("2027-05", 0).slice(0, 7)).toEqual([null, null, null, null, null, null, "2027-05-01"]);
+  });
 });
 
 describe("propuestas de organizadores externos", () => {

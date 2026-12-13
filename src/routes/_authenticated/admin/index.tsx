@@ -30,7 +30,7 @@ function AdminHome() {
     { to: "/admin/rooms", t: "Salas", d: "Calendario de salas", icon: LayoutGrid, show: (c) => c("rooms.view") || c("rooms.manage") },
     { to: "/spaces", t: "Espacios", d: "Sauna, pistas", icon: DoorOpen, show: (c, on) => on || c("facilities.manage") || c("facilities.approve") },
     { to: "/admin/notifications", t: "Notificaciones", d: "Comunicados a socios", icon: Megaphone, show: (c) => c("announcements.send") },
-    { to: "/admin/settings", t: "Ajustes", d: "Espacios, fotos y niveles", icon: Settings, show: (c) => c("settings.manage") || c("levels.manage") },
+    { to: "/admin/settings", t: "Ajustes", d: "Espacios, calendario y niveles", icon: Settings, show: (c) => c("settings.manage") || c("levels.manage") },
   ];
   const items = all.filter((i) => i.show(can, facilitiesOn));
   return (

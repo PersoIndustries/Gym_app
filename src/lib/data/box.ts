@@ -2,6 +2,9 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Counts, Intent } from "@/lib/access/attendance";
+import { daysFromWeekStart, DEFAULT_WEEK_STARTS_ON, type WeekStartsOn } from "@/lib/access/calendar";
+export type { WeekStartsOn };
+export { DEFAULT_WEEK_STARTS_ON, normalizeWeekStartsOn, weekDayLabels } from "@/lib/access/calendar";
 
 export type GroupFormat = "amrap" | "emom" | "for_time" | "rounds" | "sets";
 export interface WodGroup { key: string; format: GroupFormat; minutes?: number | null; rounds?: number | null; title?: string }
@@ -17,11 +20,11 @@ export interface Exercise { id: string; name: string; category: string; uses_loa
 export const EMPTY_COUNTS: Counts = { going: 0, maybe: 0, not_going: 0, waitlist: 0 };
 const must = <T,>(r: { data: unknown; error: unknown }) => { if (r.error) throw r.error; return r.data as T; };
 
-export function weekRange(offset = 0) {
-  const now = new Date(); const monday = new Date(now); monday.setHours(0, 0, 0, 0);
-  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7) + offset * 7);
-  const end = new Date(monday); end.setDate(monday.getDate() + 7);
-  return { from: monday, to: end };
+export function weekRange(offset = 0, weekStartsOn: WeekStartsOn = DEFAULT_WEEK_STARTS_ON) {
+  const now = new Date(); const start = new Date(now); start.setHours(0, 0, 0, 0);
+  start.setDate(now.getDate() - daysFromWeekStart(now, weekStartsOn) + offset * 7);
+  const end = new Date(start); end.setDate(start.getDate() + 7);
+  return { from: start, to: end };
 }
 
 /** Ventana rodante desde ahora (p. ej. próximas reservas en el inicio). */
@@ -41,11 +44,11 @@ async function loadClassesInRange(tenantId: string, from: Date, to: Date) {
   return { classes, counts, mine: Object.fromEntries(mine.map((m) => [m.class_id, m])) as Record<string, MyEnrollment> };
 }
 
-export const classesQuery = (tenantId: string | null, offset = 0) => queryOptions({
-  queryKey: ["classes", tenantId, offset], enabled: !!tenantId,
+export const classesQuery = (tenantId: string | null, offset = 0, weekStartsOn: WeekStartsOn = DEFAULT_WEEK_STARTS_ON) => queryOptions({
+  queryKey: ["classes", tenantId, offset, weekStartsOn], enabled: !!tenantId,
   queryFn: async () => {
     if (!tenantId) throw new Error("Selecciona un box");
-    const { from, to } = weekRange(offset);
+    const { from, to } = weekRange(offset, weekStartsOn);
     return loadClassesInRange(tenantId, from, to);
   },
 });
@@ -77,7 +80,7 @@ export const exercisesQuery = (tenantId: string | null) => queryOptions({
 
 export const settingsQuery = (tenantId: string | null) => queryOptions({
   queryKey: ["settings", tenantId], enabled: !!tenantId,
-  queryFn: async () => tenantId ? (await supabase.from("tenant_settings").select("*").eq("tenant_id", tenantId).maybeSingle()).data ?? { rounding_kg: 2.5, default_cancel_hours: 4, default_min_attendees: 3, facilities_enabled: false, photo_finish_enabled: true, plan_prices_visible: true, coach_permissions: null } : null,
+  queryFn: async () => tenantId ? (await supabase.from("tenant_settings").select("*").eq("tenant_id", tenantId).maybeSingle()).data ?? { rounding_kg: 2.5, default_cancel_hours: 4, default_min_attendees: 3, facilities_enabled: false, photo_finish_enabled: true, plan_prices_visible: true, week_starts_on: DEFAULT_WEEK_STARTS_ON, coach_permissions: null } : null,
 });
 
 export const myRmsQuery = () => queryOptions({
@@ -123,10 +126,10 @@ export async function saveRm(exerciseId: string, value: number | null, tenantId?
     recorded_on: new Date().toISOString().slice(0, 10),
   }, { onConflict: "user_id,exercise_id" }));
 }
-export const monthClassesQuery = (tenant: string | null, year: number, month: number) => queryOptions({ queryKey: ["classes", tenant, "month", year, month], enabled: !!tenant, queryFn: async () => {
+export const monthClassesQuery = (tenant: string | null, year: number, month: number, weekStartsOn: WeekStartsOn = DEFAULT_WEEK_STARTS_ON) => queryOptions({ queryKey: ["classes", tenant, "month", year, month, weekStartsOn], enabled: !!tenant, queryFn: async () => {
   if (!tenant) return { classes: [] as BoxClass[], counts: {} as Record<string, Counts>, mine: {} as Record<string, MyEnrollment> };
-  const from = new Date(year, month, 1); from.setDate(from.getDate()-((from.getDay()+6)%7));
-  const to = new Date(year, month + 1, 1); to.setDate(to.getDate()+((7-((to.getDay()+6)%7))%7));
+  const from = new Date(year, month, 1); from.setDate(from.getDate() - daysFromWeekStart(from, weekStartsOn));
+  const to = new Date(year, month + 1, 1); to.setDate(to.getDate() + ((7 - daysFromWeekStart(to, weekStartsOn)) % 7));
   const classes = must<BoxClass[]>(await supabase.from("classes").select("*").eq("tenant_id", tenant).gte("starts_at", from.toISOString()).lt("starts_at", to.toISOString()).order("starts_at"));
   const att = must<(Counts & { class_id: string })[]>(await supabase.rpc("class_attendance", { _tenant: tenant, _from: from.toISOString(), _to: to.toISOString() }));
   const { data } = await supabase.auth.getUser(); if (!data.user) throw new Error("Inicia sesión");

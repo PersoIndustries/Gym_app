@@ -1792,6 +1792,7 @@ export type Database = {
           tenant_id: string
           theme_preset: string
           updated_at: string
+          week_starts_on: number
         }
         ComputedFields: never
         Insert: {
@@ -1807,6 +1808,7 @@ export type Database = {
           tenant_id: string
           theme_preset?: string
           updated_at?: string
+          week_starts_on?: number
         }
         Update: {
           coach_permissions?: string[] | null
@@ -1821,6 +1823,7 @@ export type Database = {
           tenant_id?: string
           theme_preset?: string
           updated_at?: string
+          week_starts_on?: number
         }
         Relationships: [
           {

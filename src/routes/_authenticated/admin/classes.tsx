@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, settingsQuery, templatesQuery, weekRange } from "@/lib/data/box";
+import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, normalizeWeekStartsOn, settingsQuery, templatesQuery, weekRange } from "@/lib/data/box";
 import { confirmed, occupied } from "@/lib/access/attendance";
 import { newClassError, weekPlan } from "@/lib/access/class-state";
 import { useSession } from "@/lib/auth/session";
@@ -53,11 +53,13 @@ function Week({ tenantId }: { tenantId: string }) {
   const [week, setWeek] = useState(0);
   const { can } = useSession(); const canGenerate = can("classes.create_delete") && can("classes.assign_coach");
   const qc = useQueryClient();
-  const { data } = useQuery(classesQuery(tenantId, week));
+  const { data: settings } = useQuery(settingsQuery(tenantId));
+  const weekStartsOn = normalizeWeekStartsOn(settings?.week_starts_on);
+  const { data } = useQuery(classesQuery(tenantId, week, weekStartsOn));
   const gen = useMutation({
     mutationFn: async () => {
       if (!can("classes.create_delete") || !can("classes.assign_coach")) throw new Error("No tienes permiso para crear la semana");
-      return ok<number>(await supabase.rpc("generate_week_classes", { _tenant: tenantId, _week_start: weekRange(week).from.toLocaleDateString("sv-SE") }));
+      return ok<number>(await supabase.rpc("generate_week_classes", { _tenant: tenantId, _week_start: weekRange(week, weekStartsOn).from.toLocaleDateString("sv-SE") }));
     },
     onSuccess: (n) => { toast.success(n ? `${n} ${n === 1 ? "clase creada" : "clases creadas"}` : "La semana ya estaba creada"); setConfirm(false); qc.invalidateQueries({ queryKey: ["classes"] }); }, onError: err,
   });
@@ -69,7 +71,7 @@ function Week({ tenantId }: { tenantId: string }) {
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {can("classes.create_delete") && <NewClass tenantId={tenantId} />}
-        {canGenerate && <Button variant="outline" onClick={() => setConfirm(true)} disabled={gen.isPending}>Crear semana del {weekRange(week).from.toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</Button>}
+        {canGenerate && <Button variant="outline" onClick={() => setConfirm(true)} disabled={gen.isPending}>Crear semana del {weekRange(week, weekStartsOn).from.toLocaleDateString("es-ES",{day:"numeric",month:"short"})}</Button>}
         {canGenerate && <InfoHelp label="Crear semana">Crea las clases a partir del horario fijo activo, sin duplicar las ya generadas. Los cambios en el horario fijo se aplican al generar nuevas clases.</InfoHelp>}
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
@@ -79,18 +81,18 @@ function Week({ tenantId }: { tenantId: string }) {
       </div>
       {classes.length === 0 && <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No hay clases esta semana. Crea una clase suelta o genera la semana desde el horario fijo.</p>}
       <GymCalendar staff onWeekChange={setWeek} />
-      {confirm && <WeekConfirm tenantId={tenantId} week={week} existing={data?.classes} pending={gen.isPending} onClose={() => setConfirm(false)} onConfirm={() => gen.mutate()} />}
+      {confirm && <WeekConfirm tenantId={tenantId} week={week} weekStartsOn={weekStartsOn} existing={data?.classes} pending={gen.isPending} onClose={() => setConfirm(false)} onConfirm={() => gen.mutate()} />}
     </div>
   );
 }
 
 const PLAN_NOTE = { new: "", exists: "Ya creada", closed: "Cierre" };
-function WeekConfirm({ tenantId, week, existing, pending, onClose, onConfirm }: { tenantId: string; week: number; existing: { template_id?: string | null; starts_at: string }[] | undefined; pending: boolean; onClose: () => void; onConfirm: () => void }) {
+function WeekConfirm({ tenantId, week, weekStartsOn, existing, pending, onClose, onConfirm }: { tenantId: string; week: number; weekStartsOn: 0 | 1; existing: { template_id?: string | null; starts_at: string }[] | undefined; pending: boolean; onClose: () => void; onConfirm: () => void }) {
   const { can } = useSession();
   const templates = useQuery(templatesQuery(tenantId));
   const closures = useQuery(eventsQuery(tenantId));
   const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
-  const { from, to } = weekRange(week); const last = new Date(to); last.setDate(to.getDate() - 1);
+  const { from, to } = weekRange(week, weekStartsOn); const last = new Date(to); last.setDate(to.getDate() - 1);
   const fmt = (d: Date) => d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   const ready = !!templates.data && !!closures.data && !!existing;
   const failed = templates.isError || closures.isError;
