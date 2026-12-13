@@ -5,6 +5,7 @@ import { ActivityMark } from "@/components/ActivityMark";
 import { Camera, CalendarDays, ChevronRight, Megaphone } from "lucide-react";
 import { calendarEventsQuery } from "@/lib/data/events";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { isMyClass, isUpcomingEnrollment, recentFinished } from "@/lib/access/class-state";
 import { EMPTY_COUNTS, classesAheadQuery, classesQuery, settingsQuery } from "@/lib/data/box";
 import { activitiesQuery } from "@/lib/data/gym";
@@ -15,8 +16,19 @@ import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({ head: pageHead("Inicio", "Tu resumen del box."), component: Dashboard });
 
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-display text-2xl font-bold">{value}</p></div>;
+function Stat({ label, value, help }: { label: string; value: string | number; help: string }) {
+  return <Popover>
+    <PopoverTrigger asChild>
+      <button type="button" className="w-full rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="mt-1 font-display text-2xl font-bold">{value}</p>
+      </button>
+    </PopoverTrigger>
+    <PopoverContent className="max-w-[calc(100vw-2rem)] text-sm" side="top" align="start">
+      <p className="mb-1 font-semibold">{label}</p>
+      <p className="text-muted-foreground">{help}</p>
+    </PopoverContent>
+  </Popover>;
 }
 
 function Dashboard() {
@@ -42,17 +54,23 @@ function Dashboard() {
       .filter((c) => c.coach_id === user?.id && c.status !== "cancelled" && new Date(c.ends_at) > new Date())
       .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
       .slice(0, 6);
+    const mineAttending = (ahead?.classes ?? [])
+      .filter((c) => c.coach_id !== user?.id && isUpcomingEnrollment(c, ahead?.mine[c.id]))
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+      .slice(0, 6);
     const whenStaff = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
     return (
       <AppShell title={tenantName ?? "Panel del box"}>
         <GymNotices tenantId={tenantId} />
         <section className="mt-4">
-          <h2 className="mb-3 font-semibold">Tus clases</h2>
+          <h2 className="mb-3 font-semibold">Clases que impartes</h2>
           {mineTeaching.length ? (
             <div className="space-y-2">{mineTeaching.map((c) => {
               const activity = activityOf(c.activity_type_id);
               return (
-              <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="flex items-center justify-between gap-3 rounded-lg border border-border border-l-4 border-l-primary bg-card p-4 hover:border-primary">
+              <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="relative flex items-center justify-between gap-3 overflow-hidden rounded-lg border border-border border-l-4 border-l-primary bg-card p-4 hover:border-primary">
+                {isToday(c.starts_at) && <span className="absolute right-0 top-0 rounded-bl-md rounded-tr-lg bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">Hoy</span>}
                 <span className="flex min-w-0 items-center gap-3"><ActivityMark url={activity?.logo_url} name={activity?.name ?? c.title} className="h-10 w-10 shrink-0"/><span className="min-w-0"><span className="block truncate font-semibold">{c.title}</span><span className="block text-sm capitalize text-muted-foreground">{whenStaff(c.starts_at)} · {confirmed(cnt(c.id))}/{c.min_attendees} mín. · {occupied(cnt(c.id))}/{c.capacity} plazas</span></span></span>
                 <span className="shrink-0 text-xs font-medium text-primary">Abrir</span>
               </Link>
@@ -61,12 +79,32 @@ function Dashboard() {
             <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">No tienes clases asignadas en los próximos días.</p>
           )}
         </section>
+        <section className="mt-6">
+          <h2 className="mb-3 font-semibold">Clases a las que asistes</h2>
+          {mineAttending.length ? (
+            <div className="space-y-2">{mineAttending.map((c) => {
+              const activity = activityOf(c.activity_type_id);
+              const wait = ahead?.mine[c.id]?.status === "waitlist";
+              return (
+              <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="relative flex items-center justify-between gap-3 overflow-hidden rounded-lg border border-border bg-card p-4 hover:border-primary">
+                {isToday(c.starts_at) && <span className="absolute right-0 top-0 rounded-bl-md rounded-tr-lg bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">Hoy</span>}
+                <span className="flex min-w-0 items-center gap-3"><ActivityMark url={activity?.logo_url} name={activity?.name ?? c.title} className="h-10 w-10 shrink-0"/><span className="min-w-0"><span className="block truncate font-semibold">{c.title}</span><span className="block text-sm capitalize text-muted-foreground">{whenStaff(c.starts_at)}{wait ? " · En espera" : ""}</span></span></span>
+                <span className="shrink-0 text-xs font-medium text-primary">Abrir</span>
+              </Link>
+            );})}</div>
+          ) : (
+            <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">No tienes reservas como alumno en los próximos días.</p>
+          )}
+        </section>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Clases hoy" value={today.length} /><Stat label="Clases semana" value={classes.length} /><Stat label="En riesgo de cancelarse" value={risky.length} /><Stat label="Ocupación hoy" value={`${cap ? Math.round((occ / cap) * 100) : 0}%`} />
+          <Stat label="Clases hoy" value={today.length} help="Cuántas clases del gimnasio empiezan hoy (incluye canceladas). Es el día natural de tu zona horaria." />
+          <Stat label="Clases semana" value={classes.length} help="Clases programadas en la semana en curso del calendario del box (desde el día de inicio de semana hasta el siguiente)." />
+          <Stat label="En riesgo de cancelarse" value={risky.length} help="Clases de esta semana aún no empezadas, con estado programado, que no llegan al mínimo de «Asistiré» y están dentro de la ventana de cancelación automática más 12 horas de margen." />
+          <Stat label="Ocupación hoy" value={`${cap ? Math.round((occ / cap) * 100) : 0}%`} help="Suma de plazas con «Asistiré» en las clases de hoy, dividida entre la suma de aforos de esas mismas clases. «Dudas» y lista de espera no cuentan como ocupadas." />
         </div>
         {risky.length > 0 && <section className="mt-6"><h2 className="mb-2 font-semibold">Clases sin mínimo</h2><div className="space-y-2">{risky.map((c) => (
           <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="flex justify-between rounded-lg border border-warning/50 bg-card px-4 py-3 text-sm"><span>{c.title} · {new Date(c.starts_at).toLocaleString("es-ES", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</span><span>{confirmed(cnt(c.id))}/{c.min_attendees}</span></Link>))}</div></section>}
-        <div className="mt-6 flex flex-wrap gap-2"><Button asChild><Link to="/admin/classes">Gestionar clases</Link></Button><Button asChild variant="secondary"><Link to="/admin/members">Socios</Link></Button><Button asChild variant="secondary"><Link to="/admin/plans">Cuotas</Link></Button></div>
+        <div className="mt-6 flex flex-wrap gap-2"><Button asChild><Link to="/admin/classes">Gestionar clases</Link></Button><Button asChild variant="secondary"><Link to="/admin/members">Socios</Link></Button></div>
       </AppShell>
     );
   }
@@ -79,6 +117,7 @@ function Dashboard() {
   const last = [...(prev?.classes ?? []), ...classes].filter(c => isMyClass(mineAll[c.id]) && new Date(c.ends_at) <= new Date()).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).slice(0, 3);
   const nextEvent = events.find(e => new Date(e.ends_at) > new Date() && (e.status === "published" || e.status === "approved"));
   const when = (iso: string) => new Date(iso).toLocaleString("es-ES", { weekday: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
   return (
     <AppShell title={`Hola, ${name}`}>
       <GymNotices tenantId={tenantId} />
@@ -87,7 +126,8 @@ function Dashboard() {
       {upcoming.length ? <div className="space-y-2">{upcoming.map((c) => {
         const activity = activityOf(c.activity_type_id);
         return (
-          <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 hover:border-primary">
+          <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="relative flex items-center gap-3 overflow-hidden rounded-lg border border-border bg-card p-4 hover:border-primary">
+            {isToday(c.starts_at) && <span className="absolute right-0 top-0 rounded-bl-md rounded-tr-lg bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">Hoy</span>}
             <ActivityMark url={activity?.logo_url} name={activity?.name ?? c.title} className="h-10 w-10 shrink-0"/>
             <span className="min-w-0"><span className="block truncate font-semibold">{c.title}{c.status === "cancelled" && " · Cancelada"}</span><span className="block text-sm capitalize text-muted-foreground">{new Date(c.starts_at).toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" })} · ver WOD</span></span>
           </Link>
