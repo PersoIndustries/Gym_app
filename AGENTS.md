@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Class deletion uses the existing permission-protected delete with a database trigger to retire stale notices and notify upcoming attendees; custom class notices use authenticated SQL with class management checks, a serialized rate guard and a distinct preference; why: confirmations are presentation, not authorization, and attendees must receive the same state on every surface.
 - Connection status is read after hydration through `useConnectionStatus`; the root shell shows network notices and the error boundary offers retry without caching private data offline; why: recover from connectivity failures without hydration mismatch or changing PWA storage.
 - Every tenant-owned table carries `tenant_id` and is protected by RLS via `is_tenant_member`/`has_tenant_role`; why: real multi-tenancy from day one.
 - Tenant roles live in `tenant_members`, platform roles in `platform_roles`, never on profiles; why: prevents privilege escalation.

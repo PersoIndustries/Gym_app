@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { flushPush } from "@/lib/push/push.functions";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,12 +17,15 @@ export function DeleteClass({ cls, attendees, canCancel }: { cls: { id: string; 
   const [ack, setAck] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const flush = useServerFn(flushPush);
   const impact = deleteImpact(cls, attendees);
   const remove = useMutation({
     mutationFn: () => deleteClass(cls.id),
     onSuccess: async () => {
       toast.success("Clase eliminada");
       setOpen(false);
+      flush({ data: {} }).catch(() => undefined);
+      qc.invalidateQueries({ queryKey: ["my-plan"] });
       await navigate({ to: "/calendar" });
       qc.removeQueries({ queryKey: ["class", cls.id] });
       qc.invalidateQueries({ queryKey: ["classes"] });
@@ -31,7 +36,7 @@ export function DeleteClass({ cls, attendees, canCancel }: { cls: { id: string; 
   return <>
     <Button className="mt-4 ml-2 text-destructive hover:text-destructive" size="sm" variant="ghost" onClick={() => { setAck(false); setOpen(true); }}><Trash2 className="mr-1 h-4 w-4"/>Eliminar clase</Button>
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent>
+      <DialogContent className="max-h-[88vh] overflow-y-auto">
         <DialogHeader><DialogTitle>¿Eliminar «{cls.title}»?</DialogTitle><DialogDescription>{new Date(cls.starts_at).toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</DialogDescription></DialogHeader>
         <ul className="list-disc space-y-2 pl-5 text-sm">{impact.lines.map((l) => <li key={l}>{l}</li>)}</ul>
         {impact.suggestCancel && canCancel && <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">Si la clase se suspende por un imprevisto, es mejor «Cancelar clase»: avisa igualmente y queda visible como cancelada. Elimina solo las creadas por error o duplicadas.</p>}
