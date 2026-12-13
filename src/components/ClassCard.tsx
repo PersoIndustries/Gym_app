@@ -17,7 +17,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleTimeString("es-ES", { hour: "
 const mins = (c: BoxClass) => Math.round((new Date(c.ends_at).getTime() - new Date(c.starts_at).getTime()) / 60000);
 
 /** manage: tarjeta de edición (toda clicable, sin botones de asistencia). */
-export function ClassCard({ c, counts, mine, blockedReason, onIntent, busy, coachAvatar, manage = false }: {
+export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, busy, coachAvatar, manage = false }: {
   c: BoxClass; counts: Counts; mine?: MyEnrollment | undefined; blockedReason?: string | undefined;
   onIntent: (i: Intent) => void; onLeave: () => void; busy?: boolean;
   coachAvatar?: string | null | undefined; manage?: boolean;
@@ -68,11 +68,14 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, busy, coac
       {!cancelled && !past && risk && <p className="mt-2 flex items-start gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3 shrink-0"/>Mínimo pendiente · revisión {c.cancel_hours_before} h antes</p>}
       {!cancelled && !past && (
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {INTENTS.map((i) => (
-            <Button key={i} variant="outline" aria-pressed={mine?.intent === i} disabled={busy || cancelled || past || (i === "going" && disabled)} onClick={() => onIntent(i)}
-              className={cn("min-h-9 px-3 text-sm font-medium", mine?.intent === i ? cn(INTENT_STYLE[i], "ring-1 ring-current") : "border-border bg-transparent text-muted-foreground")}>
+          {INTENTS.map((i) => {
+            const selected = mine?.intent === i;
+            return (
+            <Button key={i} variant="outline" aria-pressed={selected} disabled={busy || cancelled || past || (i === "going" && disabled && !selected)} onClick={() => selected ? onLeave() : onIntent(i)}
+              className={cn("min-h-9 px-3 text-sm font-medium", selected ? cn(INTENT_STYLE[i], "ring-1 ring-current") : "border-border bg-transparent text-muted-foreground")}>
               {INTENT_LABEL[i]}{!mine && full && i === "going" ? " (espera)" : ""}
-            </Button>))}
+            </Button>);
+          })}
         </div>)}
     </div>
   );
