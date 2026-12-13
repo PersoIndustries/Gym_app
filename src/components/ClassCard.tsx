@@ -34,49 +34,79 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
   const risk = atRisk(c, counts);
   const disabled = busy || cancelled || past || !!blockedReason;
   const teaching = !!user?.id && c.coach_id === user.id;
-  const header = <>
-    <div className="flex min-w-0 items-center gap-3 pr-20">
-      <div className="shrink-0"><p className="font-display text-xl font-bold leading-none">{fmt(c.starts_at)}</p><p className="mt-1 text-xs text-muted-foreground">{mins(c)} min</p></div>
-      <ActivityMark url={activity?.logo_url} name={activity?.name ?? c.title} className="h-10 w-10 shrink-0"/>
-      <p className="min-w-0 break-words font-display text-base font-bold leading-tight">{c.title}</p>
-    </div>
-    <p className="mt-2 text-xs text-muted-foreground">{occupied(counts)}/{c.capacity} plazas · {confirmed(counts)}/{c.min_attendees} mín.</p>
-  </>;
+  const my = isMyClass(mine);
+  const wait = mine?.status === "waitlist";
+  const topBadges = my || teaching;
+  const plazas = `${occupied(counts)}/${c.capacity} · ${confirmed(counts)}/${c.min_attendees} mín.`;
   const tag = <span className={cn("absolute right-0 top-0 rounded-bl-md rounded-tr-lg px-2 py-0.5 text-[11px] font-medium", STATE_STYLE[state])}>{STATE_LABEL[state]}</span>;
-  const box = cn("relative block overflow-hidden rounded-lg border border-border bg-card p-4", cancelled && "opacity-60");
+  const box = cn("relative overflow-hidden rounded-lg border border-border bg-card p-3", cancelled && "opacity-60");
+  const timeCol = (
+    <div className="w-12 shrink-0 text-center">
+      <p className="font-display text-lg font-bold leading-none">{fmt(c.starts_at)}</p>
+      <p className="mt-0.5 text-[10px] text-muted-foreground">{mins(c)} min</p>
+    </div>
+  );
+  const mark = <ActivityMark url={activity?.logo_url} name={activity?.name ?? c.title} className="h-12 w-12 shrink-0" />;
+  const alerts = <>
+    {cancelled && c.cancelled_reason && <p className="mt-1.5 text-xs text-destructive">{c.cancelled_reason}</p>}
+    {!cancelled && !past && risk && <p className="mt-1.5 flex items-start gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3 shrink-0" />Mínimo pendiente · revisión {c.cancel_hours_before} h antes</p>}
+  </>;
+
   if (manage) return (
-    <Link to="/class/$classId" params={{ classId: c.id }} className={cn(box, teaching && "pt-6 border-l-4 border-l-primary", "transition-colors hover:border-primary")}>
+    <Link to="/class/$classId" params={{ classId: c.id }} className={cn(box, "block transition-colors hover:border-primary", teaching && "border-l-4 border-l-primary pt-5")}>
       {tag}
       {teaching && <span className="absolute left-0 top-0 rounded-br-md rounded-tl-lg bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">Impartes</span>}
-      {header}
-      <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">{c.coach_id || c.coach_name ? <>Impartido por: <PersonAvatar name={coach ?? "Profesor"} url={coachAvatar} className="h-6 w-6"/><span className="truncate">{coach}</span></> : "Sin profesor asignado"}</div>
-      {cancelled && c.cancelled_reason && <p className="mt-2 text-xs text-destructive">{c.cancelled_reason}</p>}
-      {!cancelled && !past && risk && <p className="mt-2 flex items-start gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3 shrink-0"/>Mínimo pendiente · revisión {c.cancel_hours_before} h antes</p>}
+      <div className="flex items-start gap-2.5">
+        {timeCol}
+        {mark}
+        <div className="min-w-0 flex-1">
+          <p className="break-words font-display text-sm font-bold leading-tight">{c.title}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{plazas}</p>
+          <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+            {c.coach_id || c.coach_name
+              ? <><PersonAvatar name={coach ?? "Profesor"} url={coachAvatar} className="h-5 w-5" /><span className="truncate">{coach}</span></>
+              : "Sin profesor"}
+          </div>
+        </div>
+      </div>
+      {alerts}
     </Link>
   );
-  const my = isMyClass(mine); const wait = mine?.status === "waitlist";
-  const topBadges = my || teaching;
+
   return (
-    <div className={cn(box, topBadges && "pt-6", my && (wait ? "border-warning/60 border-l-4 border-l-warning" : "border-primary/60 border-l-4 border-l-primary bg-primary/5"), !my && teaching && "border-l-4 border-l-secondary", past && !my && !teaching && "opacity-60")}>
+    <div className={cn(box, topBadges && "pt-5", my && (wait ? "border-warning/60 border-l-4 border-l-warning" : "border-primary/60 border-l-4 border-l-primary bg-primary/5"), !my && teaching && "border-l-4 border-l-secondary", past && !my && !teaching && "opacity-60")}>
       {tag}
       <div className="absolute left-0 top-0 flex max-w-[70%] flex-wrap gap-1">
         {teaching && <span className="rounded-br-md rounded-tl-lg bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">Impartes</span>}
-        {my && <span className={cn("rounded-br-md px-2 py-0.5 text-[11px] font-semibold", !teaching && "rounded-tl-lg", wait ? "bg-warning/20 text-warning" : "bg-primary text-primary-foreground")}>{wait ? "En lista de espera" : past ? "✓ Participaste" : "✓ Tu clase"}</span>}
+        {my && <span className={cn("rounded-br-md px-2 py-0.5 text-[11px] font-semibold", !teaching && "rounded-tl-lg", wait ? "bg-warning/20 text-warning" : "bg-primary text-primary-foreground")}>{wait ? "En espera" : past ? "✓ Fuiste" : "✓ Tu clase"}</span>}
       </div>
-      <div className="flex items-start justify-between gap-2"><Link to="/class/$classId" params={{ classId: c.id }} className="block min-w-0 flex-1 hover:text-primary">{header}</Link><div className="mt-2"><CoachProfile id={c.coach_id} name={coach} avatar={coachAvatar}/></div></div>
-      {cancelled && c.cancelled_reason && <p className="mt-2 text-xs text-destructive">{c.cancelled_reason}</p>}
-      {!cancelled && !past && risk && <p className="mt-2 flex items-start gap-1 text-xs text-warning"><AlertTriangle className="h-3 w-3 shrink-0"/>Mínimo pendiente · revisión {c.cancel_hours_before} h antes</p>}
-      {!cancelled && !past && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {INTENTS.map((i) => {
-            const selected = mine?.intent === i;
-            return (
-            <Button key={i} variant="outline" aria-pressed={selected} disabled={busy || cancelled || past || (i === "going" && disabled && !selected)} onClick={() => selected ? onLeave() : onIntent(i)}
-              className={cn("min-h-9 px-3 text-sm font-medium", selected ? cn(INTENT_STYLE[i], "ring-1 ring-current") : "border-border bg-transparent text-muted-foreground")}>
-              {INTENT_LABEL[i]}{!mine && full && i === "going" ? " (espera)" : ""}
-            </Button>);
-          })}
-        </div>)}
+      <div className="flex items-start gap-2.5">
+        {timeCol}
+        {mark}
+        <div className="min-w-0 flex-1">
+          <Link to="/class/$classId" params={{ classId: c.id }} className="block min-w-0 hover:text-primary">
+            <p className="break-words font-display text-sm font-bold leading-tight">{c.title}</p>
+          </Link>
+          <div className="mt-1 flex items-center gap-2">
+            <CoachProfile id={c.coach_id} name={coach} avatar={coachAvatar} size="sm" />
+            <Link to="/class/$classId" params={{ classId: c.id }} className="min-w-0 flex-1 text-xs text-muted-foreground hover:text-primary">{plazas}</Link>
+            {!cancelled && !past && (
+              <div className="flex shrink-0 gap-1">
+                {INTENTS.map((i) => {
+                  const selected = mine?.intent === i;
+                  return (
+                    <Button key={i} size="sm" variant="outline" aria-pressed={selected} disabled={busy || cancelled || past || (i === "going" && disabled && !selected)} onClick={() => selected ? onLeave() : onIntent(i)}
+                      className={cn("h-7 px-2 text-xs font-medium", selected ? cn(INTENT_STYLE[i], "ring-1 ring-current") : "border-border bg-transparent text-muted-foreground")}>
+                      {INTENT_LABEL[i]}{!mine && full && i === "going" ? " (espera)" : ""}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      {alerts}
     </div>
   );
 }
