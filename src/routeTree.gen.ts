@@ -12,9 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as DevHomeRouteImport } from './routes/dev-home'
 import { Route as EmpezarRouteImport } from './routes/empezar'
-import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as PreciosRouteImport } from './routes/precios'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -70,6 +70,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContactoRoute = ContactoRouteImport.update({
+  id: '/contacto',
+  path: '/contacto',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevHomeRoute = DevHomeRouteImport.update({
   id: '/dev-home',
   path: '/dev-home',
@@ -78,11 +83,6 @@ const DevHomeRoute = DevHomeRouteImport.update({
 const EmpezarRoute = EmpezarRouteImport.update({
   id: '/empezar',
   path: '/empezar',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContactoRoute = ContactoRouteImport.update({
-  id: '/contacto',
-  path: '/contacto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreciosRoute = PreciosRouteImport.update({
@@ -301,9 +301,9 @@ const ApiWorkflowsWorkflowIdStepsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/contacto': typeof ContactoRoute
   '/dev-home': typeof DevHomeRoute
   '/empezar': typeof EmpezarRoute
-  '/contacto': typeof ContactoRoute
   '/precios': typeof PreciosRoute
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -348,9 +348,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/contacto': typeof ContactoRoute
   '/dev-home': typeof DevHomeRoute
   '/empezar': typeof EmpezarRoute
-  '/contacto': typeof ContactoRoute
   '/precios': typeof PreciosRoute
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -396,9 +396,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/contacto': typeof ContactoRoute
   '/dev-home': typeof DevHomeRoute
   '/empezar': typeof EmpezarRoute
-  '/contacto': typeof ContactoRoute
   '/precios': typeof PreciosRoute
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -445,9 +445,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/contacto'
     | '/dev-home'
     | '/empezar'
-    | '/contacto'
     | '/precios'
     | '/privacidad'
     | '/reset-password'
@@ -492,9 +492,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/contacto'
     | '/dev-home'
     | '/empezar'
-    | '/contacto'
     | '/precios'
     | '/privacidad'
     | '/reset-password'
@@ -539,9 +539,9 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/contacto'
     | '/dev-home'
     | '/empezar'
-    | '/contacto'
     | '/precios'
     | '/privacidad'
     | '/reset-password'
@@ -588,9 +588,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ContactoRoute: typeof ContactoRoute
   DevHomeRoute: typeof DevHomeRoute
   EmpezarRoute: typeof EmpezarRoute
-  ContactoRoute: typeof ContactoRoute
   PreciosRoute: typeof PreciosRoute
   PrivacidadRoute: typeof PrivacidadRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -626,6 +626,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/contacto': {
+      id: '/contacto'
+      path: '/contacto'
+      fullPath: '/contacto'
+      preLoaderRoute: typeof ContactoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dev-home': {
       id: '/dev-home'
       path: '/dev-home'
@@ -638,13 +645,6 @@ declare module '@tanstack/react-router' {
       path: '/empezar'
       fullPath: '/empezar'
       preLoaderRoute: typeof EmpezarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/contacto': {
-      id: '/contacto'
-      path: '/contacto'
-      fullPath: '/contacto'
-      preLoaderRoute: typeof ContactoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/precios': {
@@ -1012,9 +1012,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ContactoRoute: ContactoRoute,
   DevHomeRoute: DevHomeRoute,
   EmpezarRoute: EmpezarRoute,
-  ContactoRoute: ContactoRoute,
   PreciosRoute: PreciosRoute,
   PrivacidadRoute: PrivacidadRoute,
   ResetPasswordRoute: ResetPasswordRoute,
