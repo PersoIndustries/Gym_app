@@ -118,6 +118,51 @@ export type Database = {
           },
         ]
       }
+      app_feedback: {
+        Row: {
+          app_version: string | null
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          status: string
+          tenant_id: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          kind: string
+          status?: string
+          tenant_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          status?: string
+          tenant_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_feedback_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_guests: {
         Row: {
           attended: boolean | null
@@ -2293,6 +2338,16 @@ export type Database = {
       }
       add_class_guest: {
         Args: { _class: string; _name: string; _note: string }
+        Returns: string
+      }
+      submit_app_feedback: {
+        Args: {
+          _title: string
+          _body: string
+          _kind: string
+          _tenant_id?: string | null
+          _app_version?: string | null
+        }
         Returns: string
       }
       class_booked_spots: {

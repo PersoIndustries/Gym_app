@@ -9,7 +9,7 @@ export interface GuestLike {
 }
 
 export interface EnrollmentLike {
-  id: string;
+  id?: string;
   status: string;
   intent?: string;
   created_at?: string;
@@ -57,8 +57,8 @@ export function nextWaitlistPromotion(
   guests: GuestLike[],
 ): WaitCandidate | null {
   const e = enrollments
-    .filter((x) => x.status === "waitlist")
-    .map((x) => ({ kind: "enrollment" as const, id: x.id, at: Date.parse(x.created_at ?? "") || 0 }))
+    .filter((x) => x.status === "waitlist" && x.id)
+    .map((x) => ({ kind: "enrollment" as const, id: x.id!, at: Date.parse(x.created_at ?? "") || 0 }))
     .sort((a, b) => a.at - b.at)[0];
   const g = guests
     .filter((x) => x.status === "waitlist")

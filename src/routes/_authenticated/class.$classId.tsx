@@ -69,7 +69,7 @@ function ClassPage() {
   const { data: prof } = useQuery(myProfileQuery(user?.id));
   const { data: rooms = [] } = useQuery(facilitiesQuery(tenantId));
   const { data: exLevels = {} } = useQuery(myExerciseLevelsQuery(tenantId, user?.id));
-  const { book, busy } = useClassActions();
+  const { book, leave, busy } = useClassActions();
   const refresh = () => { qc.invalidateQueries({ queryKey: ["item-levels"] }); qc.invalidateQueries({ queryKey: ["class", classId] }); qc.invalidateQueries({ queryKey: ["classes"] }); };
   const flush = useServerFn(flushPush);
   const cancel = useMutation({ mutationFn: (s: string) => updateClass(classId, { status: s, cancelled_reason: s === "cancelled" ? "Cancelada por el box" : null }), onSuccess: () => { refresh(); flush().catch(() => undefined); }, onError: errorToast });

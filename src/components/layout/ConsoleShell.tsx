@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Building2, CalendarDays, Code2, LogOut, Menu, Ticket } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, Code2, LogOut, Menu, MessageSquareHeart, Ticket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { eventInboxQuery } from "@/lib/data/events";
@@ -13,7 +13,14 @@ import { ScreenHelp } from "@/components/ScreenHelp";
 import { useApplyTheme } from "@/lib/brand/use-box-theme";
 import { DEFAULT_THEME } from "@/lib/brand/themes";
 
-const ITEMS = [{ to: "/platform", label: "Gimnasios", icon: Building2 }, { to: "/platform/events", label: "Eventos", icon: CalendarDays }, { to: "/codes", label: "Códigos", icon: Ticket }, { to: "/metrics", label: "Métricas", icon: BarChart3 }, { to: "/dev", label: "Dev / Roadmap", icon: Code2 }] as const;
+const ITEMS = [
+  { to: "/platform", label: "Gimnasios", icon: Building2, adminOnly: false },
+  { to: "/platform/events", label: "Eventos", icon: CalendarDays, adminOnly: true },
+  { to: "/platform/feedback", label: "Feedback", icon: MessageSquareHeart, adminOnly: true },
+  { to: "/codes", label: "Códigos", icon: Ticket, adminOnly: true },
+  { to: "/metrics", label: "Métricas", icon: BarChart3, adminOnly: false },
+  { to: "/dev", label: "Dev / Roadmap", icon: Code2, adminOnly: false },
+] as const;
 
 /** Consola de Super Admin / Developer: menú lateral en escritorio y menú desplegable en móvil. */
 export function ConsoleShell({ title, subtitle, children, action }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode }) {
@@ -27,7 +34,7 @@ export function ConsoleShell({ title, subtitle, children, action }: { title: str
   const pending = inbox ? inbox.review + inbox.proposals + inbox.claims : 0;
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth", replace: true }); };
   const nav = <nav className="flex flex-col gap-1">
-    {ITEMS.map(({ to, label, icon: Icon }) => (
+    {ITEMS.filter((i) => !i.adminOnly || platformRole === "super_admin").map(({ to, label, icon: Icon }) => (
       <Link key={to} to={to} onClick={() => setOpen(false)} activeOptions={{ exact: true }} className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent" activeProps={{ className: "bg-sidebar-accent text-primary" }}>
         <Icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{label}</span>
         {to === "/platform/events" && pending > 0 && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground" aria-label={`${pending} pendientes`}>{pending}</span>}

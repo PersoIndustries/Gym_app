@@ -53,6 +53,7 @@ import { Route as AuthenticatedClassClassIdRouteImport } from './routes/_authent
 import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events.index'
 import { Route as AuthenticatedEventsEventIdRouteImport } from './routes/_authenticated/events.$eventId'
 import { Route as AuthenticatedPlatformEventsRouteImport } from './routes/_authenticated/platform_.events'
+import { Route as AuthenticatedPlatformFeedbackRouteImport } from './routes/_authenticated/platform_.feedback'
 import { Route as ApiPublicCronCancelClassesRouteImport } from './routes/api/public/cron/cancel-classes'
 import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
 
@@ -285,6 +286,12 @@ const AuthenticatedPlatformEventsRoute =
     path: '/platform/events',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPlatformFeedbackRoute =
+  AuthenticatedPlatformFeedbackRouteImport.update({
+    id: '/platform_/feedback',
+    path: '/platform/feedback',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicCronCancelClassesRoute =
   ApiPublicCronCancelClassesRouteImport.update({
     id: '/api/public/cron/cancel-classes',
@@ -340,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/platform/events': typeof AuthenticatedPlatformEventsRoute
+  '/platform/feedback': typeof AuthenticatedPlatformFeedbackRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/events/': typeof AuthenticatedEventsIndexRoute
   '/api/public/cron/cancel-classes': typeof ApiPublicCronCancelClassesRoute
@@ -386,6 +394,7 @@ export interface FileRoutesByTo {
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/platform/events': typeof AuthenticatedPlatformEventsRoute
+  '/platform/feedback': typeof AuthenticatedPlatformFeedbackRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/events': typeof AuthenticatedEventsIndexRoute
   '/api/public/cron/cancel-classes': typeof ApiPublicCronCancelClassesRoute
@@ -435,6 +444,7 @@ export interface FileRoutesById {
   '/_authenticated/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/_authenticated/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/_authenticated/platform_/events': typeof AuthenticatedPlatformEventsRoute
+  '/_authenticated/platform_/feedback': typeof AuthenticatedPlatformFeedbackRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/events/': typeof AuthenticatedEventsIndexRoute
   '/api/public/cron/cancel-classes': typeof ApiPublicCronCancelClassesRoute
@@ -484,6 +494,7 @@ export interface FileRouteTypes {
     | '/class/$classId'
     | '/events/$eventId'
     | '/platform/events'
+    | '/platform/feedback'
     | '/admin/'
     | '/events/'
     | '/api/public/cron/cancel-classes'
@@ -530,6 +541,7 @@ export interface FileRouteTypes {
     | '/class/$classId'
     | '/events/$eventId'
     | '/platform/events'
+    | '/platform/feedback'
     | '/admin'
     | '/events'
     | '/api/public/cron/cancel-classes'
@@ -578,6 +590,7 @@ export interface FileRouteTypes {
     | '/_authenticated/class/$classId'
     | '/_authenticated/events/$eventId'
     | '/_authenticated/platform_/events'
+    | '/_authenticated/platform_/feedback'
     | '/_authenticated/admin/'
     | '/_authenticated/events/'
     | '/api/public/cron/cancel-classes'
@@ -913,6 +926,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlatformEventsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/platform_/feedback': {
+      id: '/_authenticated/platform_/feedback'
+      path: '/platform/feedback'
+      fullPath: '/platform/feedback'
+      preLoaderRoute: typeof AuthenticatedPlatformFeedbackRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/cron/cancel-classes': {
       id: '/api/public/cron/cancel-classes'
       path: '/api/public/cron/cancel-classes'
@@ -981,6 +1001,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClassClassIdRoute: typeof AuthenticatedClassClassIdRoute
   AuthenticatedEventsEventIdRoute: typeof AuthenticatedEventsEventIdRoute
   AuthenticatedPlatformEventsRoute: typeof AuthenticatedPlatformEventsRoute
+  AuthenticatedPlatformFeedbackRoute: typeof AuthenticatedPlatformFeedbackRoute
   AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
 }
 
@@ -1002,6 +1023,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClassClassIdRoute: AuthenticatedClassClassIdRoute,
   AuthenticatedEventsEventIdRoute: AuthenticatedEventsEventIdRoute,
   AuthenticatedPlatformEventsRoute: AuthenticatedPlatformEventsRoute,
+  AuthenticatedPlatformFeedbackRoute: AuthenticatedPlatformFeedbackRoute,
   AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
 }
 
