@@ -18,6 +18,13 @@ export function activityMode(name: string, stored?: string | null): ActivityMode
   if (stored === "wod" || stored === "cardio" || stored === "studio" || stored === "open") return stored;
   return ACTIVITY_CATALOG.find(a => a.name.toLowerCase() === name.toLowerCase())?.mode ?? "wod";
 }
+
+/** CTA corta al abrir una clase desde listados (dashboard, etc.). */
+export function classOpenLabel(mode: ActivityMode): string {
+  if (mode === "wod") return "Ver WOD";
+  if (mode === "cardio" || mode === "studio") return "Ver sesión";
+  return "Abrir";
+}
 export type ActivitySymbol = "strength" | "running" | "cycling" | "hyrox" | "pilates" | "dance" | "event" | "water" | "combat" | "open";
 export function activitySymbol(name: string): ActivitySymbol {
   const key = name.toLowerCase();

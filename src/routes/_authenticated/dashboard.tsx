@@ -10,6 +10,7 @@ import { isMyClass, isUpcomingEnrollment, recentFinished } from "@/lib/access/cl
 import { EMPTY_COUNTS, classesAheadQuery, classesQuery, settingsQuery } from "@/lib/data/box";
 import { activitiesQuery } from "@/lib/data/gym";
 import { GymNotices } from "@/components/GymNotices";
+import { activityMode, classOpenLabel } from "@/lib/brand/activities";
 import { atRisk, confirmed, occupied } from "@/lib/access/attendance";
 import { isBoxStaff, isPlatformRole, useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
@@ -125,11 +126,18 @@ function Dashboard() {
       <h2 className="mt-6 mb-3 font-semibold">Próximas clases</h2>
       {upcoming.length ? <div className="space-y-2">{upcoming.map((c) => {
         const activity = activityOf(c.activity_type_id);
+        const mode = activityMode(activity?.name ?? c.title, (activity as { mode?: string } | undefined)?.mode);
         return (
-          <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="relative flex items-center gap-3 overflow-hidden rounded-lg border border-border bg-card p-4 hover:border-primary">
+          <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="relative flex items-center justify-between gap-3 overflow-hidden rounded-lg border border-border bg-card p-4 hover:border-primary">
             {isToday(c.starts_at) && <span className="absolute right-0 top-0 rounded-bl-md rounded-tr-lg bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">Hoy</span>}
-            <ActivityMark url={activity?.logo_url} name={activity?.name ?? c.title} className="h-10 w-10 shrink-0"/>
-            <span className="min-w-0"><span className="block truncate font-semibold">{c.title}{c.status === "cancelled" && " · Cancelada"}</span><span className="block text-sm capitalize text-muted-foreground">{new Date(c.starts_at).toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" })} · ver WOD</span></span>
+            <span className="flex min-w-0 items-center gap-3">
+              <ActivityMark url={activity?.logo_url} name={activity?.name ?? c.title} className="h-10 w-10 shrink-0"/>
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{c.title}{c.status === "cancelled" && " · Cancelada"}</span>
+                <span className="block text-sm capitalize text-muted-foreground">{new Date(c.starts_at).toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" })}</span>
+              </span>
+            </span>
+            <span className="shrink-0 text-xs font-medium text-primary">{classOpenLabel(mode)}</span>
           </Link>
         );
       })}</div>
