@@ -79,9 +79,9 @@ function Profile() {
     <AppShell title="Perfil">
       <Tabs defaultValue="me">
         <TabsList className="mb-5 flex h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="me">Mi perfil</TabsTrigger><TabsTrigger value="level">Mi nivel</TabsTrigger><TabsTrigger value="notices">Notificaciones</TabsTrigger><TabsTrigger value="privacy">Privacidad y cuenta</TabsTrigger>{staff && <TabsTrigger value="stats">Mis datos</TabsTrigger>}{platformRole && <TabsTrigger value="dev">Dev</TabsTrigger>}
+          <TabsTrigger value="me">Mi perfil</TabsTrigger><TabsTrigger value="health">Salud</TabsTrigger><TabsTrigger value="level">Mi nivel</TabsTrigger><TabsTrigger value="notices">Notificaciones</TabsTrigger><TabsTrigger value="privacy">Privacidad y cuenta</TabsTrigger>{staff && <TabsTrigger value="stats">Mis datos</TabsTrigger>}{platformRole && <TabsTrigger value="dev">Dev</TabsTrigger>}
         </TabsList>
-        <TabsContent value="me"><AccountForm prof={prof} /><HealthForm />
+        <TabsContent value="me"><AccountForm prof={prof} />
       <section className="rounded-xl border border-border bg-card p-5">
         <p className="font-display text-xl font-bold">{prof?.full_name || (user?.user_metadata?.["full_name"] as string) || "Sin nombre"}</p>
         <p className="text-sm text-muted-foreground">{user?.email}{tenantName ? ` · ${tenantName}` : ""}</p>
@@ -107,6 +107,7 @@ function Profile() {
         </div>
       </section>
         </TabsContent>
+        <TabsContent value="health"><HealthForm /></TabsContent>
         <TabsContent value="level">
       {levels.length > 0 && <label className="mb-5 flex items-center justify-between gap-4 border-b border-border pb-4"><span><span className="block">Mi nivel en los WOD</span><span className="text-xs text-muted-foreground">Se usa cuando un ejercicio no tiene nivel propio.</span></span><Select value={prof?.preferred_level_name ?? "none"} onValueChange={v => level.mutate(v)}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin preferencia</SelectItem>{levels.map(l => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select></label>}
       <div className="mb-3 flex items-center gap-1"><h2 className="font-semibold">Ejercicios del gimnasio</h2><InfoHelp label="Nivel y marca">Cada ejercicio del catálogo de tu gym puede tener un nivel (RX, Scaled…) y tu marca personal en la unidad que definió el equipo. En kg y lb esa marca se usa para calcular el % del WOD.</InfoHelp></div>
