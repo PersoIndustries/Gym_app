@@ -45,7 +45,7 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
       <span className={cn(belowMin && "text-[color-mix(in_oklab,var(--muted-foreground)_62%,var(--destructive)_38%)]")}>{booked}</span>/{c.capacity}
     </span>
   );
-  const tag = <span className={cn("absolute right-0 top-0 rounded-bl-md rounded-tr-lg px-2 py-0.5 text-[11px] font-medium", STATE_STYLE[state])}>{STATE_LABEL[state]}</span>;
+  const tag = <span className={cn("pointer-events-none absolute right-0 top-0 rounded-bl-md rounded-tr-lg px-2 py-0.5 text-[11px] font-medium", STATE_STYLE[state])}>{STATE_LABEL[state]}</span>;
   const box = cn("relative overflow-hidden rounded-lg border border-border bg-card p-3", cancelled && "opacity-60");
   const timeCol = (
     <div className="w-12 shrink-0 text-center">
@@ -84,22 +84,22 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
     <div className={cn(box, "group", topBadges && "pt-5", my && (wait ? "border-warning/60 border-l-4 border-l-warning" : "border-primary/60 border-l-4 border-l-primary bg-primary/5"), !my && teaching && "border-l-4 border-l-secondary", past && !my && !teaching && "opacity-60")}>
       <Link to="/class/$classId" params={{ classId: c.id }} className="absolute inset-0 z-0" aria-label={`Abrir ${c.title}`} />
       {tag}
-      <div className="absolute left-0 top-0 flex max-w-[70%] flex-wrap gap-1">
+      <div className="pointer-events-none absolute left-0 top-0 flex max-w-[70%] flex-wrap gap-1">
         {teaching && <span className="rounded-br-md rounded-tl-lg bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">Impartes</span>}
         {statusBadge && <span className={cn("rounded-br-md px-2 py-0.5 text-[11px] font-semibold", !teaching && "rounded-tl-lg", wait ? "bg-warning/20 text-warning" : "bg-primary text-primary-foreground")}>{statusBadge}</span>}
       </div>
-      <div className="relative flex items-start gap-2.5">
+      <div className="pointer-events-none relative flex items-start gap-2.5">
         {timeCol}
         {mark}
         <div className="min-w-0 flex-1">
           <p className="break-words font-display text-lg font-bold leading-tight group-hover:text-primary">{c.title}</p>
           <div className="mt-1 flex items-center gap-2">
-            <span className="relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center">
+            <span className="pointer-events-auto relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center">
               <CoachProfile id={c.coach_id} name={coach} avatar={coachAvatar} size="sm" />
             </span>
             {plazas}
             {!cancelled && !past && (
-              <div className="relative z-10 flex shrink-0 gap-1">
+              <div className="pointer-events-auto relative z-10 flex shrink-0 gap-1">
                 {INTENTS.map((i) => {
                   const selected = mine?.intent === i;
                   return (
@@ -114,7 +114,7 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
           </div>
         </div>
       </div>
-      {alerts}
+      <div className="pointer-events-none">{alerts}</div>
     </div>
   );
 }
