@@ -31,6 +31,7 @@ begin
     (ca, ta, 'Clase A', now() + interval '2 day', now() + interval '2 day 1 hour', 10),
     (cb, tb, 'Clase B', now() + interval '2 day', now() + interval '2 day 1 hour', 10);
   insert into public.class_enrollments(tenant_id, class_id, user_id, status, intent) values (tb, cb, b_ath, 'booked', 'going');
+  insert into public.class_guests(tenant_id, class_id, full_name, note, status, created_by) values (tb, cb, 'Invitado B', 'secreto B', 'booked', b_adm);
   insert into public.wod_items(tenant_id, class_id, block, position, label) values (tb, cb, 'strength', 1, 'Secreto B');
   insert into public.tenant_settings(tenant_id) values (tb) on conflict do nothing;
   insert into public.gym_events(id,tenant_id,title,starts_at,ends_at,blocks_classes) values(eb,tb,'Vacaciones B',now()+interval '30 day',now()+interval '31 day',false);
@@ -63,13 +64,17 @@ begin
     select count(*) into n from public.tenants where id = tb;               if n <> 0 then raise exception 'FAIL % lee tenants B', u; end if;
     select count(*) into n from public.classes where tenant_id = tb;        if n <> 0 then raise exception 'FAIL % lee classes B', u; end if;
     select count(*) into n from public.class_enrollments where tenant_id = tb; if n <> 0 then raise exception 'FAIL % lee enrollments B', u; end if;
+    select count(*) into n from public.class_guests where tenant_id = tb; if n <> 0 then raise exception 'FAIL % lee invitados B', u; end if;
+    select count(*) into n from public.class_guests_list(cb); if n <> 0 then raise exception 'FAIL % ve invitados B por RPC', u; end if;
+    blocked := false; begin perform public.add_class_guest(cb, 'Hack', 'no'); exception when others then blocked := true; end;
+    if not blocked then raise exception 'FAIL % añade invitado en B', u; end if;
     select count(*) into n from public.wod_items where tenant_id = tb;      if n <> 0 then raise exception 'FAIL % lee wod B', u; end if;
     select count(*) into n from public.tenant_members where tenant_id = tb; if n <> 0 then raise exception 'FAIL % lee miembros B', u; end if;
     select count(*) into n from public.tenant_settings where tenant_id = tb; if n <> 0 then raise exception 'FAIL % lee ajustes B', u; end if;
     select count(*) into n from public.profiles where id in (b_ath, b_adm); if n <> 0 then raise exception 'FAIL % lee perfiles B', u; end if;
     select count(*) into n from public.class_attendees(cb);                 if n <> 0 then raise exception 'FAIL % ve asistentes B', u; end if;
     select count(*) into n from public.class_attendance(tb, now() - interval '1 day', now() + interval '9 day'); if n <> 0 then raise exception 'FAIL % ve contadores B', u; end if;
-    checks := checks + 9;
+    checks := checks + 12;
 
     select count(*) into n from public.notifications where tenant_id=tb; if n<>0 then raise exception 'FAIL % lee avisos B',u; end if;
     select count(*) into n from public.push_subscriptions where user_id=b_ath; if n<>0 then raise exception 'FAIL % lee dispositivos B',u; end if;

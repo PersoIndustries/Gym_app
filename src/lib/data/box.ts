@@ -63,13 +63,16 @@ export const classesAheadQuery = (tenantId: string | null, daysAhead = 10) => qu
   },
 });
 
+export type ClassGuest = { id: string; full_name: string; note: string | null; status: string; attended: boolean | null; created_at: string };
+
 export const classDetailQuery = (classId: string) => queryOptions({
   queryKey: ["class", classId],
   queryFn: async () => {
     const cls = must<BoxClass>(await supabase.from("classes").select("*").eq("id", classId).single());
     const wod = must<WodItem[]>(await supabase.from("wod_items").select("*").eq("class_id", classId).order("block").order("position"));
     const attendees = must<{ user_id: string | null; full_name: string; avatar_url: string | null; intent: Intent; status: string; attended: boolean | null }[]>(await supabase.rpc("class_attendees", { _class: classId }));
-    return { cls, wod, attendees };
+    const guests = must<ClassGuest[]>(await supabase.rpc("class_guests_list", { _class: classId }));
+    return { cls, wod, attendees, guests };
   },
 });
 
@@ -154,6 +157,8 @@ export async function addWod(tenant: string, classId: string, f: Partial<WodItem
   return must(await supabase.from("wod_items").insert({ tenant_id: tenant, class_id: classId, block: f.block ?? "strength", position, exercise_id: f.exercise_id ?? null, label: f.label?.trim() ?? null, sets: f.sets ?? null, reps: f.reps ?? null, percent_rm: f.percent_rm ?? null, notes: f.notes ?? null, alternative_to: f.alternative_to ?? null, group_key: f.group_key ?? null }).select("id").single()) as { id: string };
 }
 export async function addAttendee(classId: string, uid: string) { return must<string>(await supabase.rpc("add_class_attendee", { _class: classId, _user: uid })); }
+export async function addClassGuest(classId: string, name: string, note: string) { return must<string>(await supabase.rpc("add_class_guest", { _class: classId, _name: name, _note: note })); }
+export async function removeClassGuest(id: string) { must(await supabase.rpc("remove_class_guest", { _id: id })); }
 export async function markAttendee(classId: string, uid: string, attended: boolean) { must(await supabase.from("class_enrollments").update({ attended }).eq("class_id", classId).eq("user_id", uid)); }
 export const myProfileQuery = (uid: string | undefined) => queryOptions({ queryKey: ["profile", uid], enabled: !!uid, queryFn: async () => uid ? must<{ full_name: string | null; alias: string | null; avatar_url: string | null; bio: string | null; hide_attendance: boolean; show_alias: boolean; preferred_level_name: string | null }>(await supabase.from("profiles").select("full_name,alias,avatar_url,bio,hide_attendance,show_alias,preferred_level_name").eq("id", uid).single()) : null });
 export async function setShowAlias(uid: string, show: boolean) { must(await supabase.from("profiles").update({ show_alias: show } as never).eq("id", uid)); }

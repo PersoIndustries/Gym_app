@@ -6,10 +6,12 @@ export const INTENT_LABEL: Record<Intent, string> = { going: "Asistiré", maybe:
 export interface ClassRules { starts_at: string; capacity: number; min_attendees: number; cancel_hours_before: number; status: string }
 export interface Counts { going: number; maybe: number; not_going: number; waitlist: number }
 
-/** Confirmados = "Voy" (las dudas no cuentan para el mínimo). */
+/** Confirmados = "Voy" + invitados booked (las dudas no cuentan para el mínimo). */
 export const confirmed = (c: Counts) => c.going;
-/** Plazas ocupadas = solo "Voy"; "Dudas" y "No voy" no reservan. */
+/** Plazas ocupadas = solo "Voy" + invitados booked; "Dudas" y "No voy" no reservan. */
 export const occupied = (c: Counts) => c.going;
+/** Plazas booked: socios going booked + invitados booked (espejo de SQL class_booked_spots). */
+export const bookedSpots = (memberGoingBooked: number, guestBooked: number) => memberGoingBooked + guestBooked;
 
 /** Se cancela si estamos dentro de la ventana de X horas y no hay mínimo de confirmados. */
 export function shouldAutoCancel(cls: ClassRules, c: Counts, now = new Date()): boolean {

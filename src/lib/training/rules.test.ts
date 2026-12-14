@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recommendedKg, describeLoad } from "./weights";
-import { INTENTS, INTENT_LABEL, atRisk, canSeeAttendee, isFull, shouldAutoCancel } from "@/lib/access/attendance";
+import { INTENTS, INTENT_LABEL, atRisk, bookedSpots, canSeeAttendee, isFull, shouldAutoCancel } from "@/lib/access/attendance";
 
 describe("pesos según RM", () => {
   it("75% de 110 kg redondea a 82,5 kg con discos de 2,5", () => expect(recommendedKg(110, 75)).toBe(82.5));
@@ -22,6 +22,9 @@ describe("asistencia y cancelación", () => {
   it("aviso de riesgo antes de la ventana", () => expect(atRisk(cls, two, new Date("2026-11-20T08:00:00Z"))).toBe(true));
   it("las dudas no ocupan plaza", () => expect(isFull(cls, { going: 1, maybe: 1, not_going: 0, waitlist: 0 })).toBe(false));
   it("No voy no ocupa plaza", () => expect(isFull(cls, { going: 1, maybe: 0, not_going: 5, waitlist: 0 })).toBe(false));
+  it("invitados suman a las plazas booked", () => expect(bookedSpots(2, 1)).toBe(3));
+  it("un invitado booked evita cancelar por mínimo", () =>
+    expect(shouldAutoCancel(cls, { going: 3, maybe: 0, not_going: 0, waitlist: 0 }, new Date("2026-11-20T15:00:00Z"))).toBe(false));
   it("la persona con asistencia oculta permanece visible", () => {
     expect(canSeeAttendee({ id: "a", isStaff: false }, { id: "b", hidden: true })).toBe(true);
     expect(canSeeAttendee({ id: "a", isStaff: true }, { id: "b", hidden: true })).toBe(true);

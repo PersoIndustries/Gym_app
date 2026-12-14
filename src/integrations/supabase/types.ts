@@ -118,6 +118,61 @@ export type Database = {
           },
         ]
       }
+      class_guests: {
+        Row: {
+          attended: boolean | null
+          class_id: string
+          created_at: string
+          created_by: string
+          full_name: string
+          id: string
+          note: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attended?: boolean | null
+          class_id: string
+          created_at?: string
+          created_by: string
+          full_name: string
+          id?: string
+          note: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          attended?: boolean | null
+          class_id?: string
+          created_at?: string
+          created_by?: string
+          full_name?: string
+          id?: string
+          note?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_guests_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_guests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_templates: {
         Row: {
           active: boolean
@@ -2236,6 +2291,26 @@ export type Database = {
         Args: { _class: string; _user: string }
         Returns: string
       }
+      add_class_guest: {
+        Args: { _class: string; _name: string; _note: string }
+        Returns: string
+      }
+      class_booked_spots: {
+        Args: { _class: string; _except_user?: string }
+        Returns: number
+      }
+      class_guests_list: {
+        Args: { _class: string }
+        Returns: {
+          attended: boolean
+          created_at: string
+          full_name: string
+          id: string
+          note: string
+          status: string
+        }[]
+      }
+      remove_class_guest: { Args: { _id: string }; Returns: undefined }
       announcement_until: { Args: { _until: string }; Returns: string }
       assign_invite_membership: {
         Args: { _invite: string; _user: string }

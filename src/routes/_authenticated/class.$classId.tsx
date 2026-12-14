@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BLOCKS, classDetailQuery, exercisesQuery, myRmsQuery, settingsQuery, updateClass, updatePhases, deletePhase, deleteWod, deleteGroupItems, groupTitle, FORMAT_LABEL, type WodGroup, type GroupFormat, addWod, addAttendee, markAttendee, saveRm, copyClassSetup, reorderWod, pasteClassSetup, hasClassClipboard, clipboardTitle, applyClassContentToSameActivityDay, countSameActivityDayPeers, type WodItem, type Phase } from "@/lib/data/box";
+import { BLOCKS, classDetailQuery, exercisesQuery, myRmsQuery, settingsQuery, updateClass, updatePhases, deletePhase, deleteWod, deleteGroupItems, groupTitle, FORMAT_LABEL, type WodGroup, type GroupFormat, addWod, addAttendee, addClassGuest, removeClassGuest, markAttendee, saveRm, copyClassSetup, reorderWod, pasteClassSetup, hasClassClipboard, clipboardTitle, applyClassContentToSameActivityDay, countSameActivityDayPeers, type WodItem, type Phase } from "@/lib/data/box";
 import { coachesQuery, membersQuery, activitiesQuery, myPlanQuery, healthNotesQuery } from "@/lib/data/gym";
 import { useMonthUsage } from "@/lib/data/use-month-usage";
 import { HealthBadge } from "@/components/HealthBadge";
@@ -79,7 +79,7 @@ function ClassPage() {
   const { data: healthNotes = {} } = useQuery(healthNotesQuery((data?.attendees ?? []).flatMap(a => a.user_id ? [a.user_id] : []), staff && canHealth));
   if (isError) return <AppShell title="Clase"><p role="alert" className="text-sm text-muted-foreground">Esta clase ya no existe o no tienes acceso a ella.</p><Button asChild className="mt-4" variant="outline"><Link to="/calendar">Ir al calendario</Link></Button></AppShell>;
   if (isLoading || !data) return <AppShell title="Clase"><p className="text-sm text-muted-foreground">Cargando…</p></AppShell>;
-  const { cls, wod, attendees } = data;
+  const { cls, wod, attendees, guests } = data;
   const perms = classPermissions(can, user?.id, cls.coach_id);
   const wodStaff = staff && perms.wod;
   const activity = activities.find(a => a.id === cls.activity_type_id);
@@ -87,8 +87,11 @@ function ClassPage() {
   const mode = activity ? activityMode(activity.name, (activity as { mode?: string }).mode) : "wod";
   const access = canAccessClass(plan ?? null, { ...cls, activity_type_id: cls.activity_type_id ?? "", coach: cls.coach_name ?? "", booked: 0 }, 0, Math.max(0, (plan?.trial_used ?? 0) - (plan?.trial_class_ids?.includes(cls.id) ? 1 : 0)), monthUsage(cls));
   const me = attendees.find(a => a.user_id === user?.id);
+  const guestBooked = guests.filter(g => g.status === "booked");
+  const guestWait = guests.filter(g => g.status === "waitlist");
   const booked = attendees.filter(a => a.status === "booked");
-  const counts = { going: booked.filter(a => a.intent === "going").length, maybe: attendees.filter(a => a.intent === "maybe").length, not_going: attendees.filter(a => a.intent === "not_going").length, waitlist: attendees.filter(a => a.status === "waitlist").length };
+  const bookedCount = booked.filter(a => a.intent === "going").length + guestBooked.length;
+  const counts = { going: bookedCount, maybe: attendees.filter(a => a.intent === "maybe").length, not_going: attendees.filter(a => a.intent === "not_going").length, waitlist: attendees.filter(a => a.status === "waitlist").length + guestWait.length };
   const phases: Phase[] = cls.phases ?? [];
   const blocks: Phase[] = [...phases, ...Array.from(new Set(wod.map(w => w.block))).filter(key => !phases.some(p => p.key === key)).map(key => ({ key, title: BLOCKS[key] ?? key, alternatives: "" }))];
   const allPhases = blocks;
@@ -125,7 +128,7 @@ function ClassPage() {
       <span className={cn("absolute -top-px right-4 rounded-b-md px-2.5 py-1 text-xs font-medium", STATE_STYLE[classState(cls)])}>{STATE_LABEL[classState(cls)]}</span>
       <div className="flex items-center gap-3 pr-20"><ActivityMark url={activity?.logo_url} name={activity?.name ?? cls.title} className="h-16 w-16 shrink-0"/><div className="min-w-0"><div className="flex items-center gap-1"><h2 className="font-display text-xl font-bold break-words">{cls.title}</h2>{staff && perms.edit && <ClassSettingsEditor cls={cls} rooms={rooms} coaches={coaches} canAssignCoach={perms.assignCoach} onDone={refresh}/>}</div>{cls.session?.subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{cls.session.subtitle}</p>}<p className="text-xs text-muted-foreground">{activity?.name}{activity ? ` · ${MODE_LABEL[mode]}` : ""}</p>{room && <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3"/>{room.name}</p>}</div></div>
       <div className="mt-4 flex items-center justify-between gap-3 text-sm"><div><p className="font-display text-2xl font-bold leading-none">{new Date(cls.starts_at).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}</p><p className="mt-1 capitalize text-muted-foreground">{new Date(cls.starts_at).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}</p></div><CoachProfile id={cls.coach_id} name={coachLabel(coaches, cls.coach_id, cls.coach_name)} avatar={coaches.find(p => p.user_id === cls.coach_id)?.avatar_url}/></div>
-      <div className="mt-4"><div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>{booked.length}/{cls.capacity} plazas</span><span>{confirmed(counts)}/{cls.min_attendees} mínimo</span></div><div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:`${Math.min(100,(booked.length/Math.max(1,cls.capacity))*100)}%`}}/></div></div>
+      <div className="mt-4"><div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>{bookedCount}/{cls.capacity} plazas</span><span>{confirmed(counts)}/{cls.min_attendees} mínimo</span></div><div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:`${Math.min(100,(bookedCount/Math.max(1,cls.capacity))*100)}%`}}/></div></div>
       {cls.status === "cancelled" && <p className="mt-3 text-sm text-destructive">Clase cancelada. {cls.cancelled_reason}</p>}
       {!staff && cls.status !== "cancelled" && new Date(cls.starts_at) > new Date() && <div className="mt-4"><IntentSwitch value={me?.intent} disabled={busy} blockedReason={access.allowed ? undefined : (access.reason || "No tienes una cuota activa que cubra esta clase. Pide al box que te la asigne.")} onChange={i => book.mutate({id:cls.id,intent:i})} onClear={() => leave.mutate(cls.id)}/></div>}
       {staff && perms.cancel && <Button className="mt-4" size="sm" variant={cls.status === "cancelled" ? "staff" : "staffDanger"} disabled={cancel.isPending} onClick={() => (cls.status==="cancelled" || confirm("¿Cancelar esta clase?")) && cancel.mutate(cls.status==="cancelled" ? "scheduled" : "cancelled")}>{cls.status==="cancelled" ? "Reactivar clase" : "Cancelar clase"}</Button>}
@@ -151,9 +154,35 @@ function ClassPage() {
       {wodStaff && tenantId && <div className="mt-2 flex flex-wrap gap-2"><WodEditor phases={allPhases} initialBlock={phase.key} classId={cls.id} tenantId={tenantId} exercises={exercises} levels={levels} nextPos={wod.length} onDone={refresh}/><NewGroup phase={phase} phases={allPhases} classId={cls.id} onDone={refresh}/></div>}
     </section>)}
     {mode === "wod" && wodStaff && tenantId && <div className="mt-4 flex flex-wrap gap-2"><NewPhase phases={allPhases} classId={cls.id} onDone={refresh} first={allPhases.length===0}/></div>}
-    <div className="mt-6 mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">Asistentes ({booked.length})</h2>{staff && perms.addParticipant && <AddParticipant tenantId={cls.tenant_id} classId={cls.id} onDone={refresh}/>}</div>
-    {([["Asistirán", attendees.filter(a=>a.intent==="going")], ["No asistirán", attendees.filter(a=>a.intent!=="going")]] as const).map(([label,list])=>list.length>0 && <div key={label} className="mb-4"><h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label} ({list.length})</h3><div className="space-y-2">{list.map((a,index)=><div key={a.user_id ?? `anonymous-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-3 text-sm"><span className="flex min-w-0 items-center gap-3"><PersonAvatar name={a.full_name} url={a.avatar_url} anonymous={a.full_name==="Anónimo"}/><span className="break-words">{a.full_name}{a.user_id===user?.id && " (tú)"}</span>{staff && canHealth && a.user_id && <HealthBadge name={a.full_name} note={healthNotes[a.user_id]} />}</span><span className="flex items-center gap-1"><Badge variant="outline" className={INTENT_STYLE[a.intent]}>{a.status==="waitlist" ? "En espera" : INTENT_LABEL[a.intent]}</Badge>{staff && perms.attendance && a.user_id && <><Button title="Vino" size="icon" variant="staff" className={a.attended===true ? "border-success/55 text-success" : undefined} onClick={()=>{if(a.user_id)mark.mutate({uid:a.user_id,attended:true});}}><Check className="h-4 w-4"/></Button><Button title="No vino" size="icon" variant="staff" className={a.attended===false ? "border-destructive/55 text-destructive" : undefined} onClick={()=>{if(a.user_id)mark.mutate({uid:a.user_id,attended:false});}}><X className="h-4 w-4"/></Button></>}</span></div>)}</div></div>)}{attendees.length===0 && <p className="text-sm text-muted-foreground">Nadie apuntado todavía.</p>}
+    <div className="mt-6 mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">Asistentes ({bookedCount})</h2>{staff && perms.addParticipant && <div className="flex flex-wrap gap-2"><AddParticipant tenantId={cls.tenant_id} classId={cls.id} onDone={refresh}/><AddGuest classId={cls.id} onDone={refresh}/></div>}</div>
+    {([["Asistirán", attendees.filter(a=>a.intent==="going")], ["No asistirán", attendees.filter(a=>a.intent!=="going")]] as const).map(([label,list])=> {
+      const guestList = label === "Asistirán" ? guests : [];
+      if (list.length === 0 && guestList.length === 0) return null;
+      return <div key={label} className="mb-4"><h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label} ({list.length + guestList.length})</h3><div className="space-y-2">
+        {list.map((a,index)=><div key={a.user_id ?? `anonymous-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-3 text-sm"><span className="flex min-w-0 items-center gap-3"><PersonAvatar name={a.full_name} url={a.avatar_url} anonymous={a.full_name==="Anónimo"}/><span className="break-words">{a.full_name}{a.user_id===user?.id && " (tú)"}</span>{staff && canHealth && a.user_id && <HealthBadge name={a.full_name} note={healthNotes[a.user_id]} />}</span><span className="flex items-center gap-1"><Badge variant="outline" className={INTENT_STYLE[a.intent]}>{a.status==="waitlist" ? "En espera" : INTENT_LABEL[a.intent]}</Badge>{staff && perms.attendance && a.user_id && <><Button title="Vino" size="icon" variant="staff" className={a.attended===true ? "border-success/55 text-success" : undefined} onClick={()=>{if(a.user_id)mark.mutate({uid:a.user_id,attended:true});}}><Check className="h-4 w-4"/></Button><Button title="No vino" size="icon" variant="staff" className={a.attended===false ? "border-destructive/55 text-destructive" : undefined} onClick={()=>{if(a.user_id)mark.mutate({uid:a.user_id,attended:false});}}><X className="h-4 w-4"/></Button></>}</span></div>)}
+        {guestList.map(g => <GuestRow key={g.id} guest={g} canRemove={!!(staff && perms.addParticipant)} onDone={refresh}/>)}
+      </div></div>;
+    })}
+    {attendees.length===0 && guests.length===0 && <p className="text-sm text-muted-foreground">Nadie apuntado todavía.</p>}
   </AppShell>;
+}
+function GuestRow({ guest, canRemove, onDone }: { guest: { id: string; full_name: string; note: string | null; status: string }; canRemove: boolean; onDone: () => void }) {
+  const remove = useMutation({ mutationFn: () => removeClassGuest(guest.id), onSuccess: () => { toast.success("Invitado quitado"); onDone(); }, onError: errorToast });
+  return <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-3 text-sm">
+    <span className="flex min-w-0 items-center gap-3"><PersonAvatar name={guest.full_name} url={null}/><span className="min-w-0"><span className="break-words font-medium">{guest.full_name}</span>{guest.note && <span className="mt-0.5 block text-xs text-muted-foreground">{guest.note}</span>}</span></span>
+    <span className="flex items-center gap-1"><Badge variant="outline">Invitado{guest.status === "waitlist" ? " · espera" : ""}</Badge>{canRemove && <Button size="icon" variant="staffDanger" title="Quitar invitado" aria-label="Quitar invitado" disabled={remove.isPending} onClick={() => confirm(`¿Quitar a ${guest.full_name}?`) && remove.mutate()}><Trash2 className="h-4 w-4"/></Button>}</span>
+  </div>;
+}
+function AddGuest({ classId, onDone }: { classId: string; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [note, setNote] = useState("");
+  const save = useMutation({
+    mutationFn: () => addClassGuest(classId, name, note),
+    onSuccess: (status) => { onDone(); setOpen(false); setName(""); setNote(""); toast.success(status === "waitlist" ? "Invitado en lista de espera" : "Invitado añadido"); },
+    onError: errorToast,
+  });
+  return <><Button variant="outline" size="sm" onClick={() => setOpen(true)}><Plus className="mr-1 h-4 w-4"/>Invitado</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>Añadir invitado</DialogTitle></DialogHeader><p className="text-sm text-muted-foreground">Persona sin cuenta. Ocupa plaza y cuenta para el mínimo.</p><label className="text-sm">Nombre<Input value={name} maxLength={80} onChange={e => setName(e.target.value)} placeholder="Nombre y apellido"/></label><label className="text-sm">Nota (obligatoria)<Input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder="Ej. open day, amigo de Ana"/></label><Button disabled={save.isPending || !name.trim() || !note.trim()} onClick={() => save.mutate()}>Añadir invitado</Button></DialogContent></Dialog></>;
 }
 function LoadButton({exerciseId,name,unit,rm,percent,rounding,tenantId}:{exerciseId:string;name:string;unit:ExerciseUnit;rm:number|undefined;percent:number;rounding:number;tenantId:string|null}) {
   const [open,setOpen]=useState(false); const [value,setValue]=useState(""); const qc=useQueryClient();
