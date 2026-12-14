@@ -9,5 +9,6 @@ describe("isValidAvatar", () => {
   it("rechaza http y otros formatos", () => {
     expect(isValidAvatar("http://x.com/a.jpg")).toBe(false);
     expect(isValidAvatar("data:image/png;base64,AAAA")).toBe(false);
+    expect(isValidAvatar("data:image/jpeg;base64,!!!")).toBe(false);
   });
 });

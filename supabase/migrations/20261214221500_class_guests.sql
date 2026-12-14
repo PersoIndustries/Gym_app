@@ -23,6 +23,9 @@ alter table public.class_guests enable row level security;
 create policy "class_guests member read" on public.class_guests for select to authenticated
   using (public.is_tenant_member(auth.uid(), tenant_id) and public.has_box_content_access(tenant_id));
 
+grant select on public.class_guests to authenticated;
+-- Escrituras solo vía RPCs security definer (add_class_guest / remove_class_guest).
+
 -- Plazas ocupadas: socios booked + invitados booked.
 create or replace function public.class_booked_spots(_class uuid, _except_user uuid default null)
 returns integer

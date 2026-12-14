@@ -32,6 +32,7 @@ import { classState, STATE_LABEL, STATE_STYLE, INTENT_STYLE } from "@/lib/access
 import { useClassActions } from "@/lib/data/use-class-actions";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { INTENT_LABEL, confirmed, type Intent } from "@/lib/access/attendance";
+import { classCountsWithGuests, guestFormError } from "@/lib/access/guests";
 import { recommendedKg } from "@/lib/training/weights";
 import { UNIT_LABEL, unitSupportsPercentRm, type ExerciseUnit } from "@/lib/training/units";
 import { isBoxStaff, useSession } from "@/lib/auth/session";
@@ -87,11 +88,8 @@ function ClassPage() {
   const mode = activity ? activityMode(activity.name, (activity as { mode?: string }).mode) : "wod";
   const access = canAccessClass(plan ?? null, { ...cls, activity_type_id: cls.activity_type_id ?? "", coach: cls.coach_name ?? "", booked: 0 }, 0, Math.max(0, (plan?.trial_used ?? 0) - (plan?.trial_class_ids?.includes(cls.id) ? 1 : 0)), monthUsage(cls));
   const me = attendees.find(a => a.user_id === user?.id);
-  const guestBooked = guests.filter(g => g.status === "booked");
-  const guestWait = guests.filter(g => g.status === "waitlist");
-  const booked = attendees.filter(a => a.status === "booked");
-  const bookedCount = booked.filter(a => a.intent === "going").length + guestBooked.length;
-  const counts = { going: bookedCount, maybe: attendees.filter(a => a.intent === "maybe").length, not_going: attendees.filter(a => a.intent === "not_going").length, waitlist: attendees.filter(a => a.status === "waitlist").length + guestWait.length };
+  const counts = classCountsWithGuests(attendees, guests);
+  const bookedCount = counts.booked;
   const phases: Phase[] = cls.phases ?? [];
   const blocks: Phase[] = [...phases, ...Array.from(new Set(wod.map(w => w.block))).filter(key => !phases.some(p => p.key === key)).map(key => ({ key, title: BLOCKS[key] ?? key, alternatives: "" }))];
   const allPhases = blocks;
@@ -178,7 +176,11 @@ function AddGuest({ classId, onDone }: { classId: string; onDone: () => void }) 
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const save = useMutation({
-    mutationFn: () => addClassGuest(classId, name, note),
+    mutationFn: async () => {
+      const err = guestFormError(name, note);
+      if (err) throw new Error(err);
+      return addClassGuest(classId, name, note);
+    },
     onSuccess: (status) => { onDone(); setOpen(false); setName(""); setNote(""); toast.success(status === "waitlist" ? "Invitado en lista de espera" : "Invitado añadido"); },
     onError: errorToast,
   });
