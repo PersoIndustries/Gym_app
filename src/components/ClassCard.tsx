@@ -94,7 +94,9 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
         <div className="min-w-0 flex-1">
           <p className="break-words font-display text-lg font-bold leading-tight group-hover:text-primary">{c.title}</p>
           <div className="mt-1 flex items-center gap-2">
-            <span className="relative z-10"><CoachProfile id={c.coach_id} name={coach} avatar={coachAvatar} size="sm" /></span>
+            <span className="relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center">
+              <CoachProfile id={c.coach_id} name={coach} avatar={coachAvatar} size="sm" />
+            </span>
             {plazas}
             {!cancelled && !past && (
               <div className="relative z-10 flex shrink-0 gap-1">
