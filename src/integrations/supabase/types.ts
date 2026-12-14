@@ -308,6 +308,7 @@ export type Database = {
           id: string
           kind: string
           location: string | null
+          notify_on_publish: boolean
           origin: string
           price_cents: number | null
           review_note: string | null
@@ -334,6 +335,7 @@ export type Database = {
           id?: string
           kind?: string
           location?: string | null
+          notify_on_publish?: boolean
           origin?: string
           price_cents?: number | null
           review_note?: string | null
@@ -359,6 +361,7 @@ export type Database = {
           id?: string
           kind?: string
           location?: string | null
+          notify_on_publish?: boolean
           origin?: string
           price_cents?: number | null
           review_note?: string | null
