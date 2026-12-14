@@ -145,7 +145,7 @@ export async function deleteClass(id: string) {
   const rows = must<{ id: string }[]>(await supabase.from("classes").delete().eq("id", id).select("id"));
   if (!rows?.length) throw new Error("No tienes permiso para eliminar esta clase");
 }
-export async function updateClass(id: string, values: { title?: string; status?: string; cancelled_reason?: string | null; coach_id?: string | null; coach_name?: string | null; facility_id?: string | null; starts_at?: string; ends_at?: string; capacity?: number; min_attendees?: number; session?: ClassSession }) { must(await supabase.from("classes").update(values as never).eq("id", id)); }
+export async function updateClass(id: string, values: { title?: string; status?: string; cancelled_reason?: string | null; coach_id?: string | null; coach_name?: string | null; facility_id?: string | null; starts_at?: string; ends_at?: string; capacity?: number; min_attendees?: number; cancel_hours_before?: number; session?: ClassSession }) { must(await supabase.from("classes").update(values as never).eq("id", id)); }
 export async function updatePhases(id: string, phases: Phase[]) { must(await supabase.from("classes").update({ phases: JSON.parse(JSON.stringify(phases)) }).eq("id", id)); }
 export async function deletePhase(id: string, key: string, phases: Phase[]) { must(await supabase.rpc("delete_class_phase", { _class: id, _key: key })); }
 export async function deleteWod(id: string) { must(await supabase.from("wod_items").delete().eq("id", id)); }
