@@ -103,3 +103,6 @@
 - [x] Limpieza de datos: todas las clases borradas; AMERICANADA es el único evento.
 - [x] Gestión > Cierres con calendario mensual, «Crear cierre» en ventana, lista con eliminar y cuotas que pueden entrar (solo informativo).
 - [ ] Ver la pantalla de cierres con sesión: Supabase externo no permite sesión de prueba.
+
+## Avisos de solicitudes de acceso
+- [ ] Aviso único sin nombres a quien acepta socios, envío inmediato al móvil al solicitar y campanita al día al aceptar; pendiente de comprobaciones.

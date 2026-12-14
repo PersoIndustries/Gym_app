@@ -1,11 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/layout/Logo";
 import { joinBox } from "@/lib/data/auth";
+import { flushPush } from "@/lib/push/push.functions";
 import { validateAuthFlow } from "@/lib/auth/flow";
 import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
@@ -19,6 +21,7 @@ function Join() {
   const [code, setCode] = useState(""); const [busy, setBusy] = useState(false); const [pending, setPending] = useState(false);
   const { setTenantId, setView } = useSession();
   const qc = useQueryClient(); const navigate = useNavigate();
+  const flush = useServerFn(flushPush);
   const auto = useRef(false);
   useEffect(() => {
     if (invitation && !auto.current) { auto.current = true; setCode(invitation); void run(invitation); }
@@ -29,7 +32,8 @@ function Join() {
     try {
       const result = await joinBox(code.trim().toUpperCase());
       await qc.invalidateQueries({ queryKey: ["session-roles"] });
-      if (!result.role) { setPending(true); return; }
+      // The gym is told right away: the request notice is sent to the reviewers' phones now, not at the next timed run.
+      if (!result.role) { setPending(true); void flush({ data: {} }).catch(() => undefined); return; }
       setTenantId(result.tenantId); setView("box");
       toast.success("¡Bienvenido a tu box!"); navigate({ to: result.role === "athlete" ? "/dashboard" : "/admin", replace: true });
     } catch (error) { const message = error && typeof error === "object" && "message" in error ? String(error.message) : "No se pudo acceder al gimnasio"; toast.error(MSG[message] ?? message); }

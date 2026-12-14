@@ -21,7 +21,7 @@ export const NOTICE_GROUPS: { title: string; staff?: true; items: { kind: Notice
     { kind: "late_dropout", label: "Bajas de última hora", help: "Cuando alguien se da de baja de tu clase en las dos horas anteriores. No dice quién." },
   ] },
   { title: "Si gestionas socios", staff: true, items: [
-    { kind: "join_request", label: "Solicitudes de acceso", help: "Cuando alguien pide entrar en el gimnasio con un código que necesita aprobación. Solo llega a quien puede aceptar socios." },
+    { kind: "join_request", label: "Solicitudes de acceso", help: "Cuando hay solicitudes para entrar en el gimnasio por revisar. Un solo aviso, sin nombres, hasta que las atiendas. Solo llega a quien puede aceptar socios." },
   ] },
 ];
 
