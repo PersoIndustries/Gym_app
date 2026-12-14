@@ -109,3 +109,11 @@ export async function drawSocialPhoto(canvas: HTMLCanvasElement, o: SocialOpts):
   return bounds;
 }
 export async function renderSocialPhoto(canvas: HTMLCanvasElement, o: SocialOpts) { await drawSocialPhoto(canvas, o); return canvasBlob(canvas, 'image/jpeg', 0.92); }
+
+/** Nombre único por descarga (título + fecha-hora) para no sobrescribir en la galería. */
+export function socialPhotoFileName(title: string, when = new Date()) {
+  const slug = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "entreno";
+  const p = (n: number, w = 2) => String(n).padStart(w, "0");
+  const stamp = `${when.getFullYear()}${p(when.getMonth() + 1)}${p(when.getDate())}-${p(when.getHours())}${p(when.getMinutes())}${p(when.getSeconds())}${p(when.getMilliseconds(), 3)}`;
+  return `entreno-${slug}-${stamp}.jpg`;
+}

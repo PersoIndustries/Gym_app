@@ -4,7 +4,7 @@ import { Camera, Download, ImagePlus, Share2, Crop, Check, LayoutTemplate, Spark
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { validateImage } from '@/lib/media/images';
-import { drawSocialPhoto, FILTER_LABEL, isLogoStyle, LOGO_LABEL, outsideSafe, PHOTO_FILTERS, renderSocialPhoto, SAFE_BOTTOM, SAFE_TOP, STYLE_LABEL, type Bounds, type CropArea, type LogoMode, type PhotoFilter, type SocialStat, type SocialStyle } from '@/lib/media/social';
+import { drawSocialPhoto, FILTER_LABEL, isLogoStyle, LOGO_LABEL, outsideSafe, PHOTO_FILTERS, renderSocialPhoto, SAFE_BOTTOM, SAFE_TOP, STYLE_LABEL, socialPhotoFileName, type Bounds, type CropArea, type LogoMode, type PhotoFilter, type SocialStat, type SocialStyle } from '@/lib/media/social';
 import { resolveLogo } from '@/lib/data/media';
 import { cn } from '@/lib/utils';
 type Section = { key: string; title: string; lines: string[] };
@@ -28,8 +28,8 @@ export function SocialPhoto({ title, gym, activity, date, gymLogo, activityLogo,
   const opts = () => area && { photo, crop: area, filter, style, title, gym, activity, date, gymLogo: logo, activityLogo: actLogo, offset, offsetX, logos, brand, showDate, showTime, pr, stats, lines: sections.filter(s => phase === 'all' || s.key === phase).flatMap(s => [s.title.toUpperCase(), ...s.lines, '']).slice(0, -1) };
   useEffect(() => { const o = opts(); if (cropping || !o || !canvas.current) return; let live = true; drawSocialPhoto(canvas.current, o).then(b => { if (live) { setBounds(b); setError(''); } }).catch(e => live && setError(e instanceof Error ? e.message : 'No se pudo preparar la foto')); return () => { live = false; }; }, [cropping, area, filter, style, phase, logo, actLogo, offset, offsetX, logos, brand, showDate, showTime, pr, photo]);
   async function blob() { const o = opts(); if (!o) return null; return renderSocialPhoto(document.createElement('canvas'), o); }
-  async function share() { const b = await blob(); if (!b) return; const f = new File([b], 'mi-entreno.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title }); } catch { /* cancelado */ } } else download(b); }
-  function download(b: Blob) { const url = URL.createObjectURL(b); const a = document.createElement('a'); a.href = url; a.download = 'mi-entreno.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  async function share() { const b = await blob(); if (!b) return; const name = socialPhotoFileName(title); const f = new File([b], name, { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title }); } catch { /* cancelado */ } } else download(b, name); }
+  function download(b: Blob, name = socialPhotoFileName(title)) { const url = URL.createObjectURL(b); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
   const pickStyle = (s: SocialStyle) => { setStyle(s); setOffset(0); setOffsetX(0); };
   const move = (to: 'top' | 'center' | 'bottom') => { setOffsetX(0); if (to === 'bottom') return setOffset(0); if (!bounds) return; const target = to === 'top' ? SAFE_TOP + (solo ? 0 : 230) : (SAFE_TOP + SAFE_BOTTOM) / 2 - (bounds.bottom - bounds.top) / 2; setOffset(o => clamp(o + target - bounds.top, -1800, 500)); };
   const styles = (Object.keys(STYLE_LABEL) as SocialStyle[]).filter(x => x === 'board' ? sections.length > 0 : x === 'classLogo' ? !!actLogo : x === 'gymLogo' ? !!logo : true);
