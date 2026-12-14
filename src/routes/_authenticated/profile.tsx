@@ -204,11 +204,14 @@ function HealthForm() {
   const [v, setV] = useState("");
   useEffect(() => { setV(saved ?? ""); }, [saved]);
   const save = useMutation({ mutationFn: async () => { if (!user) throw new Error("Inicia sesión"); await saveHealthNote(user.id, v); }, onSuccess: () => { qc.invalidateQueries({ queryKey: ["health-note"] }); qc.invalidateQueries({ queryKey: ["health-notes"] }); toast.success(v.trim() ? "Nota guardada" : "Nota borrada"); }, onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar") });
-  return <section className="mb-5 rounded-xl border border-border bg-card p-5"><div className="flex items-center gap-1"><Label htmlFor="health-notes" className="font-semibold">Lesiones y salud</Label><InfoHelp label="Quién lo ve">Solo tú y los profesores y administradores de tus gimnasios. Los demás socios no lo ven nunca. Sirve para adaptar los ejercicios; no sustituye el consejo de un profesional sanitario. Puedes borrarlo cuando quieras dejando el campo vacío.</InfoHelp></div>
+  return <section className="mb-5 rounded-xl border border-border bg-card p-5">
+    <Label htmlFor="health-notes" className="font-semibold">Lesiones y salud</Label>
     <p className="mb-2 text-sm text-muted-foreground">Opcional. Cuenta lo que tu profesor deba saber: lesiones, operaciones, alergias o ejercicios que debas evitar.</p>
     {isError && <p role="alert" className="mb-2 text-sm text-destructive">No se pudo cargar tu nota.</p>}
     <Textarea id="health-notes" maxLength={500} disabled={isLoading || isError} placeholder="Ej.: operado del hombro derecho, evitar fondos en anillas" value={v} onChange={e => setV(e.target.value)} /><p className="mt-1 text-right text-xs text-muted-foreground">{v.length}/500</p>
-    <Button className="mt-2" disabled={save.isPending || isLoading || isError || v.trim() === (saved ?? "")} onClick={() => save.mutate()}>Guardar</Button></section>;
+    <Button className="mt-2" disabled={save.isPending || isLoading || isError || v.trim() === (saved ?? "")} onClick={() => save.mutate()}>Guardar</Button>
+    <p className="mt-3 text-xs text-muted-foreground">Solo tú y los profesores y administradores de tus gimnasios pueden leerlo; los demás socios no. Sirve para adaptar ejercicios y no sustituye el consejo médico. Puedes borrarlo dejando el campo vacío.</p>
+  </section>;
 }
 function PasswordForm() {
   const [current, setCurrent] = useState(""); const [a, setA] = useState(""); const [b, setB] = useState("");
