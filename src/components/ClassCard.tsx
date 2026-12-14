@@ -67,7 +67,7 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
         {timeCol}
         {mark}
         <div className="min-w-0 flex-1">
-          <p className="break-words font-display text-sm font-bold leading-tight">{c.title}</p>
+          <p className="break-words font-display text-lg font-bold leading-tight">{c.title}</p>
           <p className="mt-0.5">{plazas}</p>
           <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             {c.coach_id || c.coach_name
@@ -81,24 +81,23 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
   );
 
   return (
-    <div className={cn(box, topBadges && "pt-5", my && (wait ? "border-warning/60 border-l-4 border-l-warning" : "border-primary/60 border-l-4 border-l-primary bg-primary/5"), !my && teaching && "border-l-4 border-l-secondary", past && !my && !teaching && "opacity-60")}>
+    <div className={cn(box, "group", topBadges && "pt-5", my && (wait ? "border-warning/60 border-l-4 border-l-warning" : "border-primary/60 border-l-4 border-l-primary bg-primary/5"), !my && teaching && "border-l-4 border-l-secondary", past && !my && !teaching && "opacity-60")}>
+      <Link to="/class/$classId" params={{ classId: c.id }} className="absolute inset-0 z-0" aria-label={`Abrir ${c.title}`} />
       {tag}
       <div className="absolute left-0 top-0 flex max-w-[70%] flex-wrap gap-1">
         {teaching && <span className="rounded-br-md rounded-tl-lg bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">Impartes</span>}
         {statusBadge && <span className={cn("rounded-br-md px-2 py-0.5 text-[11px] font-semibold", !teaching && "rounded-tl-lg", wait ? "bg-warning/20 text-warning" : "bg-primary text-primary-foreground")}>{statusBadge}</span>}
       </div>
-      <div className="flex items-start gap-2.5">
+      <div className="relative flex items-start gap-2.5">
         {timeCol}
         {mark}
         <div className="min-w-0 flex-1">
-          <Link to="/class/$classId" params={{ classId: c.id }} className="block min-w-0 hover:text-primary">
-            <p className="break-words font-display text-sm font-bold leading-tight">{c.title}</p>
-          </Link>
+          <p className="break-words font-display text-lg font-bold leading-tight group-hover:text-primary">{c.title}</p>
           <div className="mt-1 flex items-center gap-2">
-            <CoachProfile id={c.coach_id} name={coach} avatar={coachAvatar} size="sm" />
-            <Link to="/class/$classId" params={{ classId: c.id }} className="min-w-0 flex-1 hover:opacity-80">{plazas}</Link>
+            <span className="relative z-10"><CoachProfile id={c.coach_id} name={coach} avatar={coachAvatar} size="sm" /></span>
+            {plazas}
             {!cancelled && !past && (
-              <div className="flex shrink-0 gap-1">
+              <div className="relative z-10 flex shrink-0 gap-1">
                 {INTENTS.map((i) => {
                   const selected = mine?.intent === i;
                   return (
