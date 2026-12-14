@@ -7,13 +7,14 @@ import { isMyClass, isUpcomingEnrollment } from "@/lib/access/class-state";
 import { EVENT_INTENT_LABEL, type EventIntent } from "@/lib/access/events";
 import { cn } from "@/lib/utils";
 import { AppShell } from "@/components/layout/AppShell";
+import { ActivityMark } from "@/components/ActivityMark";
 import { ClassCard } from "@/components/ClassCard";
 import { Button } from "@/components/ui/button";
 import { EMPTY_COUNTS, classesAheadQuery, classesQuery } from "@/lib/data/box";
 import { useClassActions } from "@/lib/data/use-class-actions";
 import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
-import { coachesQuery, myPlanQuery } from "@/lib/data/gym";
+import { activitiesQuery, coachesQuery, myPlanQuery } from "@/lib/data/gym";
 import { canAccessClass } from "@/lib/access/membership";
 import { useMonthUsage } from "@/lib/data/use-month-usage";
 
@@ -31,6 +32,7 @@ function MyClasses() {
   const week = useQuery(classesQuery(tenantId, 0));
   const ahead = useQuery(classesAheadQuery(tenantId, 10));
   const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
+  const { data: activities = [] } = useQuery(activitiesQuery(tenantId));
   const { book, leave, busy } = useClassActions();
   const monthUsage = useMonthUsage(new Date(), new Date(Date.now() + 10 * 86400000));
   const p = useQuery(classesQuery(tenantId, -1));
@@ -59,7 +61,15 @@ function MyClasses() {
   return (
     <AppShell title="Mi actividad">
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">{([["next","Próximas"],["history","Historial"]] as const).map(([k,l]) => <button key={k} onClick={() => setTab(k)} className={cn("rounded-md py-2 text-sm font-medium", tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>)}</div>
-      {tab === "history" ? (history.length ? <div className="space-y-2">{history.map(c => <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="block rounded-lg border border-border bg-card p-4 hover:border-primary"><p className="font-semibold">{c.title}{c.status === "cancelled" && " · Cancelada"}</p><p className="text-sm capitalize text-muted-foreground">{dateFmt(c.starts_at)} · resultados y foto</p></Link>)}</div> : <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aún no hay entrenos en tu historial.</p>) : <>
+      {tab === "history" ? (history.length ? <div className="space-y-2">{history.map(c => {
+        const activity = activities.find((a) => a.id === c.activity_type_id);
+        return (
+          <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 hover:border-primary">
+            <ActivityMark url={activity?.logo_url} name={activity?.name ?? c.title} className="h-10 w-10 shrink-0" />
+            <span className="min-w-0"><p className="font-semibold">{c.title}{c.status === "cancelled" && " · Cancelada"}</p><p className="text-sm capitalize text-muted-foreground">{dateFmt(c.starts_at)} · resultados y foto</p></span>
+          </Link>
+        );
+      })}</div> : <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Aún no hay entrenos en tu historial.</p>) : <>
       {events.length > 0 && <section className="mb-5"><h2 className="mb-2 text-sm font-semibold">Eventos</h2><div className="space-y-2">{events.map(e => (
         <div key={e.id} className="rounded-lg border border-primary/40 bg-card p-3">
           <Link to="/events/$eventId" params={{ eventId: e.id }} className="block hover:text-primary">

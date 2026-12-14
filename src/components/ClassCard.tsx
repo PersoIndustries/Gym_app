@@ -5,7 +5,7 @@ import { ActivityMark } from "@/components/ActivityMark";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle } from "lucide-react";
 import type { BoxClass, MyEnrollment } from "@/lib/data/box";
-import { INTENTS, INTENT_LABEL, atRisk, confirmed, isFull, occupied, type Counts, type Intent } from "@/lib/access/attendance";
+import { INTENTS, INTENT_LABEL, atRisk, isFull, occupied, type Counts, type Intent } from "@/lib/access/attendance";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { CoachProfile } from "@/components/CoachProfile";
@@ -38,7 +38,13 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
   const wait = mine?.status === "waitlist";
   const statusBadge = wait ? "En espera" : past && my ? "✓ Fuiste" : null;
   const topBadges = teaching || !!statusBadge;
-  const plazas = `${occupied(counts)}/${c.capacity} · ${confirmed(counts)}/${c.min_attendees} mín.`;
+  const booked = occupied(counts);
+  const belowMin = !cancelled && !past && booked < c.min_attendees;
+  const plazas = (
+    <span className="text-xs text-muted-foreground">
+      <span className={cn(belowMin && "text-[color-mix(in_oklab,var(--muted-foreground)_62%,var(--destructive)_38%)]")}>{booked}</span>/{c.capacity}
+    </span>
+  );
   const tag = <span className={cn("absolute right-0 top-0 rounded-bl-md rounded-tr-lg px-2 py-0.5 text-[11px] font-medium", STATE_STYLE[state])}>{STATE_LABEL[state]}</span>;
   const box = cn("relative overflow-hidden rounded-lg border border-border bg-card p-3", cancelled && "opacity-60");
   const timeCol = (
@@ -62,7 +68,7 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
         {mark}
         <div className="min-w-0 flex-1">
           <p className="break-words font-display text-sm font-bold leading-tight">{c.title}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{plazas}</p>
+          <p className="mt-0.5">{plazas}</p>
           <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             {c.coach_id || c.coach_name
               ? <><PersonAvatar name={coach ?? "Profesor"} url={coachAvatar} className="h-5 w-5" /><span className="truncate">{coach}</span></>
@@ -90,7 +96,7 @@ export function ClassCard({ c, counts, mine, blockedReason, onIntent, onLeave, b
           </Link>
           <div className="mt-1 flex items-center gap-2">
             <CoachProfile id={c.coach_id} name={coach} avatar={coachAvatar} size="sm" />
-            <Link to="/class/$classId" params={{ classId: c.id }} className="min-w-0 flex-1 text-xs text-muted-foreground hover:text-primary">{plazas}</Link>
+            <Link to="/class/$classId" params={{ classId: c.id }} className="min-w-0 flex-1 hover:opacity-80">{plazas}</Link>
             {!cancelled && !past && (
               <div className="flex shrink-0 gap-1">
                 {INTENTS.map((i) => {
