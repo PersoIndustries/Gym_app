@@ -106,3 +106,6 @@
 
 ## Avisos de solicitudes de acceso
 - [ ] Aviso único sin nombres a quien acepta socios, envío inmediato al móvil al solicitar y campanita al día al aceptar; pendiente de comprobaciones.
+
+## Enlaces compartidos
+- [ ] Revisar que los enlaces compartidos (eventos, acceso con código y otros) abran su destino y no el inicio, con y sin sesión.

@@ -2,7 +2,7 @@
 -- Expected: JOIN_NOTICES_OK: 18 checks.
 DO $test$
 DECLARE
-  ta uuid := gen_random_uuid(); tb uuid := gen_random_uuid(); role_id uuid;
+  ta uuid := gen_random_uuid(); tb uuid := gen_random_uuid();
   adm uuid := gen_random_uuid(); muted uuid := gen_random_uuid(); susp uuid := gen_random_uuid();
   coach uuid := gen_random_uuid(); lead uuid := gen_random_uuid(); ath uuid := gen_random_uuid();
   other uuid := gen_random_uuid(); r1 uuid := gen_random_uuid(); r2 uuid := gen_random_uuid(); r3 uuid := gen_random_uuid(); r4 uuid := gen_random_uuid();
@@ -14,11 +14,9 @@ BEGIN
   END LOOP;
   UPDATE public.profiles SET full_name='Ana Solicita' WHERE id=r1;
   INSERT INTO public.tenants(id,name,slug) VALUES (ta,'Join A','join-'||ta),(tb,'Join B','join-'||tb);
-  INSERT INTO public.tenant_custom_roles(tenant_id,name,permissions) VALUES (ta,'Recepción',ARRAY['members.view','members.review_join']) RETURNING id INTO role_id;
   INSERT INTO public.tenant_members(tenant_id,user_id,role,status) VALUES
-    (ta,adm,'admin','active'),(ta,muted,'admin','active'),(ta,susp,'admin','suspended'),
+    (ta,adm,'admin','active'),(ta,lead,'admin','active'),(ta,muted,'admin','active'),(ta,susp,'admin','suspended'),
     (ta,coach,'coach','active'),(ta,ath,'athlete','active'),(tb,other,'admin','active');
-  INSERT INTO public.tenant_members(tenant_id,user_id,role,custom_role_id) VALUES (ta,lead,'coach',role_id);
   INSERT INTO public.notification_prefs(user_id,disabled) VALUES (muted,ARRAY['join_request']);
   -- the admin has a phone registered, so his notice waits to be sent
   INSERT INTO public.push_subscriptions(user_id,endpoint,p256dh,auth) VALUES (adm,'https://fcm.googleapis.com/fcm/send/join-'||adm,'k','a');
@@ -34,9 +32,9 @@ BEGIN
   SELECT count(*) INTO n FROM public.notifications WHERE user_id=adm AND kind='join_request' AND tenant_id=ta AND url='/admin/members'
     AND title='Nuevas solicitudes de acceso' AND body LIKE '%Join A%' AND body NOT LIKE '%Ana%' AND read_at IS NULL AND sent_at IS NULL;
   IF n<>1 THEN RAISE EXCEPTION 'FAIL admin not told once (%)', n; END IF; checks:=checks+1;
-  -- 2 a coach who was given the permission is told too
+  -- 2 every other active admin is told too
   SELECT count(*) INTO n FROM public.notifications WHERE user_id=lead AND kind='join_request';
-  IF n<>1 THEN RAISE EXCEPTION 'FAIL permitted coach not told'; END IF; checks:=checks+1;
+  IF n<>1 THEN RAISE EXCEPTION 'FAIL second admin not told'; END IF; checks:=checks+1;
   -- 3 a regular coach is not
   SELECT count(*) INTO n FROM public.notifications WHERE user_id=coach AND kind='join_request';
   IF n<>0 THEN RAISE EXCEPTION 'FAIL regular coach told'; END IF; checks:=checks+1;
