@@ -66,6 +66,51 @@ export type Database = {
           },
         ]
       }
+      app_feedback: {
+        Row: {
+          app_version: string | null
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          status: string
+          tenant_id: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          kind: string
+          status?: string
+          tenant_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          status?: string
+          tenant_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_feedback_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_enrollments: {
         Row: {
           attended: boolean | null
@@ -111,51 +156,6 @@ export type Database = {
           },
           {
             foreignKeyName: "class_enrollments_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      app_feedback: {
-        Row: {
-          app_version: string | null
-          body: string
-          created_at: string
-          id: string
-          kind: string
-          status: string
-          tenant_id: string | null
-          title: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          app_version?: string | null
-          body: string
-          created_at?: string
-          id?: string
-          kind: string
-          status?: string
-          tenant_id?: string | null
-          title: string
-          user_id: string
-        }
-        Update: {
-          app_version?: string | null
-          body?: string
-          created_at?: string
-          id?: string
-          kind?: string
-          status?: string
-          tenant_id?: string | null
-          title?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "app_feedback_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -2340,32 +2340,6 @@ export type Database = {
         Args: { _class: string; _name: string; _note: string }
         Returns: string
       }
-      submit_app_feedback: {
-        Args: {
-          _title: string
-          _body: string
-          _kind: string
-          _tenant_id?: string | null
-          _app_version?: string | null
-        }
-        Returns: string
-      }
-      class_booked_spots: {
-        Args: { _class: string; _except_user?: string }
-        Returns: number
-      }
-      class_guests_list: {
-        Args: { _class: string }
-        Returns: {
-          attended: boolean
-          created_at: string
-          full_name: string
-          id: string
-          note: string
-          status: string
-        }[]
-      }
-      remove_class_guest: { Args: { _id: string }; Returns: undefined }
       announcement_until: { Args: { _until: string }; Returns: string }
       assign_invite_membership: {
         Args: { _invite: string; _user: string }
@@ -2401,6 +2375,10 @@ export type Database = {
       }
       can_manage_item_levels: { Args: { _item: string }; Returns: boolean }
       can_read_health_notes: { Args: { _user: string }; Returns: boolean }
+      can_read_pending_join_profile: {
+        Args: { _user: string }
+        Returns: boolean
+      }
       can_see_event_activity: {
         Args: { _event: string; _tenant: string }
         Returns: boolean
@@ -2489,6 +2467,21 @@ export type Database = {
           intent: string
           status: string
           user_id: string
+        }[]
+      }
+      class_booked_spots: {
+        Args: { _class: string; _except_user?: string }
+        Returns: number
+      }
+      class_guests_list: {
+        Args: { _class: string }
+        Returns: {
+          attended: boolean
+          created_at: string
+          full_name: string
+          id: string
+          note: string
+          status: string
         }[]
       }
       coach_stats: {
@@ -2698,6 +2691,7 @@ export type Database = {
         }[]
       }
       promote_waitlist: { Args: { _class: string }; Returns: undefined }
+      remove_class_guest: { Args: { _id: string }; Returns: undefined }
       request_event_ownership: {
         Args: {
           _event: string
@@ -2751,6 +2745,16 @@ export type Database = {
       set_announcement_visibility: {
         Args: { _hidden: boolean; _id: string; _until?: string }
         Returns: undefined
+      }
+      submit_app_feedback: {
+        Args: {
+          _app_version?: string
+          _body: string
+          _kind: string
+          _tenant_id?: string
+          _title: string
+        }
+        Returns: string
       }
       submit_event_proposal: {
         Args: {
