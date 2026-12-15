@@ -52,7 +52,7 @@ function EventsPage() {
           {e.scope === "community"
             ? <Button size="sm" onClick={() => review.mutate({ id: e.id, ok: true, community: true })}>Aprobar</Button>
             : <><Button size="sm" onClick={() => review.mutate({ id: e.id, ok: true, notify: true })}>Aprobar y avisar</Button><Button size="sm" variant="outline" onClick={() => review.mutate({ id: e.id, ok: true, notify: false })}>Aprobar sin avisar</Button></>}
-          <Button size="sm" variant="secondary" onClick={() => { const note = prompt("Motivo del rechazo (opcional)") ?? undefined; review.mutate({ id: e.id, ok: false, note }); }}>Rechazar</Button>
+          <Button size="sm" variant="secondary" onClick={() => { const note = prompt("Motivo del rechazo (opcional)"); review.mutate({ id: e.id, ok: false, ...(note ? { note } : {}) }); }}>Rechazar</Button>
         </span>}</li>)}</ul></section>}
     {isError && <p role="alert" className="text-destructive">No se pudieron cargar los eventos.</p>}
     {!list.length && <p className="text-sm text-muted-foreground">No hay eventos próximos.</p>}

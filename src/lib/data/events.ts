@@ -30,6 +30,8 @@ export async function deleteProposal(id: string) { assertOk(await supabase.from(
 export const eventQuery = (id: string) => queryOptions({ queryKey: ["community-event", id], queryFn: async () => { const r = await supabase.from("community_events").select("*, tenants(name)").eq("id", id).maybeSingle(); if (r.error) throw r.error; return r.data; } });
 export const eventAttendeesQuery = (event: string, tenant: string | null) => queryOptions({ queryKey: ["event-attendees", event, tenant], enabled: !!tenant, queryFn: async () => tenant ? result(await supabase.rpc("event_attendees", { _event: event, _tenant: tenant })) : [] });
 /** Total de personas que van, de todos los gimnasios y sin nombres. */
+/** Shared-link read: visitors without a session cannot read gym names, so it asks only for the published community event itself. */
+export const publicEventQuery = (id: string) => queryOptions({ queryKey: ["community-event", "public", id], queryFn: async () => { const r = await supabase.from("community_events").select("*").eq("id", id).eq("scope", "community").eq("status", "published").maybeSingle(); if (r.error) throw r.error; return r.data; } });
 export const eventGoingCountQuery = (event: string) => queryOptions({ queryKey: ["event-going", event], queryFn: async () => { const r = await supabase.rpc("event_going_count", { _event: event }); if (r.error) throw r.error; return r.data ?? 0; } });
 export const myParticipationQuery = (event: string, user: string | undefined, tenant: string | null) => queryOptions({ queryKey: ["event-me", event, user, tenant], enabled: !!user && !!tenant, queryFn: async () => (await supabase.from("event_participants").select("*").eq("event_id", event).eq("user_id", user!).eq("tenant_id", tenant!).maybeSingle()).data });
 

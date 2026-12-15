@@ -1,9 +1,9 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter, Link } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { signIn, signUp, signInWithGoogle } from "@/lib/data/auth";
-import { authDestination, validateAuthFlow } from "@/lib/auth/flow";
+import { authDestination, authReturnPath, validateAuthFlow } from "@/lib/auth/flow";
 import { useSession } from "@/lib/auth/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,7 @@ function AuthPage() {
   const [mode, setMode] = useState<"login" | "signup">(flow.mode === "signup" ? "signup" : "login");
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [name, setName] = useState("");
   const [loading, setLoading] = useState(false); const [sent, setSent] = useState(false);
-  const navigate = useNavigate();
+  const navigate = useNavigate(); const router = useRouter();
   const getKey = useServerFn(getPushKey);
   const pendingCode = flow.code ?? null;
   const { data: brand } = useQuery(brandingByCodeQuery(pendingCode));
@@ -44,8 +44,10 @@ function AuthPage() {
     sessionStorage.removeItem("bf.next");
     sessionStorage.removeItem("bf.pendingCode");
     if (!session.user || session.loading) return;
+    const back = authReturnPath(flow, session.realRole, session.platformRole);
+    if (back) { router.history.replace(back); return; }
     void navigate({ ...authDestination(flow, session.realRole, session.platformRole), replace: true });
-  }, [flow, session.user, session.loading, session.realRole, session.platformRole, navigate]);
+  }, [flow, session.user, session.loading, session.realRole, session.platformRole, navigate, router]);
 
   async function tryEnablePushOnSignup() {
     if (!pushSupported()) return;

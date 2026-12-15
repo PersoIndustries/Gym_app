@@ -20,7 +20,7 @@ function ProposeEvent() {
     </>}
     <EventProposalForm
       key={formKey}
-      className={sent ? undefined : "mt-6"}
+      {...(sent ? {} : { className: "mt-6" })}
       onSent={() => setSent(true)}
       successActions={
         <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">

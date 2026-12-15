@@ -66,7 +66,7 @@ export function NotificationBell() {
                   <span className="flex items-start gap-2">
                     <span className={`min-w-0 flex-1 break-words leading-snug ${titleClass}`}>
                       <span className="sr-only">{tone.label}: {platform ? "Plataforma: " : staff ? "Gestión: " : ""}</span>
-                      {staff && <Shield className={`mr-1 inline h-3.5 w-3.5 -translate-y-px ${platform ? "text-destructive" : "text-warning"}`} aria-hidden title={platform ? "Plataforma" : "Gestión"} />}
+                      {staff && <Shield className={`mr-1 inline h-3.5 w-3.5 -translate-y-px ${platform ? "text-destructive" : "text-warning"}`} aria-hidden />}
                       {n.title}{!n.read_at && <span className="sr-only"> (sin leer)</span>}
                     </span>
                     <span className="shrink-0 pt-0.5 text-xs text-muted-foreground first-letter:uppercase">{noticeAge(n.created_at, now)}</span>

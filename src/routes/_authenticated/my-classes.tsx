@@ -44,8 +44,8 @@ function MyClasses() {
       if (v.intent === "not_going") return clearParticipation(v.id, tenantId, user.id);
       return setParticipation(v.id, tenantId, user.id, {
         intent: v.intent,
-        looking_for_partner: v.intent === "not_going" ? false : v.looking_for_partner,
-        category: v.intent === "not_going" ? null : v.category,
+        looking_for_partner: v.looking_for_partner,
+        category: v.category,
         note: v.looking_for_partner ? v.note : null,
       });
     },

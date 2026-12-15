@@ -36,8 +36,8 @@ export async function submitAppFeedback(input: {
     _title: input.title.trim(),
     _body: input.body.trim(),
     _kind: input.kind,
-    _tenant_id: input.tenantId ?? null,
-    _app_version: ver,
+    ...(input.tenantId ? { _tenant_id: input.tenantId } : {}),
+    ...(ver ? { _app_version: ver } : {}),
   }));
 }
 

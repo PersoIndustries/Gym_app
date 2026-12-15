@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authCallbackUrl, authDestination, validateAuthFlow } from "./flow";
+import { authCallbackUrl, authDestination, authReturnPath, safeNext, validateAuthFlow } from "./flow";
 
 describe("Acceso según procedencia", () => {
   it("la intención de crear box deriva a contacto aunque ya pertenezca a un box", () => {
@@ -37,5 +37,22 @@ describe("Acceso según procedencia", () => {
   it("rechaza destinos externos, códigos malformados y planes desconocidos", () => {
     expect(validateAuthFlow({ intent: "https://evil.example", redirect: "https://evil.example", code: "../admin", plan: "unknown" })).toEqual({});
     expect(authCallbackUrl("https://boxflow.example", { intent: "https://evil.example" })).toBe("https://boxflow.example/auth");
+  });
+  it("un enlace compartido vuelve a su página tras entrar, también por Google o confirmación", () => {
+    const flow = validateAuthFlow({ next: "/events/3f2a1b4c-0000-4000-8000-000000000001" });
+    expect(authReturnPath(flow, "athlete", null)).toBe("/events/3f2a1b4c-0000-4000-8000-000000000001");
+    const callback = new URL(authCallbackUrl("https://boxflow.example", flow));
+    expect(authReturnPath(validateAuthFlow(Object.fromEntries(callback.searchParams)), "coach", null)).toBe("/events/3f2a1b4c-0000-4000-8000-000000000001");
+  });
+  it("sin gimnasio todavía, el enlace compartido no salta la bienvenida", () => {
+    expect(authReturnPath({ next: "/events/abc" }, null, null)).toBeNull();
+    expect(authDestination({ next: "/events/abc" }, null, null)).toEqual({ to: "/bienvenida" });
+  });
+  it("el código de invitación manda sobre la página de retorno", () => {
+    expect(validateAuthFlow({ code: "iron24", next: "/events/abc" })).toEqual({ code: "IRON24" });
+  });
+  it("la página de retorno solo admite rutas de la propia app", () => {
+    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "/a@b", "javascript:alert(1)", "/", "/auth", "/auth?next=/x", "/events/abc#x", 5, "/" + "a".repeat(400)]) expect(safeNext(bad)).toBeUndefined();
+    expect(safeNext("/class/abc?tab=wod")).toBe("/class/abc?tab=wod");
   });
 });

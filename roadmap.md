@@ -105,7 +105,9 @@
 - [ ] Ver la pantalla de cierres con sesión: Supabase externo no permite sesión de prueba.
 
 ## Avisos de solicitudes de acceso
-- [ ] Aviso único sin nombres a quien acepta socios, envío inmediato al móvil al solicitar y campanita al día al aceptar; pendiente de comprobaciones.
+- [x] Aviso único sin nombres a quien acepta socios, envío inmediato al móvil al solicitar y campanita al día al aceptar; interruptores de Perfil > Avisos reparados. JOIN_NOTICES_OK (18 comprobaciones reales, sin conservar datos).
+- [ ] Comprobar la llegada al móvil de un administrador con una solicitud real: requiere teléfono con avisos activados.
 
 ## Enlaces compartidos
-- [ ] Revisar que los enlaces compartidos (eventos, acceso con código y otros) abran su destino y no el inicio, con y sin sesión.
+- [x] Los enlaces a páginas con sesión vuelven a su destino tras entrar (correo, Google y confirmación), y el evento compartido abre la ficha del gimnasio a quien ya es socio.
+- [ ] Probar un enlace de evento compartido en un móvil con la app instalada y con cuenta de Google: la sesión real no está disponible en el navegador de pruebas.
