@@ -7,6 +7,7 @@ import { ConsoleShell } from "@/components/layout/ConsoleShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useSession } from "@/lib/auth/session";
@@ -25,6 +26,16 @@ export const Route = createFileRoute("/_authenticated/platform_/users")({
 
 const ROLE: Record<string, string> = { athlete: "Atleta", coach: "Coach", admin: "Admin box" };
 const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "Error");
+
+function fmtDate(iso: string | null | undefined) {
+  if (!iso) return "—";
+  return iso.slice(0, 10);
+}
+
+function gymsLabel(u: PlatformUser) {
+  if (!u.gyms.length) return "Sin gimnasio";
+  return u.gyms.map((g) => g.tenant_name).join(", ");
+}
 
 function PlatformUsers() {
   const { platformRole, loading } = useSession();
@@ -77,24 +88,61 @@ function Console() {
         <p className="text-sm text-muted-foreground">Cargando…</p>
       ) : (
         <>
-          <p className="mb-3 text-xs text-muted-foreground">{shown.length} de {data.length} usuarios</p>
-          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          <p className="mb-2 text-xs text-muted-foreground">{shown.length} de {data.length} usuarios</p>
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card md:hidden">
             {shown.map((u) => (
               <li key={u.id}>
-                <button type="button" onClick={() => setOpenId(u.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50">
+                <button type="button" onClick={() => setOpenId(u.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted/50">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{u.full_name || "Sin nombre"}</span>
+                    <span className="block truncate text-sm font-medium">{u.full_name || "Sin nombre"}</span>
                     <span className="block truncate text-xs text-muted-foreground">{u.email || "Sin email"}</span>
-                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                      {u.gyms.length ? u.gyms.map((g) => g.tenant_name).join(" · ") : "Sin gimnasio"}
-                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">{gymsLabel(u)}</span>
                   </span>
-                  <Badge variant="outline">{u.gyms.length} box{u.gyms.length === 1 ? "" : "es"}</Badge>
+                  <Badge variant="outline" className="shrink-0">{u.gyms.length}</Badge>
                 </button>
               </li>
             ))}
-            {shown.length === 0 && <li className="px-4 py-6 text-sm text-muted-foreground">Ningún usuario coincide.</li>}
+            {shown.length === 0 && <li className="px-3 py-4 text-sm text-muted-foreground">Ningún usuario coincide.</li>}
           </ul>
+          <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nombre</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Gimnasios</TableHead>
+                  <TableHead className="text-right">Boxes</TableHead>
+                  <TableHead>Alta</TableHead>
+                  <TableHead>Último acceso</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map((u) => (
+                  <TableRow key={u.id} className="cursor-pointer" onClick={() => setOpenId(u.id)}>
+                    <TableCell className="max-w-[12rem] truncate font-medium">{u.full_name || "Sin nombre"}</TableCell>
+                    <TableCell className="max-w-[14rem] truncate text-muted-foreground">{u.email || "—"}</TableCell>
+                    <TableCell className="max-w-[16rem] truncate text-sm">{gymsLabel(u)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{u.gyms.length}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{fmtDate(u.created_at)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{fmtDate(u.last_sign_in_at)}</TableCell>
+                    <TableCell>
+                      <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setOpenId(u.id); }}>
+                        Ver
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {shown.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center text-sm text-muted-foreground">
+                      Ningún usuario coincide.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </>
       )}
 
