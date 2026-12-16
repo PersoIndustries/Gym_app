@@ -188,8 +188,24 @@ function Schedule({ tenantId }: { tenantId: string }) {
   const [f, setF] = useState(blank);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [createdInfo, setCreatedInfo] = useState(false);
   const inv = () => qc.invalidateQueries({ queryKey: ["templates"] });
-  const add = useMutation({ mutationFn: async () => { const row = { ...f, coach_name: f.coach_name || null }; return editing ? ok(await supabase.from("class_templates").update(row).eq("id", editing)) : ok(await supabase.from("class_templates").insert({ ...row, tenant_id: tenantId })); }, onSuccess: () => { toast.success(editing ? "Clase actualizada · se aplica a las próximas semanas generadas" : "Clase añadida al horario"); setOpen(false); setEditing(null); setF(blank); inv(); }, onError: err });
+  const add = useMutation({
+    mutationFn: async () => {
+      const row = { ...f, coach_name: f.coach_name || null };
+      return editing ? ok(await supabase.from("class_templates").update(row).eq("id", editing)) : ok(await supabase.from("class_templates").insert({ ...row, tenant_id: tenantId }));
+    },
+    onSuccess: () => {
+      const wasEdit = !!editing;
+      setOpen(false);
+      setEditing(null);
+      setF(blank);
+      inv();
+      if (wasEdit) toast.success("Clase actualizada · se aplica a las próximas semanas generadas");
+      else setCreatedInfo(true);
+    },
+    onError: err,
+  });
   const startEdit = (t: (typeof data)[number]) => { setEditing(t.id); setF({ title: t.title, weekday: t.weekday, start_time: t.start_time.slice(0, 5), duration_min: t.duration_min, coach_name: t.coach_name ?? "", coach_id: t.coach_id, activity_type_id: t.activity_type_id ?? null, facility_id: t.facility_id ?? null, capacity: t.capacity, min_attendees: t.min_attendees, cancel_hours_before: t.cancel_hours_before }); setOpen(true); };
   const startCreate = () => { setEditing(null); setF(blank); setOpen(true); };
   const close = () => { setOpen(false); setEditing(null); setF(blank); };
@@ -255,7 +271,7 @@ function Schedule({ tenantId }: { tenantId: string }) {
             </div>
           )}
 
-          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+          <DialogFooter className="flex-col-reverse gap-2">
             <div>
               {editing && (
                 <Button variant="destructive" disabled={del.isPending} onClick={() => confirm("¿Quitar del horario? Esta plantilla ya no se usará al generar semanas.") && del.mutate(editing)}>
@@ -270,6 +286,21 @@ function Schedule({ tenantId }: { tenantId: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={createdInfo} onOpenChange={setCreatedInfo}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Plantilla añadida al horario fijo</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esto no crea todavía una clase en el calendario. El horario fijo es solo la plantilla semanal.
+              Para que aparezca en Semana / Calendario, ve a la pestaña Semana y pulsa «Crear semana».
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setCreatedInfo(false)}>Entendido</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
