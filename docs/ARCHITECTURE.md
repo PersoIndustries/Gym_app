@@ -37,3 +37,6 @@
 
 ## Prueba de aislamiento entre boxes
 `supabase/tests/tenant_isolation.sql` crea dos boxes temporales y actúa como atleta y admin del box A contra el box B (lecturas, ediciones, borrados, inserciones y trucos de tenant cruzado). Ejecutarla en el editor SQL: debe terminar con `TENANT_ISOLATION_OK: N checks` (no deja datos). Repetir tras cada migración que toque RLS.
+
+## Gamificación (diseño)
+Diseño de MeowPoints, inventario, logros, IA de pantallas (Progreso / Perfil / menú ⋯) y RMs por tipo de actividad: [GAMIFICATION.md](./GAMIFICATION.md). Aún no implementado; schema vía Lovable cuando arranque la fase correspondiente.
