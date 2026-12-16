@@ -56,6 +56,8 @@ import { Route as AuthenticatedAdminSpacesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedClassClassIdRouteImport } from './routes/_authenticated/class.$classId'
 import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events.index'
 import { Route as AuthenticatedEventsEventIdRouteImport } from './routes/_authenticated/events.$eventId'
+import { Route as AuthenticatedPlatformActivitiesRouteImport } from './routes/_authenticated/platform_.activities'
+import { Route as AuthenticatedPlatformChangelogRouteImport } from './routes/_authenticated/platform_.changelog'
 import { Route as AuthenticatedPlatformEventsRouteImport } from './routes/_authenticated/platform_.events'
 import { Route as AuthenticatedPlatformExercisesRouteImport } from './routes/_authenticated/platform_.exercises'
 import { Route as AuthenticatedPlatformFeedbackRouteImport } from './routes/_authenticated/platform_.feedback'
@@ -309,6 +311,18 @@ const AuthenticatedEventsEventIdRoute =
     path: '/events/$eventId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPlatformActivitiesRoute =
+  AuthenticatedPlatformActivitiesRouteImport.update({
+    id: '/platform_/activities',
+    path: '/platform/activities',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPlatformChangelogRoute =
+  AuthenticatedPlatformChangelogRouteImport.update({
+    id: '/platform_/changelog',
+    path: '/platform/changelog',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPlatformEventsRoute =
   AuthenticatedPlatformEventsRouteImport.update({
     id: '/platform_/events',
@@ -385,6 +399,8 @@ export interface FileRoutesByFullPath {
   '/admin/spaces': typeof AuthenticatedAdminSpacesRoute
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
+  '/platform/activities': typeof AuthenticatedPlatformActivitiesRoute
+  '/platform/changelog': typeof AuthenticatedPlatformChangelogRoute
   '/platform/events': typeof AuthenticatedPlatformEventsRoute
   '/platform/exercises': typeof AuthenticatedPlatformExercisesRoute
   '/platform/feedback': typeof AuthenticatedPlatformFeedbackRoute
@@ -437,6 +453,8 @@ export interface FileRoutesByTo {
   '/admin/spaces': typeof AuthenticatedAdminSpacesRoute
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
+  '/platform/activities': typeof AuthenticatedPlatformActivitiesRoute
+  '/platform/changelog': typeof AuthenticatedPlatformChangelogRoute
   '/platform/events': typeof AuthenticatedPlatformEventsRoute
   '/platform/exercises': typeof AuthenticatedPlatformExercisesRoute
   '/platform/feedback': typeof AuthenticatedPlatformFeedbackRoute
@@ -492,6 +510,8 @@ export interface FileRoutesById {
   '/_authenticated/admin/spaces': typeof AuthenticatedAdminSpacesRoute
   '/_authenticated/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/_authenticated/events/$eventId': typeof AuthenticatedEventsEventIdRoute
+  '/_authenticated/platform_/activities': typeof AuthenticatedPlatformActivitiesRoute
+  '/_authenticated/platform_/changelog': typeof AuthenticatedPlatformChangelogRoute
   '/_authenticated/platform_/events': typeof AuthenticatedPlatformEventsRoute
   '/_authenticated/platform_/exercises': typeof AuthenticatedPlatformExercisesRoute
   '/_authenticated/platform_/feedback': typeof AuthenticatedPlatformFeedbackRoute
@@ -547,6 +567,8 @@ export interface FileRouteTypes {
     | '/admin/spaces'
     | '/class/$classId'
     | '/events/$eventId'
+    | '/platform/activities'
+    | '/platform/changelog'
     | '/platform/events'
     | '/platform/exercises'
     | '/platform/feedback'
@@ -599,6 +621,8 @@ export interface FileRouteTypes {
     | '/admin/spaces'
     | '/class/$classId'
     | '/events/$eventId'
+    | '/platform/activities'
+    | '/platform/changelog'
     | '/platform/events'
     | '/platform/exercises'
     | '/platform/feedback'
@@ -653,6 +677,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/spaces'
     | '/_authenticated/class/$classId'
     | '/_authenticated/events/$eventId'
+    | '/_authenticated/platform_/activities'
+    | '/_authenticated/platform_/changelog'
     | '/_authenticated/platform_/events'
     | '/_authenticated/platform_/exercises'
     | '/_authenticated/platform_/feedback'
@@ -1012,6 +1038,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEventsEventIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/platform_/activities': {
+      id: '/_authenticated/platform_/activities'
+      path: '/platform/activities'
+      fullPath: '/platform/activities'
+      preLoaderRoute: typeof AuthenticatedPlatformActivitiesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/platform_/changelog': {
+      id: '/_authenticated/platform_/changelog'
+      path: '/platform/changelog'
+      fullPath: '/platform/changelog'
+      preLoaderRoute: typeof AuthenticatedPlatformChangelogRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/platform_/events': {
       id: '/_authenticated/platform_/events'
       path: '/platform/events'
@@ -1108,6 +1148,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSpacesRoute: typeof AuthenticatedSpacesRoute
   AuthenticatedClassClassIdRoute: typeof AuthenticatedClassClassIdRoute
   AuthenticatedEventsEventIdRoute: typeof AuthenticatedEventsEventIdRoute
+  AuthenticatedPlatformActivitiesRoute: typeof AuthenticatedPlatformActivitiesRoute
+  AuthenticatedPlatformChangelogRoute: typeof AuthenticatedPlatformChangelogRoute
   AuthenticatedPlatformEventsRoute: typeof AuthenticatedPlatformEventsRoute
   AuthenticatedPlatformExercisesRoute: typeof AuthenticatedPlatformExercisesRoute
   AuthenticatedPlatformFeedbackRoute: typeof AuthenticatedPlatformFeedbackRoute
@@ -1131,6 +1173,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSpacesRoute: AuthenticatedSpacesRoute,
   AuthenticatedClassClassIdRoute: AuthenticatedClassClassIdRoute,
   AuthenticatedEventsEventIdRoute: AuthenticatedEventsEventIdRoute,
+  AuthenticatedPlatformActivitiesRoute: AuthenticatedPlatformActivitiesRoute,
+  AuthenticatedPlatformChangelogRoute: AuthenticatedPlatformChangelogRoute,
   AuthenticatedPlatformEventsRoute: AuthenticatedPlatformEventsRoute,
   AuthenticatedPlatformExercisesRoute: AuthenticatedPlatformExercisesRoute,
   AuthenticatedPlatformFeedbackRoute: AuthenticatedPlatformFeedbackRoute,

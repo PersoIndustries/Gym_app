@@ -1526,6 +1526,72 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_activity_catalog: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          mode: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          mode: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          mode?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      platform_changelog: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          published: boolean
+          released_on: string
+          title: string
+          updated_at: string
+          version: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          published?: boolean
+          released_on?: string
+          title: string
+          updated_at?: string
+          version: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          published?: boolean
+          released_on?: string
+          title?: string
+          updated_at?: string
+          version?: string
+        }
+        Relationships: []
+      }
       promo_codes: {
         Row: {
           active: boolean

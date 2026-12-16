@@ -6,7 +6,8 @@ import { useSession } from '@/lib/auth/session';
 import { activitiesQuery } from '@/lib/data/gym';
 import { saveActivityLogo } from '@/lib/data/media';
 import { supabase } from '@/integrations/supabase/client';
-import { ACTIVITY_CATALOG, activityMode, MODE_HELP, MODE_LABEL, type ActivityMode } from '@/lib/brand/activities';
+import { activityMode, MODE_HELP, MODE_LABEL, type ActivityMode } from '@/lib/brand/activities';
+import { activityCatalogQuery } from '@/lib/data/platform-catalog';
 import { LogoUpload } from './LogoUpload';
 import { ActivityMark } from './ActivityMark';
 import { InfoHelp } from './InfoHelp';
@@ -15,12 +16,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 const msg = (e: unknown) => e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : 'No se pudo guardar';
 export function ActivityLogos() {
-  const { tenantId, can } = useSession(); const qc = useQueryClient(); const { data = [] } = useQuery(activitiesQuery(tenantId)); const [open, setOpen] = useState(false);
+  const { tenantId, can } = useSession(); const qc = useQueryClient(); const { data = [] } = useQuery(activitiesQuery(tenantId)); const { data: catalog = [] } = useQuery(activityCatalogQuery()); const [open, setOpen] = useState(false);
   if (!tenantId || !can('activities.manage')) return null;
   const reload = () => qc.invalidateQueries({ queryKey: ['activities', tenantId] });
   const run = async (p: PromiseLike<{ error: unknown }>) => { const { error } = await p; if (error) toast.error(msg(error)); else await reload(); };
   const save = async (id: string, url: string | null) => { await saveActivityLogo(tenantId, id, url); await reload(); };
-  const available = ACTIVITY_CATALOG.filter(c => !data.some(a => a.name.toLowerCase() === c.name.toLowerCase()));
+  const available = catalog.filter(c => !data.some(a => a.name.toLowerCase() === c.name.toLowerCase()));
   return <section>
     <div className="mb-3 flex items-center justify-between gap-2"><h3 className="flex items-center gap-1 font-semibold">Actividades del gimnasio<InfoHelp label="Actividades">Elige qué actividades ofrece tu gimnasio. La modalidad define qué programa el profesor en cada clase: WOD con cargas, cardio con distancia, sesión dirigida o libre.</InfoHelp></h3><Button size="sm" variant="outline" onClick={() => setOpen(true)}><Plus className="mr-1 h-4 w-4" />Añadir</Button></div>
     <div className="divide-y divide-border">{data.map(a => { const mode = activityMode(a.name, (a as { mode?: string }).mode); return <div key={a.id} className="flex flex-wrap items-center gap-3 py-3">

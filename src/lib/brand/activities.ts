@@ -6,17 +6,23 @@ export const MODE_HELP: Record<ActivityMode, string> = {
   studio: "Foco de la sesión, material y descripción.",
   open: "Solo horario y aforo, sin entreno publicado.",
 };
-export const ACTIVITY_CATALOG: readonly { name: string; mode: ActivityMode }[] = [
+
+/** Fallback local si la RPC falla; el catálogo vivo está en platform_activity_catalog. */
+export const FALLBACK_ACTIVITY_CATALOG: readonly { name: string; mode: ActivityMode }[] = [
   ["CrossFit","wod"],["Halterofilia","wod"],["Hyrox","wod"],["Funcional","wod"],["HIIT","wod"],["Powerlifting","wod"],["Gimnásticos","wod"],["Kettlebells","wod"],
   ["Running","cardio"],["Trail running","cardio"],["Spinning","cardio"],["Remo","cardio"],["Natación","cardio"],
   ["Pilates","studio"],["Yoga","studio"],["Movilidad","studio"],["Stretching","studio"],["Zumba","studio"],["Baile","studio"],["Body pump","studio"],["Boxeo","studio"],["Kickboxing","studio"],
   ["Open Box","open"],["Entrenamiento personal","open"],
 ].map(([name, mode]) => ({ name: name as string, mode: mode as ActivityMode }));
-export const DEFAULT_ACTIVITIES = ACTIVITY_CATALOG.map(a => a.name);
+
+/** @deprecated Prefer activityCatalogQuery(); se mantiene como alias del fallback. */
+export const ACTIVITY_CATALOG = FALLBACK_ACTIVITY_CATALOG;
+export const DEFAULT_ACTIVITIES = FALLBACK_ACTIVITY_CATALOG.map((a) => a.name);
 export type ActivityName = string;
-export function activityMode(name: string, stored?: string | null): ActivityMode {
+
+export function activityMode(name: string, stored?: string | null, catalog: readonly { name: string; mode: ActivityMode }[] = FALLBACK_ACTIVITY_CATALOG): ActivityMode {
   if (stored === "wod" || stored === "cardio" || stored === "studio" || stored === "open") return stored;
-  return ACTIVITY_CATALOG.find(a => a.name.toLowerCase() === name.toLowerCase())?.mode ?? "wod";
+  return catalog.find((a) => a.name.toLowerCase() === name.toLowerCase())?.mode ?? "wod";
 }
 
 /** CTA corta al abrir una clase desde listados (dashboard, etc.). */
@@ -39,6 +45,10 @@ export function activitySymbol(name: string): ActivitySymbol {
   if (/zumba|dance|baile/.test(key)) return "dance";
   return "strength";
 }
-export function validActivitySelection(names: readonly string[], max: number | null) {
-  return names.length > 0 && new Set(names).size === names.length && (max === null || names.length <= max) && names.every(n => DEFAULT_ACTIVITIES.includes(n));
+export function validActivitySelection(
+  names: readonly string[],
+  max: number | null,
+  allowed: readonly string[] = DEFAULT_ACTIVITIES,
+) {
+  return names.length > 0 && new Set(names).size === names.length && (max === null || names.length <= max) && names.every((n) => allowed.includes(n));
 }

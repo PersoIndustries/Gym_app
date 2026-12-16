@@ -1,6 +1,7 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CalendarDays, Dumbbell, Layers, MessageSquareHeart, Newspaper } from "lucide-react";
 import { toast } from "sonner";
 import { CreateTenantButton } from "@/components/platform/RealTenants";
 import { ConsoleShell } from "@/components/layout/ConsoleShell";
@@ -13,18 +14,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { computeMrr, deletePlatformTenant, fmtEUR, platformMembersQuery, platformTenantsQuery, type PlatformTenant, type TenantStatus } from "@/lib/data/platform";
+import { eventInboxQuery } from "@/lib/data/events";
+import { appFeedbackQuery } from "@/lib/data/feedback";
+import { platformChangelogQuery } from "@/lib/data/platform-catalog";
 import { useSession } from "@/lib/auth/session";
+import { APP_VERSION } from "@/lib/app-version";
 import type { TenantRole } from "@/lib/domain/types";
 import { pageHead } from "@/lib/seo";
 
 const STATUS: Record<TenantStatus, string> = { active: "Activo", trial: "En prueba", paused: "Suspendido", cancelled: "Baja" };
 const ROLE: Record<TenantRole, string> = { athlete: "Atleta", coach: "Coach", admin: "Admin box" };
 
-export const Route = createFileRoute("/_authenticated/platform")({ head: pageHead("Gimnasios", "Consola de plataforma: gestión operativa de gimnasios."), component: Platform });
+export const Route = createFileRoute("/_authenticated/platform")({ head: pageHead("Inicio consola", "Consola de plataforma: operación y gimnasios."), component: Platform });
 
 function Platform() {
   const { platformRole, loading } = useSession();
+  const isAdmin = platformRole === "super_admin";
   const { data: tenants = [], isLoading, error } = useQuery(platformTenantsQuery());
+  const { data: inbox } = useQuery(eventInboxQuery(isAdmin));
+  const { data: feedback = [] } = useQuery(appFeedbackQuery(isAdmin));
+  const { data: changelog = [] } = useQuery(platformChangelogQuery(true));
   const [q, setQ] = useState("");
   const [st, setSt] = useState<"all" | TenantStatus>("all");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -36,11 +45,24 @@ function Platform() {
   );
   const open = tenants.find((t) => t.id === openId) ?? null;
   const mrr = computeMrr(tenants);
+  const pendingEvents = inbox ? inbox.review + inbox.proposals + inbox.claims : 0;
+  const newFeedback = feedback.filter((f) => f.status === "new").length;
+  const latest = changelog.find((c) => c.published) ?? changelog[0];
+
+  const shortcuts = [
+    ...(isAdmin ? [
+      { to: "/platform/events" as const, label: "Eventos", hint: pendingEvents ? `${pendingEvents} pendientes` : "Moderación", icon: CalendarDays },
+      { to: "/platform/feedback" as const, label: "Feedback", hint: newFeedback ? `${newFeedback} nuevos` : "Ideas y fallos", icon: MessageSquareHeart },
+    ] : []),
+    { to: "/platform/activities" as const, label: "Actividades", hint: "Catálogo por defecto", icon: Layers },
+    { to: "/platform/exercises" as const, label: "Ejercicios", hint: "Catálogo Meowscle", icon: Dumbbell },
+    { to: "/platform/changelog" as const, label: "Novedades", hint: latest ? `v${latest.version}` : `App v${APP_VERSION}`, icon: Newspaper },
+  ];
 
   return (
     <ConsoleShell
-      title="Gimnasios"
-      subtitle="Clientes reales en Supabase"
+      title="Inicio"
+      subtitle="Operación de plataforma y gimnasios"
       action={
         <>
           <CreateTenantButton />
@@ -61,6 +83,16 @@ function Platform() {
         </>
       }
     >
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {shortcuts.map(({ to, label, hint, icon: Icon }) => (
+          <Link key={to} to={to} className="rounded-xl border border-border bg-card p-3 transition-colors hover:bg-accent/40">
+            <Icon className="mb-2 h-4 w-4 text-muted-foreground" />
+            <p className="text-sm font-medium">{label}</p>
+            <p className="truncate text-xs text-muted-foreground">{hint}</p>
+          </Link>
+        ))}
+      </div>
+
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {[
           ["Gimnasios", tenants.length],

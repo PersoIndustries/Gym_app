@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSession } from "@/lib/auth/session";
 import { exerciseImageUrl, platformExercisesQuery, setExerciseCatalogActivities, type Exercise } from "@/lib/data/box";
-import { ACTIVITY_CATALOG } from "@/lib/brand/activities";
+import { activityCatalogQuery } from "@/lib/data/platform-catalog";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/seo";
 import { EXERCISE_UNITS, UNIT_LABEL, type ExerciseUnit, unitSupportsPercentRm } from "@/lib/training/units";
@@ -54,6 +54,7 @@ function PlatformExercises() {
 function Console() {
   const qc = useQueryClient();
   const { data = [], isLoading, isError, error } = useQuery(platformExercisesQuery());
+  const { data: catalog = [] } = useQuery(activityCatalogQuery());
   const [f, setF] = useState<Form>(blank());
   const [editId, setEditId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -109,7 +110,7 @@ function Console() {
     onSuccess: () => { close(); inv(); void qc.invalidateQueries({ queryKey: ["exercises"] }); toast.success("Ejercicio eliminado del catálogo"); },
     onError: err,
   });
-  const activityFilters = ACTIVITY_CATALOG.filter((a) => data.some((e) => e.catalog_activity_names.includes(a.name)));
+  const activityFilters = catalog.filter((a) => data.some((e) => e.catalog_activity_names.includes(a.name)));
   const filtered = data.filter((e) => {
     if (q.trim() && !e.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
     if (cat !== "all" && e.category !== cat) return false;
@@ -189,7 +190,7 @@ function Console() {
               <legend className="text-sm">Actividades del catálogo</legend>
               <p className="mb-2 text-xs text-muted-foreground">En los boxes, el filtro por actividad usará estas si el gym tiene una actividad con el mismo nombre.</p>
               <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
-                {ACTIVITY_CATALOG.map((a) => {
+                {catalog.map((a) => {
                   const on = f.catalog_activity_names.includes(a.name);
                   return (
                     <button key={a.name} type="button" aria-pressed={on} onClick={() => toggleAct(a.name)} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", on ? "border-primary bg-primary/10 text-foreground" : "border-dashed border-border text-muted-foreground")}>

@@ -9,6 +9,8 @@ const topics: { prefix: string; label: string; text: string }[] = [
   { prefix: "/admin/gamification", label: "Gamificación", text: "Espacio reservado para retos, puntos y recompensas del box. El contenido llegará en próximas actualizaciones." },
   { prefix: "/admin/members", label: "Socios y permisos", text: "El admin asigna cuotas y roles. Los profesores gestionan clases y asistencia, pero no los ajustes del gimnasio. Un alumno sin cuota activa espera hasta que el gimnasio le dé acceso." },
   { prefix: "/admin/classes", label: "Horario y clases", text: "El horario fijo sirve para generar clases de cada semana. En Ejercicios ves el catálogo Meowscle (puedes ocultarlo) y añades los del box con explicación e imagen; vincula actividades para Mi nivel. Solo Voy cuenta para el mínimo." },
+  { prefix: "/platform/activities", label: "Actividades de plataforma", text: "Catálogo por defecto al crear un gimnasio: nombre, modalidad (WOD, cardio, sesión, libre) y si está activa. Renombrar no cambia las actividades ya creadas en cada box." },
+  { prefix: "/platform/changelog", label: "Novedades de plataforma", text: "Registro de cambios por versión y día. Es distinto del Roadmap interno: aquí documentas lo publicado para ti (y más adelante para usuarios)." },
   { prefix: "/platform/exercises", label: "Ejercicios de plataforma", text: "Catálogo por defecto de Meowscle: nombre, unidad, explicación e imagen. Los boxes lo ven automáticamente y pueden ocultar entradas o crear ejercicios propios." },
   { prefix: "/admin/gym-calendar", label: "Calendario del box", text: "Cierres y vacaciones, más el ajuste de inicio de semana. Un cierre bloquea clases y reservas que coincidan con su horario. Las cuotas «pueden entrar» son solo un aviso." },
   { prefix: "/admin", label: "Gestión del gimnasio", text: "El admin configura horarios, espacios, calendario y ajustes (marca, roles, cuotas). Los profesores gestionan clases y proponen eventos. Desactivar reservas oculta Espacios para socios." },
@@ -23,7 +25,7 @@ const topics: { prefix: string; label: string; text: string }[] = [
   { prefix: "/dev", label: "Tareas de desarrollo", text: "La prioridad indica el orden de trabajo y el estado distingue pendientes, en curso y hechas. Puedes copiar tareas para compartirlas. Las tareas y operaciones de plataforma aún incluyen datos de desarrollo." },
   { prefix: "/metrics", label: "Métricas de plataforma", text: "Negocio resume las suscripciones. Actividad cuenta a quien abre la app (desde que se activó el registro), los inicios de sesión, las altas y las clases. Uso y límites compara el consumo con los topes de los planes y de los servicios externos." },
   { prefix: "/platform/events", label: "Eventos de la plataforma", text: "Aquí se revisan los eventos que los gimnasios quieren mostrar a toda la comunidad, las propuestas de organizadores externos y las solicitudes de autoría. Ocultar un evento lo retira del calendario sin borrarlo; eliminarlo borra también sus actividades y respuestas." },
-  { prefix: "/platform", label: "Clientes de plataforma", text: "Los datos operativos y de facturación de esta consola aún incluyen ejemplos de desarrollo. No equivalen a cobros o facturas emitidas." },
+  { prefix: "/platform", label: "Inicio de consola", text: "Atajos a operación y catálogo, más el listado de gimnasios. Los datos de facturación de esta consola aún pueden incluir ejemplos de desarrollo." },
 ];
 
 export function ScreenHelp() {
