@@ -15,7 +15,7 @@ function CalendarPage() {
   const [tab, setTab] = useState<Tab>("box");
   const tabs: [Tab, string][] = [["box", "Mi box"], ["events", "Eventos"]];
   return <AppShell title="Calendarios">
-    <div role="tablist" className="mb-4 flex w-full rounded-lg bg-muted p-1 sm:w-auto sm:inline-flex">{tabs.map(([k, l]) => <Button key={k} role="tab" aria-selected={tab === k} size="sm" className="h-8 flex-1" variant={tab === k ? "default" : "ghost"} onClick={() => setTab(k)}>{l}</Button>)}</div>
+    <div role="tablist" className="mb-4 flex w-full rounded-lg bg-muted p-1">{tabs.map(([k, l]) => <Button key={k} role="tab" aria-selected={tab === k} size="sm" className="h-8 flex-1" variant={tab === k ? "default" : "ghost"} onClick={() => setTab(k)}>{l}</Button>)}</div>
     {tab !== "events" ? <GymCalendar /> : <EventsBrowser tenant={tenantId} />}
   </AppShell>;
 }

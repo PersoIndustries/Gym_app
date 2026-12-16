@@ -75,13 +75,13 @@ function WeekStartPanel() {
     onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
   });
   return (
-    <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-card p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
       <span>
         <span className="font-medium">Inicio de la semana en el calendario</span>
         <span className="block text-sm text-muted-foreground">Elige si las vistas de semana y mes empiezan en lunes o en domingo. Afecta a socios y al equipo.</span>
       </span>
       <Select value={String(normalizeWeekStartsOn(settings?.week_starts_on))} disabled={weekStart.isPending} onValueChange={(v) => weekStart.mutate(Number(v) as 0 | 1)}>
-        <SelectTrigger className="w-36 shrink-0" aria-label="Día de inicio de la semana"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="w-full" aria-label="Día de inicio de la semana"><SelectValue /></SelectTrigger>
         <SelectContent><SelectItem value="1">Lunes</SelectItem><SelectItem value="0">Domingo</SelectItem></SelectContent>
       </Select>
     </div>
@@ -141,7 +141,7 @@ function ClosuresPanel() {
         const state = dayClosure(events, day); const sel = day === selected;
         return <button key={day} type="button" aria-pressed={sel} onClick={() => setSelected(day)}
           aria-label={`${new Date(`${day}T00:00:00`).toLocaleDateString("es-ES", { dateStyle: "full" })}${state === "closed" ? ", gimnasio cerrado" : state === "holiday" ? ", vacaciones" : ""}`}
-          className={cn("flex min-h-14 flex-col items-start gap-0.5 px-1.5 py-1.5 text-left transition-colors sm:min-h-16 sm:px-2", state === "closed" ? "bg-warning/20 text-warning hover:bg-warning/30" : "bg-background hover:bg-accent", sel && "ring-2 ring-inset ring-primary")}>
+          className={cn("flex min-h-14 flex-col items-start gap-0.5 px-1.5 py-1.5 text-left transition-colors", state === "closed" ? "bg-warning/20 text-warning hover:bg-warning/30" : "bg-background hover:bg-accent", sel && "ring-2 ring-inset ring-primary")}>
           <span className={cn("text-sm font-bold", day === today && "rounded-full bg-primary px-1.5 text-primary-foreground")}>{Number(day.slice(8))}</span>
           {state === "closed" && <span className="text-[10px] leading-tight">Cerrado</span>}
           {state === "holiday" && <span className="text-[10px] leading-tight text-muted-foreground">Vacaciones</span>}
@@ -165,20 +165,20 @@ function ClosuresPanel() {
     <Dialog open={!!form} onOpenChange={(o) => { if (!o) setForm(null); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>Crear cierre</DialogTitle><DialogDescription>Marca los días en que el gimnasio cierra o está de vacaciones.</DialogDescription></DialogHeader>
-        {form && <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); add.mutate(form); }}>
+        {form && <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); add.mutate(form); }}>
           <label className="text-sm">Título<Input value={form.title} maxLength={120} placeholder="Festivo, obras, vacaciones…" onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
           <label className="text-sm">Tipo<Select value={form.kind} onValueChange={(v) => setForm({ ...form, kind: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="closure">Cierre</SelectItem><SelectItem value="holiday">Vacaciones</SelectItem></SelectContent></Select></label>
           <label className="text-sm">Desde<Input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
           <label className="text-sm">Hasta<Input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} /></label>
-          <label className="text-sm sm:col-span-2">Información para los socios<Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
-          <label className="flex items-center gap-2 text-sm sm:col-span-2"><Switch checked={form.blocks_classes} onCheckedChange={(v) => setForm({ ...form, blocks_classes: v })} />Gimnasio cerrado · cancelar clases del periodo</label>
-          {form.blocks_classes && <p className="text-xs text-warning sm:col-span-2">Las clases existentes del periodo se cancelarán; al eliminar el cierre no se reactivan automáticamente.</p>}
-          {plans.length > 0 && <fieldset className="sm:col-span-2">
+          <label className="text-sm">Información para los socios<Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+          <label className="flex items-center gap-2 text-sm"><Switch checked={form.blocks_classes} onCheckedChange={(v) => setForm({ ...form, blocks_classes: v })} />Gimnasio cerrado · cancelar clases del periodo</label>
+          {form.blocks_classes && <p className="text-xs text-warning">Las clases existentes del periodo se cancelarán; al eliminar el cierre no se reactivan automáticamente.</p>}
+          {plans.length > 0 && <fieldset>
             <legend className="text-sm font-medium">Cuotas que pueden entrar durante el cierre</legend>
             <p className="mb-2 text-xs text-muted-foreground">Informativo: los socios lo verán en el calendario. No cambia las clases ni las reservas.</p>
-            <div className="grid gap-2 sm:grid-cols-2">{plans.map((p) => <label key={p.id} className="flex items-center gap-2 text-sm"><Checkbox checked={form.open_plan_ids.includes(p.id)} onCheckedChange={(v) => setForm({ ...form, open_plan_ids: v === true ? [...form.open_plan_ids, p.id] : form.open_plan_ids.filter((x) => x !== p.id) })} /><span className="min-w-0 truncate">{p.name}</span></label>)}</div>
+            <div className="grid gap-2">{plans.map((p) => <label key={p.id} className="flex items-center gap-2 text-sm"><Checkbox checked={form.open_plan_ids.includes(p.id)} onCheckedChange={(v) => setForm({ ...form, open_plan_ids: v === true ? [...form.open_plan_ids, p.id] : form.open_plan_ids.filter((x) => x !== p.id) })} /><span className="min-w-0 truncate">{p.name}</span></label>)}</div>
           </fieldset>}
-          <DialogFooter className="sm:col-span-2"><Button type="button" variant="ghost" onClick={() => setForm(null)}>Cancelar</Button><Button type="submit" disabled={add.isPending}>{add.isPending ? "Guardando…" : "Guardar cierre"}</Button></DialogFooter>
+          <DialogFooter><Button type="button" variant="ghost" onClick={() => setForm(null)}>Cancelar</Button><Button type="submit" disabled={add.isPending}>{add.isPending ? "Guardando…" : "Guardar cierre"}</Button></DialogFooter>
         </form>}
       </DialogContent>
     </Dialog>

@@ -33,7 +33,23 @@ function AdminHome() {
   const items = all.filter((i) => i.show(can, facilitiesOn));
   return (
     <AppShell title="Gestión del box">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{items.map(({ to, t, d, icon: I }) => <Link key={to} to={to} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10"><I className="h-4 w-4 text-primary" /></span><span className="min-w-0"><span className="block font-semibold leading-tight">{t}</span><span className="block truncate text-xs text-muted-foreground">{d}</span></span></Link>)}</div>
+      <div className="grid grid-cols-2 gap-3">
+        {items.map(({ to, t, d, icon: I }) => (
+          <Link
+            key={to}
+            to={to}
+            className="flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+              <I className="h-4 w-4 text-primary" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-semibold leading-tight">{t}</span>
+              <span className="block truncate text-xs text-muted-foreground">{d}</span>
+            </span>
+          </Link>
+        ))}
+      </div>
       {admin ? <HelpInbox /> : <p className="mt-6 text-sm text-muted-foreground">Los tiles que ves dependen de los permisos de tu rol. Si falta alguna sección, pídesela al admin del box.</p>}
     </AppShell>
   );
