@@ -18,6 +18,10 @@ export async function pushPublicKey(): Promise<string> {
 }
 
 export async function queueDue(): Promise<void> {
+  // Cancel underfilled classes in the same run as push, so the cancel trigger's
+  // notices are claimed below instead of waiting for the next 15-minute tick.
+  const cancelled = await supabaseAdmin.rpc("cancel_underfilled_classes");
+  if (cancelled.error) throw new Error(cancelled.error.message);
   const { error } = await supabaseAdmin.rpc("enqueue_due_notifications");
   if (error) throw new Error(error.message);
   const done = await supabaseAdmin.rpc("enqueue_class_done_notices");
@@ -56,8 +60,14 @@ export async function sendPending(userId?: string): Promise<number> {
           outcome = "expired";
           return;
         }
+        // TTL covers the auto-cancel window (up to a few hours before class) while the phone is offline.
+        // Tag is per notice so one cancel does not replace another; timestamp is when it was queued, not when the OS shows it.
+        const created = n.created_at ? new Date(n.created_at).getTime() : Date.now();
         const payload = await buildPushPayload(
-          { data: { title: n.title, body: n.body, url: n.url, tag: n.kind }, options: { ttl: 3600, urgency: "high" } },
+          {
+            data: { title: n.title, body: n.body, url: n.url, tag: n.dedupe_key || n.id, timestamp: created },
+            options: { ttl: 28800, urgency: "high" },
+          },
           { endpoint: s.endpoint, expirationTime: null, keys: { auth: s.auth, p256dh: s.p256dh } }, keys);
         const res = await fetch(s.endpoint, { ...payload, redirect: "error", signal: AbortSignal.timeout(10000) });
         outcome = deliveryOutcome(res.status);

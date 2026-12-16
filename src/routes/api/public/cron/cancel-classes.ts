@@ -21,7 +21,17 @@ export const Route = createFileRoute("/api/public/cron/cancel-classes")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data, error } = await supabaseAdmin.rpc("cancel_underfilled_classes");
         if (error) return Response.json({ error: error.message }, { status: 500 });
-        return Response.json({ cancelled: data });
+        // Push cancel notices in the same request; do not wait for the 15-min sender.
+        let sent = 0;
+        if (typeof data === "number" && data > 0) {
+          try {
+            const { sendPending } = await import("@/lib/push/push.server");
+            sent = await sendPending();
+          } catch {
+            // Cancel already stuck; the scheduled sender will retry the queue.
+          }
+        }
+        return Response.json({ cancelled: data, sent });
       },
     },
   },
