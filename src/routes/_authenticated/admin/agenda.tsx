@@ -73,7 +73,7 @@ function Agenda() {
           {can("rooms.manage") && <Button className="mt-3" variant="outline" asChild><Link to="/admin/spaces">Ir a espacios</Link></Button>}
         </section>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <div className="scrollbar-none overflow-x-auto rounded-xl border border-border bg-card">
           <div className="flex min-w-max">
             <div className="sticky left-0 z-10 w-12 shrink-0 border-r border-border bg-card pt-9">
               {Array.from({ length: END_H - START_H }, (_, i) => (

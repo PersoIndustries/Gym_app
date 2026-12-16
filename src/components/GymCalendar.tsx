@@ -60,8 +60,8 @@ export function GymCalendar({ staff = false, onWeekChange }: { staff?: boolean; 
   </div>
   {active.isError && <p role="alert" className="text-destructive">No se pudo cargar el calendario.</p>}
   {active.isLoading && <p className="text-sm text-muted-foreground">Cargando calendario…</p>}
-  <div className="overflow-x-auto">
-   <div className={cn("grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border bg-border", "") }>
+  <div className="scrollbar-none overflow-x-auto">
+   <div className={cn("grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border bg-border") }>
     {weekDayLabels(weekStartsOn).map(d => <div key={d} className="bg-background py-1.5 text-center text-xs font-medium text-muted-foreground">{d}</div>)}
     {days.map(d => { const list = dayClasses(d); const ev = dayEvents(d); const selectedDay = dateKey(d) === selected; const closed = events.some(e => e.blocks_classes && new Date(e.starts_at) < new Date(d.getFullYear(), d.getMonth(), d.getDate()+1) && new Date(e.ends_at) > d); return <Button key={dateKey(d)} variant="ghost" aria-pressed={selectedDay} className={cn("h-full min-h-16 min-w-0 flex-col items-start justify-start gap-1 rounded-none px-1.5 py-2", closed ? "bg-warning/20 text-warning hover:bg-warning/30" : selectedDay ? "bg-accent text-primary" : "bg-background", selectedDay && "ring-2 ring-inset ring-primary", mode === "month" && d.getMonth() !== month.getMonth() && "opacity-40")} onClick={() => { setSelected(dateKey(d)); if (mode === "month" && d.getMonth() !== month.getMonth()) setMonth(new Date(d.getFullYear(),d.getMonth(),1)); }} aria-label={`${d.toLocaleDateString("es-ES",{dateStyle:"full"})}${closed ? ", gimnasio cerrado" : ""}`}><span className="text-sm font-bold">{d.getDate()}</span>{list.length > 0 && <span className="text-[10px] text-muted-foreground">{list.length} clases</span>}{closed && <span className="text-[10px]">Cerrado</span>}{!closed && ev.length > 0 && <span className="text-[10px] text-warning">Vacaciones</span>}{dayComm(d).length > 0 && <span className="text-[10px] text-muted-foreground">{dayComm(d).length} eventos</span>}</Button>; })}
    </div>

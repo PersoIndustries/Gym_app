@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, normalizeWeekStartsOn, settingsQuery, templatesQuery, weekRange } from "@/lib/data/box";
+import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, normalizeWeekStartsOn, settingsQuery, templatesQuery, weekRange, type Exercise } from "@/lib/data/box";
+import { cn } from "@/lib/utils";
 import { confirmed, occupied } from "@/lib/access/attendance";
 import { newClassError, weekPlan } from "@/lib/access/class-state";
 import { useSession } from "@/lib/auth/session";
@@ -40,7 +42,12 @@ function AdminClasses() {
   return (
     <AppShell title="Clases">
       <Tabs defaultValue="week">
-        <TabsList className="w-full justify-start overflow-x-auto"><TabsTrigger value="week">Semana</TabsTrigger>{canTemplates && <TabsTrigger value="schedule">Horario fijo</TabsTrigger>}{can("exercises.manage") && <TabsTrigger value="exercises">Ejercicios</TabsTrigger>}{canRules && <TabsTrigger value="rules">Reglas</TabsTrigger>}</TabsList>
+        <TabsList className="mb-1 flex h-auto w-full flex-wrap justify-start gap-1">
+          <TabsTrigger value="week">Semana</TabsTrigger>
+          {canTemplates && <TabsTrigger value="schedule">Horario fijo</TabsTrigger>}
+          {can("exercises.manage") && <TabsTrigger value="exercises">Ejercicios</TabsTrigger>}
+          {canRules && <TabsTrigger value="rules">Reglas</TabsTrigger>}
+        </TabsList>
         <TabsContent value="week"><Week tenantId={tenantId} /></TabsContent>
         {canTemplates && <TabsContent value="schedule"><Schedule tenantId={tenantId} /></TabsContent>}
         {can("exercises.manage") && <TabsContent value="exercises"><Exercises tenantId={tenantId} /></TabsContent>}
@@ -267,15 +274,35 @@ function Schedule({ tenantId }: { tenantId: string }) {
   );
 }
 
+const EXERCISE_CATS: { id: string; label: string }[] = [
+  { id: "weightlifting", label: "Halterofilia / fuerza" },
+  { id: "gymnastics", label: "Gimnásticos" },
+  { id: "metcon", label: "Metcon" },
+  { id: "monostructural", label: "Cardio" },
+];
+const CAT_LABEL = Object.fromEntries(EXERCISE_CATS.map((c) => [c.id, c.label]));
+
+type ExerciseForm = { name: string; category: string; uses_load: boolean; unit: ExerciseUnit };
+const blankExercise = (): ExerciseForm => ({ name: "", category: "weightlifting", uses_load: true, unit: "kg" });
+
 function Exercises({ tenantId }: { tenantId: string }) {
   const qc = useQueryClient();
   const { data = [] } = useQuery(exercisesQuery(tenantId));
-  const blank = { name: "", category: "weightlifting", uses_load: true, unit: "kg" as ExerciseUnit };
-  const [f, setF] = useState(blank);
+  const [f, setF] = useState<ExerciseForm>(blankExercise);
   const [editId, setEditId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [q, setQ] = useState("");
+  const [cat, setCat] = useState<string>("all");
   const inv = () => qc.invalidateQueries({ queryKey: ["exercises"] });
   const setUnit = (unit: ExerciseUnit) => setF({ ...f, unit, uses_load: unitSupportsPercentRm(unit) ? f.uses_load || true : false });
+  const close = () => { setOpen(false); setEditId(null); setF(blankExercise()); setConfirmDelete(false); };
+  const openCreate = () => { setEditId(null); setF(blankExercise()); setOpen(true); };
+  const openEdit = (e: Exercise) => {
+    setEditId(e.id);
+    setF({ name: e.name, category: e.category, uses_load: e.uses_load, unit: (e.unit as ExerciseUnit) || "kg" });
+    setOpen(true);
+  };
   const save = useMutation({
     mutationFn: async () => {
       if (!f.name.trim()) throw new Error("Pon un nombre");
@@ -283,35 +310,93 @@ function Exercises({ tenantId }: { tenantId: string }) {
       if (editId) return ok(await supabase.from("exercises").update(row).eq("id", editId).eq("tenant_id", tenantId));
       return ok(await supabase.from("exercises").insert({ tenant_id: tenantId, ...row }));
     },
-    onSuccess: () => { setF(blank); setEditId(null); inv(); toast.success(editId ? "Ejercicio actualizado" : "Ejercicio añadido"); },
+    onSuccess: () => { const editing = !!editId; close(); inv(); toast.success(editing ? "Ejercicio actualizado" : "Ejercicio añadido"); },
     onError: err,
   });
-  const del = useMutation({ mutationFn: async (id: string) => ok(await supabase.from("exercises").delete().eq("id", id)), onSuccess: inv, onError: err });
-  const CATS: Record<string, string> = { weightlifting: "Halterofilia/fuerza", gymnastics: "Gimnásticos", metcon: "Metcon", monostructural: "Cardio" };
+  const del = useMutation({
+    mutationFn: async (id: string) => ok(await supabase.from("exercises").delete().eq("id", id)),
+    onSuccess: () => { close(); inv(); toast.success("Ejercicio eliminado"); },
+    onError: err,
+  });
+  const filtered = data.filter((e) => {
+    if (cat !== "all" && e.category !== cat) return false;
+    if (q.trim() && !e.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
+    return true;
+  });
   return (
     <div className="mt-4 space-y-3">
-      <section className="rounded-xl border border-border bg-card p-4">
-        <div className="grid gap-2 sm:grid-cols-4">
-          <Input placeholder="Nombre del ejercicio" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(CATS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
-          <Select value={f.unit} onValueChange={(v) => setUnit(v as ExerciseUnit)}><SelectTrigger aria-label="Unidad de la marca"><SelectValue placeholder="Unidad" /></SelectTrigger><SelectContent>{EXERCISE_UNITS.map((u) => <SelectItem key={u} value={u}>{UNIT_LABEL[u]}</SelectItem>)}</SelectContent></Select>
-          <label className="flex items-center gap-2 text-sm"><Switch checked={f.uses_load} onCheckedChange={(v) => setF({ ...f, uses_load: v })} />Usa carga</label>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">La unidad define cómo los socios registran su marca. El % RM en clase solo aplica a kg y lb.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button size="sm" disabled={save.isPending} onClick={() => save.mutate()}>{editId ? "Guardar cambios" : "Añadir ejercicio"}</Button>
-          {editId && <Button size="sm" variant="ghost" onClick={() => { setEditId(null); setF(blank); }}>Cancelar</Button>}
-        </div>
-      </section>
-      <Input placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
-      {data.filter((e) => e.name.toLowerCase().includes(q.toLowerCase())).map((e) => (
-        <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
-          <div className="min-w-0"><p className="font-medium">{e.name}</p><p className="text-xs text-muted-foreground">{CATS[e.category] ?? e.category} · marca en {UNIT_LABEL[(e.unit as ExerciseUnit)] ?? e.unit}{e.uses_load ? " · usa carga" : ""}</p></div>
-          <div className="flex shrink-0 gap-1">
-            <button aria-label={`Editar ${e.name}`} onClick={() => { setEditId(e.id); setF({ name: e.name, category: e.category, uses_load: e.uses_load, unit: (e.unit as ExerciseUnit) || "kg" }); }} className="text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></button>
-            <button aria-label={`Borrar ${e.name}`} onClick={() => confirm(`¿Borrar ${e.name}?`) && del.mutate(e.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">Biblioteca del box. El tipo ayuda a filtrar al programar según la actividad.</p>
+        <Button size="sm" className="shrink-0" onClick={openCreate}><Plus className="h-4 w-4" />Añadir</Button>
+      </div>
+      <Input placeholder="Buscar ejercicio…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar ejercicio" />
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por tipo">
+        <button type="button" aria-pressed={cat === "all"} onClick={() => setCat("all")} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", cat === "all" ? "border-border bg-muted text-foreground" : "border-dashed border-border text-muted-foreground")}>Todos</button>
+        {EXERCISE_CATS.map((c) => (
+          <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", cat === c.id ? "border-border bg-muted text-foreground" : "border-dashed border-border text-muted-foreground")}>{c.label}</button>
+        ))}
+      </div>
+      {!filtered.length && <p className="py-6 text-center text-sm text-muted-foreground">{data.length ? "Ningún ejercicio coincide con la búsqueda o el filtro." : "Aún no hay ejercicios. Pulsa Añadir para crear el primero."}</p>}
+      <div className="space-y-2">
+        {filtered.map((e) => (
+          <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
+            <div className="min-w-0">
+              <p className="truncate font-medium">{e.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{CAT_LABEL[e.category] ?? e.category} · marca en {UNIT_LABEL[(e.unit as ExerciseUnit)] ?? e.unit}{e.uses_load ? " · usa carga" : ""}</p>
+            </div>
+            <Button size="icon" variant="ghost" aria-label={`Editar ${e.name}`} onClick={() => openEdit(e)}><Pencil className="h-4 w-4" /></Button>
           </div>
-        </div>))}
+        ))}
+      </div>
+
+      <Dialog open={open} onOpenChange={(o) => { if (!o) close(); }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editId ? "Editar ejercicio" : "Nuevo ejercicio"}</DialogTitle>
+            <DialogDescription>La unidad define cómo los socios registran su marca. El % RM en clase solo aplica a kg y lb.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <label className="text-sm">Nombre<Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Back squat, Pull-up…" /></label>
+            <label className="text-sm">Tipo
+              <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>{EXERCISE_CATS.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </label>
+            <label className="text-sm">Unidad de la marca
+              <Select value={f.unit} onValueChange={(v) => setUnit(v as ExerciseUnit)}>
+                <SelectTrigger className="mt-1" aria-label="Unidad de la marca"><SelectValue /></SelectTrigger>
+                <SelectContent>{EXERCISE_UNITS.map((u) => <SelectItem key={u} value={u}>{UNIT_LABEL[u]}</SelectItem>)}</SelectContent>
+              </Select>
+            </label>
+            <label className="flex items-center justify-between gap-3 text-sm">Usa carga (pesas)<Switch checked={f.uses_load} onCheckedChange={(v) => setF({ ...f, uses_load: v })} /></label>
+          </div>
+          <DialogFooter className="flex-col gap-2">
+            <div className="flex w-full flex-wrap gap-2">
+              <Button className="flex-1" disabled={save.isPending || !f.name.trim()} onClick={() => save.mutate()}>{save.isPending ? "Guardando…" : editId ? "Guardar cambios" : "Crear ejercicio"}</Button>
+              <Button variant="ghost" onClick={close}>Cancelar</Button>
+            </div>
+            {editId && (
+              <Button variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={() => setConfirmDelete(true)}>
+                <Trash2 className="h-4 w-4" />Eliminar ejercicio
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar «{f.name.trim() || "este ejercicio"}»?</AlertDialogTitle>
+            <AlertDialogDescription>Se quitará de la biblioteca. En los WODs donde aparezca quedará sin ejercicio enlazado; las marcas de socios asociadas se borrarán. No se puede deshacer.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={del.isPending} onClick={(e) => { e.preventDefault(); if (editId) del.mutate(editId); }}>Eliminar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -303,3 +303,12 @@
 @media (prefers-reduced-motion: reduce) {
   body, .bg-brand { animation: none; }
 }
+
+/* Scroll táctil sin barras nativas (Windows) — la app se siente más a móvil. */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
