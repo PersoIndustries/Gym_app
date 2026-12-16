@@ -2034,6 +2034,55 @@ export type Database = {
         }
         Relationships: []
       }
+      user_activity: {
+        Row: {
+          bucket: string
+          created_at: string
+          id: string
+          last_seen_at: string
+          opens: number
+          tenant_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          opens?: number
+          tenant_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          opens?: number
+          tenant_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_activity_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_exercise_levels: {
         Row: {
           created_at: string
@@ -2076,6 +2125,36 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_logins: {
+        Row: {
+          created_at: string
+          session_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          session_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          session_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_logins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2690,6 +2769,10 @@ export type Database = {
           review: number
         }[]
       }
+      platform_metrics: {
+        Args: { _days?: number; _tenant?: string }
+        Returns: Json
+      }
       promote_waitlist: { Args: { _class: string }; Returns: undefined }
       remove_class_guest: { Args: { _id: string }; Returns: undefined }
       request_event_ownership: {
@@ -2772,6 +2855,10 @@ export type Database = {
           _url: string
         }
         Returns: string
+      }
+      touch_activity: {
+        Args: { _open?: boolean; _tenant?: string }
+        Returns: undefined
       }
     }
     Enums: {

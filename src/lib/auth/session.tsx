@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { AppRole, PlatformRole, TenantRole } from "@/lib/domain/types";
 import { useLocalState } from "@/lib/data/local-store";
 import { hasPermission, type Permission } from "@/lib/access/permissions";
+import { useActivityPing } from "@/hooks/use-activity-ping";
 
 export interface Membership { tenant_id: string; role: TenantRole; tenant_name: string; suspended: boolean; permissions: string[] | null }
 interface SessionCtx {
@@ -72,6 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const coachDefaults = active ? (q.data?.coachDefaults?.[active.tenant_id] ?? null) : null;
     return { user, loading: !user || q.isLoading, memberships, platformRole, role, view: effView, setView, realRole, suspended: !!active?.suspended, boxMode, setBoxMode, tenantId: active?.tenant_id ?? null, tenantName: active?.tenant_name ?? null, setTenantId, refresh: () => void q.refetch(), can: (perm) => !active?.suspended && hasPermission(boxRole, active?.permissions ?? null, perm, coachDefaults) };
   }, [user, q.data, q.isLoading, storedTenant, view, boxMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useActivityPing(user?.id ?? null, value.view === "console" ? null : value.tenantId, !!user && !q.isLoading);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 export function useSession() { const c = useContext(Ctx); if (!c) throw new Error("SessionProvider missing"); return c; }
