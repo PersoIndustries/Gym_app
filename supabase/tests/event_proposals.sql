@@ -73,19 +73,27 @@ BEGIN
   DELETE FROM public.event_proposals WHERE id IN (pid, pid2); GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 2 THEN RAISE EXCEPTION 'FAIL super admin could not delete proposals'; END IF; checks := checks + 1;
 
-  -- Approve with edited fields and without notifying the community (no DELETE on notifications: authenticated lacks it).
+  -- Approve with edited fields and without notifying the community.
+  -- Contar avisos como rol de sesión (no authenticated): RLS solo deja ver las propias notificaciones.
+  EXECUTE 'reset role';
   pid := public.submit_event_proposal('Prop Draft','meetup','teams',now()+interval '50 days',now()+interval '50 days','Sevilla','https://prop.example/a','Borrador','Prop Org','Ana Prop','ana@prop.test','');
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',sa,'role','authenticated')::text,true);
+  EXECUTE 'set local role authenticated';
   ev := public.review_event_proposal(pid, true, null, false, 'Prop Edited', 'seminar', 'individual', now()+interval '51 days', now()+interval '52 days', 'Bilbao', 'https://prop.example/b', 'Texto final');
+  EXECUTE 'reset role';
   SELECT * INTO e FROM public.community_events WHERE id = ev;
   IF e.title <> 'Prop Edited' OR e.kind <> 'seminar' OR e.format <> 'individual' OR e.location <> 'Bilbao' OR e.url <> 'https://prop.example/b' OR e.description <> 'Texto final' OR e.notify_on_publish IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'FAIL edited approve: %', to_jsonb(e);
   END IF; checks := checks + 1;
-  SELECT count(*) INTO n FROM public.notifications WHERE kind = 'event_new' AND url = '/events/' || ev;
+  SELECT count(*) INTO n FROM public.notifications WHERE kind = 'event_new' AND url = '/events/' || ev AND user_id = ath;
   IF n <> 0 THEN RAISE EXCEPTION 'FAIL silent publish still notified: %', n; END IF; checks := checks + 1;
   DELETE FROM public.community_events WHERE id = ev;
   pid2 := public.submit_event_proposal('Prop Loud','race','individual',now()+interval '60 days',now()+interval '60 days','Zaragoza','','','','Luis Prop','luis@prop.test','');
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',sa,'role','authenticated')::text,true);
+  EXECUTE 'set local role authenticated';
   ev := public.review_event_proposal(pid2, true, null, true);
-  SELECT count(*) INTO n FROM public.notifications WHERE kind = 'event_new' AND url = '/events/' || ev;
+  EXECUTE 'reset role';
+  SELECT count(*) INTO n FROM public.notifications WHERE kind = 'event_new' AND url = '/events/' || ev AND user_id = ath;
   IF n < 1 THEN RAISE EXCEPTION 'FAIL notify publish skipped notices: %', n; END IF; checks := checks + 1;
 
   RAISE EXCEPTION 'EVENT_PROPOSALS_OK: % checks', checks;
