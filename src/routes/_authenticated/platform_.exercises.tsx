@@ -12,7 +12,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSession } from "@/lib/auth/session";
-import { exerciseImageUrl, platformExercisesQuery, type Exercise } from "@/lib/data/box";
+import { exerciseImageUrl, platformExercisesQuery, setExerciseCatalogActivities, type Exercise } from "@/lib/data/box";
+import { ACTIVITY_CATALOG } from "@/lib/brand/activities";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/seo";
 import { EXERCISE_UNITS, UNIT_LABEL, type ExerciseUnit, unitSupportsPercentRm } from "@/lib/training/units";
@@ -34,8 +35,14 @@ const CAT_LABEL = Object.fromEntries(CATS.map((c) => [c.id, c.label]));
 const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "Error");
 const ok = <T,>(r: { error: unknown; data?: unknown }) => { if (r.error) throw r.error; return r.data as T; };
 
-type Form = { name: string; category: string; uses_load: boolean; unit: ExerciseUnit; description: string; image_url: string };
-const blank = (): Form => ({ name: "", category: "weightlifting", uses_load: true, unit: "kg", description: "", image_url: "" });
+type Form = {
+  name: string; category: string; uses_load: boolean; unit: ExerciseUnit;
+  description: string; image_url: string; catalog_activity_names: string[];
+};
+const blank = (): Form => ({
+  name: "", category: "weightlifting", uses_load: true, unit: "kg",
+  description: "", image_url: "", catalog_activity_names: [],
+});
 
 function PlatformExercises() {
   const { platformRole, loading } = useSession();
@@ -46,12 +53,14 @@ function PlatformExercises() {
 
 function Console() {
   const qc = useQueryClient();
-  const { data = [], isLoading, isError } = useQuery(platformExercisesQuery());
+  const { data = [], isLoading, isError, error } = useQuery(platformExercisesQuery());
   const [f, setF] = useState<Form>(blank());
   const [editId, setEditId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [q, setQ] = useState("");
+  const [cat, setCat] = useState<string>("all");
+  const [act, setAct] = useState<string>("all");
   const inv = () => void qc.invalidateQueries({ queryKey: ["platform-exercises"] });
   const close = () => { setOpen(false); setEditId(null); setF(blank()); setConfirmDelete(false); };
   const openCreate = () => { setEditId(null); setF(blank()); setOpen(true); };
@@ -60,10 +69,17 @@ function Console() {
     setF({
       name: e.name, category: e.category, uses_load: e.uses_load, unit: (e.unit as ExerciseUnit) || "kg",
       description: e.description ?? "", image_url: e.image_url ?? "",
+      catalog_activity_names: e.catalog_activity_names ?? [],
     });
     setOpen(true);
   };
   const setUnit = (unit: ExerciseUnit) => setF({ ...f, unit, uses_load: unitSupportsPercentRm(unit) ? f.uses_load || true : false });
+  const toggleAct = (name: string) => setF((prev) => ({
+    ...prev,
+    catalog_activity_names: prev.catalog_activity_names.includes(name)
+      ? prev.catalog_activity_names.filter((x) => x !== name)
+      : [...prev.catalog_activity_names, name],
+  }));
   const save = useMutation({
     mutationFn: async () => {
       if (!f.name.trim()) throw new Error("Pon un nombre");
@@ -77,8 +93,13 @@ function Console() {
         description: f.description.trim() || null,
         image_url: f.image_url.trim() || null,
       };
-      if (editId) return ok(await supabase.from("exercises").update(row).eq("id", editId).is("tenant_id", null));
-      return ok(await supabase.from("exercises").insert(row));
+      let id = editId;
+      if (editId) ok(await supabase.from("exercises").update(row).eq("id", editId).is("tenant_id", null));
+      else {
+        const created = ok<{ id: string }>(await supabase.from("exercises").insert(row).select("id").single());
+        id = created.id;
+      }
+      await setExerciseCatalogActivities(id!, f.catalog_activity_names);
     },
     onSuccess: () => { const editing = !!editId; close(); inv(); void qc.invalidateQueries({ queryKey: ["exercises"] }); toast.success(editing ? "Ejercicio actualizado" : "Ejercicio añadido"); },
     onError: err,
@@ -88,13 +109,38 @@ function Console() {
     onSuccess: () => { close(); inv(); void qc.invalidateQueries({ queryKey: ["exercises"] }); toast.success("Ejercicio eliminado del catálogo"); },
     onError: err,
   });
-  const filtered = data.filter((e) => !q.trim() || e.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const activityFilters = ACTIVITY_CATALOG.filter((a) => data.some((e) => e.catalog_activity_names.includes(a.name)));
+  const filtered = data.filter((e) => {
+    if (q.trim() && !e.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
+    if (cat !== "all" && e.category !== cat) return false;
+    if (act !== "all" && !e.catalog_activity_names.includes(act)) return false;
+    return true;
+  });
   return (
-    <ConsoleShell title="Ejercicios Meowscle" subtitle="Catálogo por defecto. Los boxes pueden ocultarlos o añadir los suyos." action={<Button size="sm" onClick={openCreate}><Plus className="h-4 w-4" />Añadir</Button>}>
-      <Input className="mb-4 max-w-md" placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar ejercicio" />
+    <ConsoleShell title="Ejercicios Meowscle" subtitle="Catálogo por defecto. Elige en qué actividades predefinidas se usa cada uno." action={<Button size="sm" onClick={openCreate}><Plus className="h-4 w-4" />Añadir</Button>}>
+      <div className="mb-4 space-y-3">
+        <Input className="max-w-md" placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar ejercicio" />
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por tipo">
+          <FilterChip active={cat === "all"} onClick={() => setCat("all")}>Todos</FilterChip>
+          {CATS.map((c) => (
+            <FilterChip key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}>{c.label}</FilterChip>
+          ))}
+        </div>
+        {activityFilters.length > 0 && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por actividad">
+            <FilterChip active={act === "all"} onClick={() => setAct("all")}>Cualquier actividad</FilterChip>
+            {activityFilters.map((a) => (
+              <FilterChip key={a.name} active={act === a.name} onClick={() => setAct(a.name)}>{a.name}</FilterChip>
+            ))}
+          </div>
+        )}
+        {!isLoading && data.length > 0 && (
+          <p className="text-xs text-muted-foreground">{filtered.length} de {data.length} ejercicios</p>
+        )}
+      </div>
       {isLoading && <p className="text-sm text-muted-foreground">Cargando…</p>}
-      {isError && <p role="alert" className="text-sm text-destructive">No se pudo cargar el catálogo.</p>}
-      {!isLoading && !filtered.length && <p className="text-sm text-muted-foreground">{data.length ? "Ningún resultado." : "Aún no hay ejercicios de plataforma."}</p>}
+      {isError && <p role="alert" className="text-sm text-destructive">No se pudo cargar el catálogo{error instanceof Error ? `: ${error.message}` : "."}</p>}
+      {!isLoading && !isError && !filtered.length && <p className="text-sm text-muted-foreground">{data.length ? "Ningún ejercicio coincide con la búsqueda o el filtro." : "Aún no hay ejercicios de plataforma."}</p>}
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {filtered.map((e) => (
           <div key={e.id} className="flex gap-3 rounded-xl border border-border bg-card p-3">
@@ -102,6 +148,9 @@ function Console() {
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{e.name}</p>
               <p className="text-xs text-muted-foreground">{CAT_LABEL[e.category] ?? e.category} · {UNIT_LABEL[(e.unit as ExerciseUnit)] ?? e.unit}</p>
+              {e.catalog_activity_names.length > 0 && (
+                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{e.catalog_activity_names.join(", ")}</p>
+              )}
               {e.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{e.description}</p>}
             </div>
             <Button size="icon" variant="ghost" className="shrink-0" aria-label={`Editar ${e.name}`} onClick={() => openEdit(e)}><Pencil className="h-4 w-4" /></Button>
@@ -113,7 +162,7 @@ function Console() {
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editId ? "Editar ejercicio" : "Nuevo ejercicio de plataforma"}</DialogTitle>
-            <DialogDescription>Visible en todos los boxes salvo que lo oculten. La imagen usa URL https; vacío = marca Meowscle.</DialogDescription>
+            <DialogDescription>Visible en todos los boxes salvo que lo oculten. Las actividades son las del catálogo Meowscle (las que elige un gym al crearse).</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <label className="text-sm">Nombre<Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
@@ -136,6 +185,20 @@ function Console() {
             <label className="text-sm">URL de imagen
               <Input className="mt-1" type="url" value={f.image_url} onChange={(e) => setF({ ...f, image_url: e.target.value })} placeholder="https://…" />
             </label>
+            <fieldset>
+              <legend className="text-sm">Actividades del catálogo</legend>
+              <p className="mb-2 text-xs text-muted-foreground">En los boxes, el filtro por actividad usará estas si el gym tiene una actividad con el mismo nombre.</p>
+              <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
+                {ACTIVITY_CATALOG.map((a) => {
+                  const on = f.catalog_activity_names.includes(a.name);
+                  return (
+                    <button key={a.name} type="button" aria-pressed={on} onClick={() => toggleAct(a.name)} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", on ? "border-primary bg-primary/10 text-foreground" : "border-dashed border-border text-muted-foreground")}>
+                      {a.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
           </div>
           <DialogFooter className="flex-col gap-2">
             <div className="flex w-full flex-wrap gap-2">
@@ -164,5 +227,21 @@ function Console() {
         </AlertDialogContent>
       </AlertDialog>
     </ConsoleShell>
+  );
+}
+
+function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+        active ? "border-border bg-muted text-foreground" : "border-dashed border-border text-muted-foreground",
+      )}
+    >
+      {children}
+    </button>
   );
 }

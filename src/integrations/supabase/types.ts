@@ -917,6 +917,33 @@ export type Database = {
           },
         ]
       }
+      exercise_catalog_activities: {
+        Row: {
+          activity_name: string
+          created_at: string
+          exercise_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_name: string
+          created_at?: string
+          exercise_id: string
+        }
+        Update: {
+          activity_name?: string
+          created_at?: string
+          exercise_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_catalog_activities_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercise_activity_types: {
         Row: {
           activity_type_id: string

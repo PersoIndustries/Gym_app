@@ -26,7 +26,10 @@ export interface Exercise {
   image_url: string | null;
   /** null = catálogo de plataforma */
   tenant_id: string | null;
+  /** IDs de activity_types del box (propios + resueltos desde catálogo). */
   activity_type_ids: string[];
+  /** Nombres del catálogo Meowscle (solo ejercicios de plataforma). */
+  catalog_activity_names: string[];
   /** Oculto en este box (solo aplica a plataforma). */
   hidden?: boolean;
 }
@@ -114,15 +117,30 @@ export const exercisesQuery = (tenantId: string | null, opts?: { includeHidden?:
     const links = must<{ exercise_id: string; activity_type_id: string }[]>(
       await supabase.from("exercise_activity_types").select("exercise_id, activity_type_id").eq("tenant_id", tenantId),
     );
+    const catalogLinks = must<{ exercise_id: string; activity_name: string }[]>(
+      await supabase.from("exercise_catalog_activities").select("exercise_id, activity_name"),
+    );
+    const tenantActs = must<{ id: string; name: string }[]>(
+      await supabase.from("activity_types").select("id, name").eq("tenant_id", tenantId),
+    );
     const hidden = must<{ exercise_id: string }[]>(
       await supabase.from("tenant_hidden_exercises").select("exercise_id").eq("tenant_id", tenantId),
     );
+    const nameToId = new Map(tenantActs.map((a) => [a.name.toLowerCase(), a.id]));
     const hiddenSet = new Set(hidden.map((h) => h.exercise_id));
     const byEx: Record<string, string[]> = {};
+    const catalogByEx: Record<string, string[]> = {};
     for (const l of links) (byEx[l.exercise_id] ??= []).push(l.activity_type_id);
+    for (const l of catalogLinks) {
+      (catalogByEx[l.exercise_id] ??= []).push(l.activity_name);
+      const tid = nameToId.get(l.activity_name.toLowerCase());
+      if (tid) (byEx[l.exercise_id] ??= []).push(tid);
+    }
+    for (const id of Object.keys(byEx)) byEx[id] = [...new Set(byEx[id])];
     const mapped = rows.map((e) => ({
       ...e,
       activity_type_ids: byEx[e.id] ?? [],
+      catalog_activity_names: catalogByEx[e.id] ?? [],
       hidden: e.tenant_id === null && hiddenSet.has(e.id),
     })) as Exercise[];
     if (opts?.includeHidden) return mapped;
@@ -133,11 +151,23 @@ export const exercisesQuery = (tenantId: string | null, opts?: { includeHidden?:
 /** Catálogo global de plataforma (tenant_id null). */
 export const platformExercisesQuery = () => queryOptions({
   queryKey: ["platform-exercises"],
-  queryFn: async () => must<ExerciseRow[]>(
-    await supabase.from("exercises").select("id, name, category, uses_load, unit, rm_lift, description, image_url, tenant_id")
-      .is("tenant_id", null)
-      .order("name"),
-  ).map((e) => ({ ...e, activity_type_ids: [] as string[] })) as Exercise[],
+  queryFn: async () => {
+    const rows = must<ExerciseRow[]>(
+      await supabase.from("exercises").select("id, name, category, uses_load, unit, rm_lift, description, image_url, tenant_id")
+        .is("tenant_id", null)
+        .order("name"),
+    );
+    const catalogLinks = must<{ exercise_id: string; activity_name: string }[]>(
+      await supabase.from("exercise_catalog_activities").select("exercise_id, activity_name"),
+    );
+    const byEx: Record<string, string[]> = {};
+    for (const l of catalogLinks) (byEx[l.exercise_id] ??= []).push(l.activity_name);
+    return rows.map((e) => ({
+      ...e,
+      activity_type_ids: [] as string[],
+      catalog_activity_names: byEx[e.id] ?? [],
+    })) as Exercise[];
+  },
 });
 
 /** Sustituye los vínculos ejercicio↔actividad del box (mismo tenant). */
@@ -146,6 +176,14 @@ export async function setExerciseActivities(tenantId: string, exerciseId: string
   must(await supabase.from("exercise_activity_types").delete().eq("tenant_id", tenantId).eq("exercise_id", exerciseId));
   if (!unique.length) return;
   must(await supabase.from("exercise_activity_types").insert(unique.map((activity_type_id) => ({ tenant_id: tenantId, exercise_id: exerciseId, activity_type_id }))));
+}
+
+/** Sustituye vínculos a actividades del catálogo Meowscle (solo plataforma). */
+export async function setExerciseCatalogActivities(exerciseId: string, activityNames: string[]) {
+  const unique = [...new Set(activityNames.map((n) => n.trim()).filter(Boolean))];
+  must(await supabase.from("exercise_catalog_activities").delete().eq("exercise_id", exerciseId));
+  if (!unique.length) return;
+  must(await supabase.from("exercise_catalog_activities").insert(unique.map((activity_name) => ({ exercise_id: exerciseId, activity_name }))));
 }
 
 export async function hidePlatformExercise(tenantId: string, exerciseId: string) {
