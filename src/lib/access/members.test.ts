@@ -14,6 +14,7 @@ describe("filtro de socios", () => {
   it("filtra profesores", () => expect(filterMembers(rows, { ...all, role: "coach" }).map(r => r.id)).toEqual(["2"]));
   it("filtra suspendidos", () => expect(filterMembers(rows, { ...all, state: "suspended" }).map(r => r.id)).toEqual(["4"]));
   it("filtra sin cuota", () => expect(filterMembers(rows, { ...all, state: "no_quota" }).map(r => r.id)).toEqual(["2", "3"]));
+  it("ordena por nombre A→Z", () => expect(filterMembers(rows, all).map((r) => r.name)).toEqual(["Diego Sanz", "Lucía Martín", "Marta Ruiz", "Pablo Gil"]));
 });
 describe("cambios de socio", () => {
   it("nadie se cambia a sí mismo", () => expect(canChangeMember(rows[0]!, "a", rows)).toBe(false));
