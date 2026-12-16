@@ -39,16 +39,20 @@ import { Route as EventosIdRouteImport } from './routes/eventos.$id'
 import { Route as EventosProponerRouteImport } from './routes/eventos.proponer'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminActivitiesRouteImport } from './routes/_authenticated/admin/activities'
+import { Route as AuthenticatedAdminAgendaRouteImport } from './routes/_authenticated/admin/agenda'
 import { Route as AuthenticatedAdminBrandRouteImport } from './routes/_authenticated/admin/brand'
 import { Route as AuthenticatedAdminClassesRouteImport } from './routes/_authenticated/admin/classes'
 import { Route as AuthenticatedAdminCodesRouteImport } from './routes/_authenticated/admin/codes'
+import { Route as AuthenticatedAdminGamificationRouteImport } from './routes/_authenticated/admin/gamification'
 import { Route as AuthenticatedAdminGymCalendarRouteImport } from './routes/_authenticated/admin/gym-calendar'
 import { Route as AuthenticatedAdminMembersRouteImport } from './routes/_authenticated/admin/members'
+import { Route as AuthenticatedAdminMetricsRouteImport } from './routes/_authenticated/admin/metrics'
 import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin/notifications'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin/plans'
 import { Route as AuthenticatedAdminRolesRouteImport } from './routes/_authenticated/admin/roles'
 import { Route as AuthenticatedAdminRoomsRouteImport } from './routes/_authenticated/admin/rooms'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin/settings'
+import { Route as AuthenticatedAdminSpacesRouteImport } from './routes/_authenticated/admin/spaces'
 import { Route as AuthenticatedClassClassIdRouteImport } from './routes/_authenticated/class.$classId'
 import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events.index'
 import { Route as AuthenticatedEventsEventIdRouteImport } from './routes/_authenticated/events.$eventId'
@@ -207,6 +211,12 @@ const AuthenticatedAdminActivitiesRoute =
     path: '/activities',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminAgendaRoute =
+  AuthenticatedAdminAgendaRouteImport.update({
+    id: '/agenda',
+    path: '/agenda',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminBrandRoute = AuthenticatedAdminBrandRouteImport.update({
   id: '/brand',
   path: '/brand',
@@ -223,6 +233,12 @@ const AuthenticatedAdminCodesRoute = AuthenticatedAdminCodesRouteImport.update({
   path: '/codes',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminGamificationRoute =
+  AuthenticatedAdminGamificationRouteImport.update({
+    id: '/gamification',
+    path: '/gamification',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminGymCalendarRoute =
   AuthenticatedAdminGymCalendarRouteImport.update({
     id: '/gym-calendar',
@@ -233,6 +249,12 @@ const AuthenticatedAdminMembersRoute =
   AuthenticatedAdminMembersRouteImport.update({
     id: '/members',
     path: '/members',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminMetricsRoute =
+  AuthenticatedAdminMetricsRouteImport.update({
+    id: '/metrics',
+    path: '/metrics',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminNotificationsRoute =
@@ -260,6 +282,12 @@ const AuthenticatedAdminSettingsRoute =
   AuthenticatedAdminSettingsRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminSpacesRoute =
+  AuthenticatedAdminSpacesRouteImport.update({
+    id: '/spaces',
+    path: '/spaces',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedClassClassIdRoute =
@@ -334,16 +362,20 @@ export interface FileRoutesByFullPath {
   '/eventos/proponer': typeof EventosProponerRoute
   '/eventos/': typeof EventosIndexRoute
   '/admin/activities': typeof AuthenticatedAdminActivitiesRoute
+  '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/brand': typeof AuthenticatedAdminBrandRoute
   '/admin/classes': typeof AuthenticatedAdminClassesRoute
   '/admin/codes': typeof AuthenticatedAdminCodesRoute
+  '/admin/gamification': typeof AuthenticatedAdminGamificationRoute
   '/admin/gym-calendar': typeof AuthenticatedAdminGymCalendarRoute
   '/admin/members': typeof AuthenticatedAdminMembersRoute
+  '/admin/metrics': typeof AuthenticatedAdminMetricsRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/roles': typeof AuthenticatedAdminRolesRoute
   '/admin/rooms': typeof AuthenticatedAdminRoomsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/spaces': typeof AuthenticatedAdminSpacesRoute
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/platform/events': typeof AuthenticatedPlatformEventsRoute
@@ -381,16 +413,20 @@ export interface FileRoutesByTo {
   '/eventos/proponer': typeof EventosProponerRoute
   '/eventos': typeof EventosIndexRoute
   '/admin/activities': typeof AuthenticatedAdminActivitiesRoute
+  '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/brand': typeof AuthenticatedAdminBrandRoute
   '/admin/classes': typeof AuthenticatedAdminClassesRoute
   '/admin/codes': typeof AuthenticatedAdminCodesRoute
+  '/admin/gamification': typeof AuthenticatedAdminGamificationRoute
   '/admin/gym-calendar': typeof AuthenticatedAdminGymCalendarRoute
   '/admin/members': typeof AuthenticatedAdminMembersRoute
+  '/admin/metrics': typeof AuthenticatedAdminMetricsRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/admin/roles': typeof AuthenticatedAdminRolesRoute
   '/admin/rooms': typeof AuthenticatedAdminRoomsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/spaces': typeof AuthenticatedAdminSpacesRoute
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/platform/events': typeof AuthenticatedPlatformEventsRoute
@@ -431,16 +467,20 @@ export interface FileRoutesById {
   '/eventos/proponer': typeof EventosProponerRoute
   '/eventos/': typeof EventosIndexRoute
   '/_authenticated/admin/activities': typeof AuthenticatedAdminActivitiesRoute
+  '/_authenticated/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/_authenticated/admin/brand': typeof AuthenticatedAdminBrandRoute
   '/_authenticated/admin/classes': typeof AuthenticatedAdminClassesRoute
   '/_authenticated/admin/codes': typeof AuthenticatedAdminCodesRoute
+  '/_authenticated/admin/gamification': typeof AuthenticatedAdminGamificationRoute
   '/_authenticated/admin/gym-calendar': typeof AuthenticatedAdminGymCalendarRoute
   '/_authenticated/admin/members': typeof AuthenticatedAdminMembersRoute
+  '/_authenticated/admin/metrics': typeof AuthenticatedAdminMetricsRoute
   '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
   '/_authenticated/admin/roles': typeof AuthenticatedAdminRolesRoute
   '/_authenticated/admin/rooms': typeof AuthenticatedAdminRoomsRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/_authenticated/admin/spaces': typeof AuthenticatedAdminSpacesRoute
   '/_authenticated/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/_authenticated/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/_authenticated/platform_/events': typeof AuthenticatedPlatformEventsRoute
@@ -481,16 +521,20 @@ export interface FileRouteTypes {
     | '/eventos/proponer'
     | '/eventos/'
     | '/admin/activities'
+    | '/admin/agenda'
     | '/admin/brand'
     | '/admin/classes'
     | '/admin/codes'
+    | '/admin/gamification'
     | '/admin/gym-calendar'
     | '/admin/members'
+    | '/admin/metrics'
     | '/admin/notifications'
     | '/admin/plans'
     | '/admin/roles'
     | '/admin/rooms'
     | '/admin/settings'
+    | '/admin/spaces'
     | '/class/$classId'
     | '/events/$eventId'
     | '/platform/events'
@@ -528,16 +572,20 @@ export interface FileRouteTypes {
     | '/eventos/proponer'
     | '/eventos'
     | '/admin/activities'
+    | '/admin/agenda'
     | '/admin/brand'
     | '/admin/classes'
     | '/admin/codes'
+    | '/admin/gamification'
     | '/admin/gym-calendar'
     | '/admin/members'
+    | '/admin/metrics'
     | '/admin/notifications'
     | '/admin/plans'
     | '/admin/roles'
     | '/admin/rooms'
     | '/admin/settings'
+    | '/admin/spaces'
     | '/class/$classId'
     | '/events/$eventId'
     | '/platform/events'
@@ -577,16 +625,20 @@ export interface FileRouteTypes {
     | '/eventos/proponer'
     | '/eventos/'
     | '/_authenticated/admin/activities'
+    | '/_authenticated/admin/agenda'
     | '/_authenticated/admin/brand'
     | '/_authenticated/admin/classes'
     | '/_authenticated/admin/codes'
+    | '/_authenticated/admin/gamification'
     | '/_authenticated/admin/gym-calendar'
     | '/_authenticated/admin/members'
+    | '/_authenticated/admin/metrics'
     | '/_authenticated/admin/notifications'
     | '/_authenticated/admin/plans'
     | '/_authenticated/admin/roles'
     | '/_authenticated/admin/rooms'
     | '/_authenticated/admin/settings'
+    | '/_authenticated/admin/spaces'
     | '/_authenticated/class/$classId'
     | '/_authenticated/events/$eventId'
     | '/_authenticated/platform_/events'
@@ -828,6 +880,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminActivitiesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/agenda': {
+      id: '/_authenticated/admin/agenda'
+      path: '/agenda'
+      fullPath: '/admin/agenda'
+      preLoaderRoute: typeof AuthenticatedAdminAgendaRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/brand': {
       id: '/_authenticated/admin/brand'
       path: '/brand'
@@ -849,6 +908,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCodesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/gamification': {
+      id: '/_authenticated/admin/gamification'
+      path: '/gamification'
+      fullPath: '/admin/gamification'
+      preLoaderRoute: typeof AuthenticatedAdminGamificationRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/gym-calendar': {
       id: '/_authenticated/admin/gym-calendar'
       path: '/gym-calendar'
@@ -861,6 +927,13 @@ declare module '@tanstack/react-router' {
       path: '/members'
       fullPath: '/admin/members'
       preLoaderRoute: typeof AuthenticatedAdminMembersRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/metrics': {
+      id: '/_authenticated/admin/metrics'
+      path: '/metrics'
+      fullPath: '/admin/metrics'
+      preLoaderRoute: typeof AuthenticatedAdminMetricsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/notifications': {
@@ -896,6 +969,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/admin/settings'
       preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/spaces': {
+      id: '/_authenticated/admin/spaces'
+      path: '/spaces'
+      fullPath: '/admin/spaces'
+      preLoaderRoute: typeof AuthenticatedAdminSpacesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/class/$classId': {
@@ -952,31 +1032,39 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminActivitiesRoute: typeof AuthenticatedAdminActivitiesRoute
+  AuthenticatedAdminAgendaRoute: typeof AuthenticatedAdminAgendaRoute
   AuthenticatedAdminBrandRoute: typeof AuthenticatedAdminBrandRoute
   AuthenticatedAdminClassesRoute: typeof AuthenticatedAdminClassesRoute
   AuthenticatedAdminCodesRoute: typeof AuthenticatedAdminCodesRoute
+  AuthenticatedAdminGamificationRoute: typeof AuthenticatedAdminGamificationRoute
   AuthenticatedAdminGymCalendarRoute: typeof AuthenticatedAdminGymCalendarRoute
   AuthenticatedAdminMembersRoute: typeof AuthenticatedAdminMembersRoute
+  AuthenticatedAdminMetricsRoute: typeof AuthenticatedAdminMetricsRoute
   AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
   AuthenticatedAdminRolesRoute: typeof AuthenticatedAdminRolesRoute
   AuthenticatedAdminRoomsRoute: typeof AuthenticatedAdminRoomsRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
+  AuthenticatedAdminSpacesRoute: typeof AuthenticatedAdminSpacesRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminActivitiesRoute: AuthenticatedAdminActivitiesRoute,
+  AuthenticatedAdminAgendaRoute: AuthenticatedAdminAgendaRoute,
   AuthenticatedAdminBrandRoute: AuthenticatedAdminBrandRoute,
   AuthenticatedAdminClassesRoute: AuthenticatedAdminClassesRoute,
   AuthenticatedAdminCodesRoute: AuthenticatedAdminCodesRoute,
+  AuthenticatedAdminGamificationRoute: AuthenticatedAdminGamificationRoute,
   AuthenticatedAdminGymCalendarRoute: AuthenticatedAdminGymCalendarRoute,
   AuthenticatedAdminMembersRoute: AuthenticatedAdminMembersRoute,
+  AuthenticatedAdminMetricsRoute: AuthenticatedAdminMetricsRoute,
   AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
   AuthenticatedAdminRolesRoute: AuthenticatedAdminRolesRoute,
   AuthenticatedAdminRoomsRoute: AuthenticatedAdminRoomsRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
+  AuthenticatedAdminSpacesRoute: AuthenticatedAdminSpacesRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
 }
 

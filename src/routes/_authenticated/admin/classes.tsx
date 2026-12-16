@@ -131,7 +131,7 @@ function NewClass({ tenantId }: { tenantId: string }) {
   const { data: activities = [] } = useQuery(activitiesQuery(tenantId));
   const { data: facilities = [] } = useQuery(facilitiesQuery(tenantId));
   const { data: settings } = useQuery(settingsQuery(tenantId));
-  const rooms = facilities.filter((r) => r.internal);
+  const rooms = facilities;
   const blank = () => ({ title: "", date: new Date().toLocaleDateString("sv-SE"), time: "18:00", duration: 60, coach: "none", activity: "none", room: "auto", capacity: 16, min: settings?.default_min_attendees ?? 3, cancel: settings?.default_cancel_hours ?? 4 });
   const [open, setOpen] = useState(false); const [f, setF] = useState(blank);
   const save = useMutation({
@@ -157,7 +157,7 @@ function NewClass({ tenantId }: { tenantId: string }) {
           <label className="text-xs text-muted-foreground">Día<Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
           <label className="text-xs text-muted-foreground">Hora<Input type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
           {assign && <label className="text-xs text-muted-foreground">Profesor<Select value={f.coach} onValueChange={(v) => setF({ ...f, coach: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin profesor</SelectItem>{coaches.map((c) => <SelectItem key={c.user_id} value={c.user_id}>{c.full_name}</SelectItem>)}</SelectContent></Select></label>}
-          <label className="text-xs text-muted-foreground">Sala<Select value={f.room} onValueChange={(v) => setF({ ...f, room: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="auto">La habitual de la actividad</SelectItem>{rooms.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></label>
+          <label className="text-xs text-muted-foreground">Espacio<Select value={f.room} onValueChange={(v) => setF({ ...f, room: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="auto">El habitual de la actividad</SelectItem>{rooms.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></label>
           <label className="text-xs text-muted-foreground">Minutos<Input type="number" value={f.duration} onChange={(e) => setF({ ...f, duration: Number(e.target.value) })} /></label>
           <label className="text-xs text-muted-foreground">Aforo máx.<Input type="number" value={f.capacity} onChange={(e) => setF({ ...f, capacity: Number(e.target.value) })} /></label>
           <label className="text-xs text-muted-foreground">Mínimo<Input type="number" value={f.min} onChange={(e) => setF({ ...f, min: Number(e.target.value) })} /></label>
@@ -176,7 +176,7 @@ function Schedule({ tenantId }: { tenantId: string }) {
   const { data: coaches = [] } = useQuery(coachesQuery(tenantId));
   const { data: activities = [] } = useQuery(activitiesQuery(tenantId));
   const { data: facilities = [] } = useQuery(facilitiesQuery(tenantId));
-  const rooms = facilities.filter((r) => r.internal);
+  const rooms = facilities;
   const blank = { title: "WOD", weekday: 1, start_time: "18:00", duration_min: 60, coach_name: "", coach_id: null as string | null, activity_type_id: null as string | null, facility_id: null as string | null, capacity: 16, min_attendees: 3, cancel_hours_before: 4 };
   const [f, setF] = useState(blank);
   const [open, setOpen] = useState(false);
@@ -231,7 +231,7 @@ function Schedule({ tenantId }: { tenantId: string }) {
             <Input type="time" value={f.start_time} onChange={(e) => setF({ ...f, start_time: e.target.value })} />
             <Select value={f.coach_id ?? "none"} onValueChange={id => { const c = coaches.find(p => p.user_id === id); setF({ ...f, coach_id: c?.user_id ?? null, coach_name: c?.full_name ?? "" }); }}><SelectTrigger><SelectValue placeholder="Profesor" /></SelectTrigger><SelectContent><SelectItem value="none">Sin profesor</SelectItem>{coaches.map(c => <SelectItem key={c.user_id} value={c.user_id}>{c.full_name}</SelectItem>)}</SelectContent></Select>
             <label className="text-xs text-muted-foreground">Actividad<Select value={f.activity_type_id ?? "none"} onValueChange={v => setF({ ...f, activity_type_id: v === "none" ? null : v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin actividad</SelectItem>{activities.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select></label>
-            <label className="text-xs text-muted-foreground">Sala<Select value={f.facility_id ?? "none"} onValueChange={v => setF({ ...f, facility_id: v === "none" ? null : v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin sala</SelectItem>{rooms.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></label>
+            <label className="text-xs text-muted-foreground">Espacio<Select value={f.facility_id ?? "none"} onValueChange={v => setF({ ...f, facility_id: v === "none" ? null : v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin espacio</SelectItem>{rooms.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent></Select></label>
             <label className="text-xs text-muted-foreground">Minutos<Input type="number" value={f.duration_min} onChange={(e) => setF({ ...f, duration_min: Number(e.target.value) })} /></label>
             <label className="text-xs text-muted-foreground">Aforo máx.<Input type="number" value={f.capacity} onChange={(e) => setF({ ...f, capacity: Number(e.target.value) })} /></label>
             <label className="text-xs text-muted-foreground">Mínimo<Input type="number" value={f.min_attendees} onChange={(e) => setF({ ...f, min_attendees: Number(e.target.value) })} /></label>

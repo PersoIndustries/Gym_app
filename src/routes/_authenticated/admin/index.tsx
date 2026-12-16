@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LayoutGrid, CalendarCog, CreditCard, DoorOpen, Palette, Settings, Ticket, Trophy, Users, Zap, Palmtree, ShieldCheck, Megaphone } from "lucide-react";
+import { LayoutGrid, CalendarCog, BarChart3, DoorOpen, Settings, Ticket, Trophy, Users, Palmtree, Megaphone, Sparkles } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth/session";
 import { hasClassManagement, type Permission } from "@/lib/access/permissions";
@@ -20,17 +20,15 @@ function AdminHome() {
   const all: Tile[] = [
     { to: "/admin/classes", t: "Clases", d: "Horarios y WOD", icon: CalendarCog, show: (c) => hasClassManagement(c) || c("class_templates.manage") || c("settings.manage") },
     { to: "/admin/members", t: "Socios", d: can("members.manage_quotas") || can("members.manage_roles") ? "Roles y cuotas" : "Listado", icon: Users, show: (c) => c("members.view") },
-    { to: "/admin/roles", t: "Roles", d: "Permisos del equipo", icon: ShieldCheck, show: (c) => c("roles.manage") },
     { to: "/admin/codes", t: "Códigos", d: "Invitaciones", icon: Ticket, show: (c) => c("invites.manage") },
-    { to: "/admin/plans", t: "Cuotas", d: "Planes y límites", icon: CreditCard, show: (c) => c("plans.manage") },
-    { to: "/admin/brand", t: "Tu marca", d: "Logo y tema", icon: Palette, show: (c) => c("brand.manage") },
-    { to: "/admin/activities", t: "Actividades", d: "Modos y logos", icon: Zap, show: (c) => c("activities.manage") },
-    { to: "/admin/gym-calendar", t: "Cierres", d: "Vacaciones y festivos", icon: Palmtree, show: (c) => c("closures.manage") },
+    { to: "/admin/gym-calendar", t: "Calendario", d: "Cierres e inicio de semana", icon: Palmtree, show: (c) => c("closures.manage") || c("settings.manage") },
     { to: "/events", t: "Eventos", d: can("events.approve") ? "Carreras y solicitudes" : "Proponer eventos", icon: Trophy, show: (c) => c("events.manage") || c("events.approve") },
-    { to: "/admin/rooms", t: "Salas", d: "Calendario de salas", icon: LayoutGrid, show: (c) => c("rooms.view") || c("rooms.manage") },
-    { to: "/spaces", t: "Espacios", d: "Sauna, pistas", icon: DoorOpen, show: (c, on) => on || c("facilities.manage") || c("facilities.approve") },
+    { to: "/admin/spaces", t: "Espacios", d: "Salas, pistas y reservas", icon: DoorOpen, show: (c, on) => c("rooms.manage") || c("facilities.manage") || c("facilities.approve") || on },
+    { to: "/admin/agenda", t: "Agenda", d: "Clases por espacio", icon: LayoutGrid, show: (c) => c("rooms.view") || c("rooms.manage") },
     { to: "/admin/notifications", t: "Notificaciones", d: "Comunicados a socios", icon: Megaphone, show: (c) => c("announcements.send") },
-    { to: "/admin/settings", t: "Ajustes", d: "Espacios, calendario y niveles", icon: Settings, show: (c) => c("settings.manage") || c("levels.manage") },
+    { to: "/admin/settings", t: "Ajustes", d: "Marca, actividades, roles y cuotas", icon: Settings, show: (c) => c("settings.manage") || c("levels.manage") || c("brand.manage") || c("activities.manage") || c("roles.manage") || c("plans.manage") },
+    { to: "/admin/metrics", t: "Métricas", d: "Actividad del box", icon: BarChart3, show: (c) => c("settings.manage") || role === "admin" },
+    { to: "/admin/gamification", t: "Gamificación", d: "Retos y recompensas", icon: Sparkles, show: (c) => c("settings.manage") || role === "admin" },
   ];
   const items = all.filter((i) => i.show(can, facilitiesOn));
   return (

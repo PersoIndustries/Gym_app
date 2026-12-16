@@ -888,6 +888,7 @@ export type Database = {
           kind: string
           name: string
           opens_at: string
+          reservable: boolean
           slot_minutes: number
           tenant_id: string
           updated_at: string
@@ -903,6 +904,7 @@ export type Database = {
           kind: string
           name: string
           opens_at?: string
+          reservable?: boolean
           slot_minutes?: number
           tenant_id: string
           updated_at?: string
@@ -917,6 +919,7 @@ export type Database = {
           kind?: string
           name?: string
           opens_at?: string
+          reservable?: boolean
           slot_minutes?: number
           tenant_id?: string
           updated_at?: string
