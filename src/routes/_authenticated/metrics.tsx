@@ -102,7 +102,7 @@ function Metrics() {
             <Kpi label="Activos 7 días" value={t ? n(t.active_7d) : "…"} />
             <Kpi label="Activos 30 días" value={t ? n(t.active_30d) : "…"} />
             <Kpi label="Logins hoy" value={t ? n(t.logins_today) : "…"} sub="Toda la plataforma" />
-            <Kpi label="Logins este mes" value={t ? n(t.logins_month) : "…"} sub={t ? `${n(t.logins_30d)} en 30 días` : undefined} />
+            <Kpi label="Logins este mes" value={t ? n(t.logins_month) : "…"} {...(t ? { sub: `${n(t.logins_30d)} en 30 días` } : {})} />
           </div>
           <div className="grid gap-4 xl:grid-cols-2">
             <SeriesChart title="Usuarios activos por día" hint={`Personas distintas que abrieron la app. Pico: ${n(peakDay)} en una misma hora.`} data={series} xKey="label" empty={noTracking}

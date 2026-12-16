@@ -57,6 +57,7 @@ import { Route as AuthenticatedClassClassIdRouteImport } from './routes/_authent
 import { Route as AuthenticatedEventsIndexRouteImport } from './routes/_authenticated/events.index'
 import { Route as AuthenticatedEventsEventIdRouteImport } from './routes/_authenticated/events.$eventId'
 import { Route as AuthenticatedPlatformEventsRouteImport } from './routes/_authenticated/platform_.events'
+import { Route as AuthenticatedPlatformExercisesRouteImport } from './routes/_authenticated/platform_.exercises'
 import { Route as AuthenticatedPlatformFeedbackRouteImport } from './routes/_authenticated/platform_.feedback'
 import { Route as ApiPublicCronCancelClassesRouteImport } from './routes/api/public/cron/cancel-classes'
 import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
@@ -314,6 +315,12 @@ const AuthenticatedPlatformEventsRoute =
     path: '/platform/events',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPlatformExercisesRoute =
+  AuthenticatedPlatformExercisesRouteImport.update({
+    id: '/platform_/exercises',
+    path: '/platform/exercises',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPlatformFeedbackRoute =
   AuthenticatedPlatformFeedbackRouteImport.update({
     id: '/platform_/feedback',
@@ -379,6 +386,7 @@ export interface FileRoutesByFullPath {
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/platform/events': typeof AuthenticatedPlatformEventsRoute
+  '/platform/exercises': typeof AuthenticatedPlatformExercisesRoute
   '/platform/feedback': typeof AuthenticatedPlatformFeedbackRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/events/': typeof AuthenticatedEventsIndexRoute
@@ -430,6 +438,7 @@ export interface FileRoutesByTo {
   '/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/platform/events': typeof AuthenticatedPlatformEventsRoute
+  '/platform/exercises': typeof AuthenticatedPlatformExercisesRoute
   '/platform/feedback': typeof AuthenticatedPlatformFeedbackRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/events': typeof AuthenticatedEventsIndexRoute
@@ -484,6 +493,7 @@ export interface FileRoutesById {
   '/_authenticated/class/$classId': typeof AuthenticatedClassClassIdRoute
   '/_authenticated/events/$eventId': typeof AuthenticatedEventsEventIdRoute
   '/_authenticated/platform_/events': typeof AuthenticatedPlatformEventsRoute
+  '/_authenticated/platform_/exercises': typeof AuthenticatedPlatformExercisesRoute
   '/_authenticated/platform_/feedback': typeof AuthenticatedPlatformFeedbackRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/events/': typeof AuthenticatedEventsIndexRoute
@@ -538,6 +548,7 @@ export interface FileRouteTypes {
     | '/class/$classId'
     | '/events/$eventId'
     | '/platform/events'
+    | '/platform/exercises'
     | '/platform/feedback'
     | '/admin/'
     | '/events/'
@@ -589,6 +600,7 @@ export interface FileRouteTypes {
     | '/class/$classId'
     | '/events/$eventId'
     | '/platform/events'
+    | '/platform/exercises'
     | '/platform/feedback'
     | '/admin'
     | '/events'
@@ -642,6 +654,7 @@ export interface FileRouteTypes {
     | '/_authenticated/class/$classId'
     | '/_authenticated/events/$eventId'
     | '/_authenticated/platform_/events'
+    | '/_authenticated/platform_/exercises'
     | '/_authenticated/platform_/feedback'
     | '/_authenticated/admin/'
     | '/_authenticated/events/'
@@ -1006,6 +1019,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlatformEventsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/platform_/exercises': {
+      id: '/_authenticated/platform_/exercises'
+      path: '/platform/exercises'
+      fullPath: '/platform/exercises'
+      preLoaderRoute: typeof AuthenticatedPlatformExercisesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/platform_/feedback': {
       id: '/_authenticated/platform_/feedback'
       path: '/platform/feedback'
@@ -1089,6 +1109,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedClassClassIdRoute: typeof AuthenticatedClassClassIdRoute
   AuthenticatedEventsEventIdRoute: typeof AuthenticatedEventsEventIdRoute
   AuthenticatedPlatformEventsRoute: typeof AuthenticatedPlatformEventsRoute
+  AuthenticatedPlatformExercisesRoute: typeof AuthenticatedPlatformExercisesRoute
   AuthenticatedPlatformFeedbackRoute: typeof AuthenticatedPlatformFeedbackRoute
   AuthenticatedEventsIndexRoute: typeof AuthenticatedEventsIndexRoute
 }
@@ -1111,6 +1132,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClassClassIdRoute: AuthenticatedClassClassIdRoute,
   AuthenticatedEventsEventIdRoute: AuthenticatedEventsEventIdRoute,
   AuthenticatedPlatformEventsRoute: AuthenticatedPlatformEventsRoute,
+  AuthenticatedPlatformExercisesRoute: AuthenticatedPlatformExercisesRoute,
   AuthenticatedPlatformFeedbackRoute: AuthenticatedPlatformFeedbackRoute,
   AuthenticatedEventsIndexRoute: AuthenticatedEventsIndexRoute,
 }

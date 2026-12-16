@@ -15,7 +15,27 @@ export interface BoxClass { id: string; tenant_id: string; title: string; coach_
 export interface ClassSession { subtitle?: string; distance_km?: number | null; pace?: string; duration?: string; route_url?: string; focus?: string; equipment?: string; description?: string; published?: boolean }
 export interface MyEnrollment { class_id: string; intent: Intent; status: string }
 export interface WodItem { id: string; class_id: string; block: string; position: number; exercise_id: string | null; label: string | null; sets: number | null; reps: string | null; percent_rm: number | null; notes: string | null; alternatives: string | null; alternative_to: string | null; group_key?: string | null }
-export interface Exercise { id: string; name: string; category: string; uses_load: boolean; unit: string; rm_lift?: string | null; activity_type_ids: string[] }
+export interface Exercise {
+  id: string;
+  name: string;
+  category: string;
+  uses_load: boolean;
+  unit: string;
+  rm_lift?: string | null;
+  description: string | null;
+  image_url: string | null;
+  /** null = catálogo de plataforma */
+  tenant_id: string | null;
+  activity_type_ids: string[];
+  /** Oculto en este box (solo aplica a plataforma). */
+  hidden?: boolean;
+}
+
+export const EXERCISE_PLACEHOLDER_IMG = "/meowscle-mark.png";
+
+export function exerciseImageUrl(e: Pick<Exercise, "image_url"> | { image_url?: string | null }) {
+  return e.image_url?.trim() || EXERCISE_PLACEHOLDER_IMG;
+}
 
 export const EMPTY_COUNTS: Counts = { going: 0, maybe: 0, not_going: 0, waitlist: 0 };
 const must = <T,>(r: { data: unknown; error: unknown }) => { if (r.error) throw r.error; return r.data as T; };
@@ -76,20 +96,48 @@ export const classDetailQuery = (classId: string) => queryOptions({
   },
 });
 
-export const exercisesQuery = (tenantId: string | null) => queryOptions({
-  queryKey: ["exercises", tenantId], enabled: !!tenantId,
+type ExerciseRow = {
+  id: string; name: string; category: string; uses_load: boolean; unit: string; rm_lift: string | null;
+  description: string | null; image_url: string | null; tenant_id: string | null;
+};
+
+/** Catálogo visible en el box: propios + plataforma no ocultos. */
+export const exercisesQuery = (tenantId: string | null, opts?: { includeHidden?: boolean }) => queryOptions({
+  queryKey: ["exercises", tenantId, opts?.includeHidden ? "all" : "visible"], enabled: !!tenantId,
   queryFn: async () => {
     if (!tenantId) return [];
-    const rows = must<{ id: string; name: string; category: string; uses_load: boolean; unit: string; rm_lift: string | null }[]>(
-      await supabase.from("exercises").select("id, name, category, uses_load, unit, rm_lift").eq("tenant_id", tenantId).order("name"),
+    const rows = must<ExerciseRow[]>(
+      await supabase.from("exercises").select("id, name, category, uses_load, unit, rm_lift, description, image_url, tenant_id")
+        .or(`tenant_id.eq.${tenantId},tenant_id.is.null`)
+        .order("name"),
     );
     const links = must<{ exercise_id: string; activity_type_id: string }[]>(
       await supabase.from("exercise_activity_types").select("exercise_id, activity_type_id").eq("tenant_id", tenantId),
     );
+    const hidden = must<{ exercise_id: string }[]>(
+      await supabase.from("tenant_hidden_exercises").select("exercise_id").eq("tenant_id", tenantId),
+    );
+    const hiddenSet = new Set(hidden.map((h) => h.exercise_id));
     const byEx: Record<string, string[]> = {};
     for (const l of links) (byEx[l.exercise_id] ??= []).push(l.activity_type_id);
-    return rows.map((e) => ({ ...e, activity_type_ids: byEx[e.id] ?? [] })) as Exercise[];
+    const mapped = rows.map((e) => ({
+      ...e,
+      activity_type_ids: byEx[e.id] ?? [],
+      hidden: e.tenant_id === null && hiddenSet.has(e.id),
+    })) as Exercise[];
+    if (opts?.includeHidden) return mapped;
+    return mapped.filter((e) => !e.hidden);
   },
+});
+
+/** Catálogo global de plataforma (tenant_id null). */
+export const platformExercisesQuery = () => queryOptions({
+  queryKey: ["platform-exercises"],
+  queryFn: async () => must<ExerciseRow[]>(
+    await supabase.from("exercises").select("id, name, category, uses_load, unit, rm_lift, description, image_url, tenant_id")
+      .is("tenant_id", null)
+      .order("name"),
+  ).map((e) => ({ ...e, activity_type_ids: [] as string[] })) as Exercise[],
 });
 
 /** Sustituye los vínculos ejercicio↔actividad del box (mismo tenant). */
@@ -98,6 +146,14 @@ export async function setExerciseActivities(tenantId: string, exerciseId: string
   must(await supabase.from("exercise_activity_types").delete().eq("tenant_id", tenantId).eq("exercise_id", exerciseId));
   if (!unique.length) return;
   must(await supabase.from("exercise_activity_types").insert(unique.map((activity_type_id) => ({ tenant_id: tenantId, exercise_id: exerciseId, activity_type_id }))));
+}
+
+export async function hidePlatformExercise(tenantId: string, exerciseId: string) {
+  must(await supabase.from("tenant_hidden_exercises").upsert({ tenant_id: tenantId, exercise_id: exerciseId }, { onConflict: "tenant_id,exercise_id" }));
+}
+
+export async function unhidePlatformExercise(tenantId: string, exerciseId: string) {
+  must(await supabase.from("tenant_hidden_exercises").delete().eq("tenant_id", tenantId).eq("exercise_id", exerciseId));
 }
 
 export const settingsQuery = (tenantId: string | null) => queryOptions({

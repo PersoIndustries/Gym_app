@@ -2,12 +2,13 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { toast } from "sonner";
+import { ExerciseInfoDialog } from "@/components/ExerciseInfoDialog";
 import { InfoHelp } from "@/components/InfoHelp";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { exercisesQuery, myProfileQuery, myRmsQuery, saveRm, type Exercise } from "@/lib/data/box";
+import { exerciseImageUrl, exercisesQuery, myProfileQuery, myRmsQuery, saveRm, type Exercise } from "@/lib/data/box";
 import { levelsQuery, myExerciseLevelsQuery, setExerciseLevel, setPreferredLevel } from "@/lib/data/levels";
 import { activitiesQuery } from "@/lib/data/gym";
 import { useSession } from "@/lib/auth/session";
@@ -20,8 +21,6 @@ const CATS: Record<string, string> = {
   metcon: "Metcon",
   monostructural: "Cardio",
 };
-
-const PLACEHOLDER_IMG = "/meowscle-mark.png";
 
 type ActivityFilter = "all" | "mine" | string;
 
@@ -37,6 +36,7 @@ export function AthleteLevelPanel({ myActivityIds }: { myActivityIds: string[] }
   const [q, setQ] = useState("");
   const [act, setAct] = useState<ActivityFilter>("all");
   const [edit, setEdit] = useState<Exercise | null>(null);
+  const [info, setInfo] = useState<Exercise | null>(null);
   const [levelDraft, setLevelDraft] = useState("default");
   const [markDraft, setMarkDraft] = useState("");
 
@@ -131,7 +131,9 @@ export function AthleteLevelPanel({ myActivityIds }: { myActivityIds: string[] }
                 .filter(Boolean);
               return (
                 <div key={e.id} className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
-                  <img src={PLACEHOLDER_IMG} alt="" className="h-12 w-12 shrink-0 rounded-md bg-muted object-cover" />
+                  <button type="button" className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Ver explicación de ${e.name}`} onClick={() => setInfo(e)}>
+                    <img src={exerciseImageUrl(e)} alt="" className="h-12 w-12 rounded-md bg-muted object-cover" />
+                  </button>
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-0.5">
                       <p className="truncate font-medium">{e.name}</p>
@@ -164,6 +166,8 @@ export function AthleteLevelPanel({ myActivityIds }: { myActivityIds: string[] }
           </div>
         </>
       )}
+
+      <ExerciseInfoDialog exercise={info} open={!!info} onOpenChange={(o) => { if (!o) setInfo(null); }} />
 
       <Dialog open={!!edit} onOpenChange={(o) => { if (!o) setEdit(null); }}>
         <DialogContent>

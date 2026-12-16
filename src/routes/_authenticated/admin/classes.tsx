@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, normalizeWeekStartsOn, setExerciseActivities, settingsQuery, templatesQuery, weekRange, type Exercise } from "@/lib/data/box";
+import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exerciseImageUrl, exercisesQuery, hidePlatformExercise, normalizeWeekStartsOn, setExerciseActivities, settingsQuery, templatesQuery, unhidePlatformExercise, weekRange, type Exercise } from "@/lib/data/box";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { confirmed, occupied } from "@/lib/access/attendance";
 import { newClassError, weekPlan } from "@/lib/access/class-state";
@@ -313,27 +314,40 @@ const EXERCISE_CATS: { id: string; label: string }[] = [
 ];
 const CAT_LABEL = Object.fromEntries(EXERCISE_CATS.map((c) => [c.id, c.label]));
 
-type ExerciseForm = { name: string; category: string; uses_load: boolean; unit: ExerciseUnit; activity_type_ids: string[] };
-const blankExercise = (): ExerciseForm => ({ name: "", category: "weightlifting", uses_load: true, unit: "kg", activity_type_ids: [] });
+type ExerciseForm = {
+  name: string; category: string; uses_load: boolean; unit: ExerciseUnit;
+  activity_type_ids: string[]; description: string; image_url: string;
+};
+const blankExercise = (): ExerciseForm => ({
+  name: "", category: "weightlifting", uses_load: true, unit: "kg",
+  activity_type_ids: [], description: "", image_url: "",
+});
 
 function Exercises({ tenantId }: { tenantId: string }) {
   const qc = useQueryClient();
-  const { data = [] } = useQuery(exercisesQuery(tenantId));
+  const { data = [] } = useQuery(exercisesQuery(tenantId, { includeHidden: true }));
   const { data: activities = [] } = useQuery(activitiesQuery(tenantId));
   const [f, setF] = useState<ExerciseForm>(blankExercise);
   const [editId, setEditId] = useState<string | null>(null);
+  const [editingPlatform, setEditingPlatform] = useState(false);
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("all");
   const [actFilter, setActFilter] = useState<string>("all");
+  const [showHidden, setShowHidden] = useState(false);
   const inv = () => qc.invalidateQueries({ queryKey: ["exercises"] });
   const setUnit = (unit: ExerciseUnit) => setF({ ...f, unit, uses_load: unitSupportsPercentRm(unit) ? f.uses_load || true : false });
-  const close = () => { setOpen(false); setEditId(null); setF(blankExercise()); setConfirmDelete(false); };
-  const openCreate = () => { setEditId(null); setF(blankExercise()); setOpen(true); };
+  const close = () => { setOpen(false); setEditId(null); setEditingPlatform(false); setF(blankExercise()); setConfirmDelete(false); };
+  const openCreate = () => { setEditId(null); setEditingPlatform(false); setF(blankExercise()); setOpen(true); };
   const openEdit = (e: Exercise) => {
+    const isPlatform = e.tenant_id === null;
     setEditId(e.id);
-    setF({ name: e.name, category: e.category, uses_load: e.uses_load, unit: (e.unit as ExerciseUnit) || "kg", activity_type_ids: e.activity_type_ids });
+    setEditingPlatform(isPlatform);
+    setF({
+      name: e.name, category: e.category, uses_load: e.uses_load, unit: (e.unit as ExerciseUnit) || "kg",
+      activity_type_ids: e.activity_type_ids, description: e.description ?? "", image_url: e.image_url ?? "",
+    });
     setOpen(true);
   };
   const toggleAct = (id: string) => setF((prev) => ({
@@ -342,8 +356,16 @@ function Exercises({ tenantId }: { tenantId: string }) {
   }));
   const save = useMutation({
     mutationFn: async () => {
+      if (editingPlatform) {
+        await setExerciseActivities(tenantId, editId!, f.activity_type_ids);
+        return;
+      }
       if (!f.name.trim()) throw new Error("Pon un nombre");
-      const row = { name: f.name.trim(), category: f.category, uses_load: f.uses_load, unit: f.unit, rm_lift: null };
+      const row = {
+        name: f.name.trim(), category: f.category, uses_load: f.uses_load, unit: f.unit, rm_lift: null,
+        description: f.description.trim() || null,
+        image_url: f.image_url.trim() || null,
+      };
       let id = editId;
       if (editId) ok(await supabase.from("exercises").update(row).eq("id", editId).eq("tenant_id", tenantId));
       else {
@@ -356,12 +378,24 @@ function Exercises({ tenantId }: { tenantId: string }) {
     onError: err,
   });
   const del = useMutation({
-    mutationFn: async (id: string) => ok(await supabase.from("exercises").delete().eq("id", id)),
+    mutationFn: async (id: string) => ok(await supabase.from("exercises").delete().eq("id", id).eq("tenant_id", tenantId)),
     onSuccess: () => { close(); inv(); toast.success("Ejercicio eliminado"); },
     onError: err,
   });
+  const hide = useMutation({
+    mutationFn: (id: string) => hidePlatformExercise(tenantId, id),
+    onSuccess: () => { inv(); toast.success("Ejercicio oculto en este box"); },
+    onError: err,
+  });
+  const unhide = useMutation({
+    mutationFn: (id: string) => unhidePlatformExercise(tenantId, id),
+    onSuccess: () => { inv(); toast.success("Ejercicio visible de nuevo"); },
+    onError: err,
+  });
   const actName = (ids: string[]) => ids.map((id) => activities.find((a) => a.id === id)?.name).filter(Boolean).join(", ");
-  const filtered = data.filter((e) => {
+  const visible = data.filter((e) => showHidden ? e.hidden : !e.hidden);
+  const hiddenCount = data.filter((e) => e.hidden).length;
+  const filtered = visible.filter((e) => {
     if (cat !== "all" && e.category !== cat) return false;
     if (actFilter !== "all" && !e.activity_type_ids.includes(actFilter)) return false;
     if (q.trim() && !e.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
@@ -369,9 +403,16 @@ function Exercises({ tenantId }: { tenantId: string }) {
   });
   return (
     <div className="mt-4 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">Biblioteca del box. Vincula cada ejercicio a las actividades para que los socios filtren por las clases a las que van.</p>
-        <Button size="sm" className="shrink-0" onClick={openCreate}><Plus className="h-4 w-4" />Añadir</Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">Incluye el catálogo Meowscle (editable en consola) y los ejercicios propios del box. Puedes ocultar los de plataforma.</p>
+        <div className="flex shrink-0 gap-2">
+          {hiddenCount > 0 && (
+            <Button size="sm" variant="outline" onClick={() => setShowHidden((v) => !v)}>
+              {showHidden ? "Ver visibles" : `Ocultos (${hiddenCount})`}
+            </Button>
+          )}
+          {!showHidden && <Button size="sm" onClick={openCreate}><Plus className="h-4 w-4" />Añadir</Button>}
+        </div>
       </div>
       <Input placeholder="Buscar ejercicio…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar ejercicio" />
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por tipo">
@@ -390,38 +431,70 @@ function Exercises({ tenantId }: { tenantId: string }) {
       )}
       {!filtered.length && <p className="py-6 text-center text-sm text-muted-foreground">{data.length ? "Ningún ejercicio coincide con la búsqueda o el filtro." : "Aún no hay ejercicios. Pulsa Añadir para crear el primero."}</p>}
       <div className="space-y-2">
-        {filtered.map((e) => (
-          <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
-            <div className="min-w-0">
-              <p className="truncate font-medium">{e.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{CAT_LABEL[e.category] ?? e.category} · marca en {UNIT_LABEL[(e.unit as ExerciseUnit)] ?? e.unit}{e.uses_load ? " · usa carga" : ""}{e.activity_type_ids.length ? ` · ${actName(e.activity_type_ids)}` : ""}</p>
+        {filtered.map((e) => {
+          const platform = e.tenant_id === null;
+          return (
+            <div key={e.id} className={cn("flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-sm", e.hidden && "opacity-70")}>
+              <img src={exerciseImageUrl(e)} alt="" className="h-10 w-10 shrink-0 rounded-md bg-muted object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{e.name}{platform && <span className="ml-1.5 text-[10px] font-normal uppercase tracking-wide text-muted-foreground">Meowscle</span>}</p>
+                <p className="truncate text-xs text-muted-foreground">{CAT_LABEL[e.category] ?? e.category} · marca en {UNIT_LABEL[(e.unit as ExerciseUnit)] ?? e.unit}{e.uses_load ? " · usa carga" : ""}{e.activity_type_ids.length ? ` · ${actName(e.activity_type_ids)}` : ""}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5">
+                {platform && (
+                  e.hidden
+                    ? <Button size="icon" variant="ghost" aria-label={`Mostrar ${e.name}`} disabled={unhide.isPending} onClick={() => unhide.mutate(e.id)}><Eye className="h-4 w-4" /></Button>
+                    : <Button size="icon" variant="ghost" aria-label={`Ocultar ${e.name}`} disabled={hide.isPending} onClick={() => hide.mutate(e.id)}><EyeOff className="h-4 w-4" /></Button>
+                )}
+                {!e.hidden && <Button size="icon" variant="ghost" aria-label={`Editar ${e.name}`} onClick={() => openEdit(e)}><Pencil className="h-4 w-4" /></Button>}
+              </div>
             </div>
-            <Button size="icon" variant="ghost" aria-label={`Editar ${e.name}`} onClick={() => openEdit(e)}><Pencil className="h-4 w-4" /></Button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <Dialog open={open} onOpenChange={(o) => { if (!o) close(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editId ? "Editar ejercicio" : "Nuevo ejercicio"}</DialogTitle>
-            <DialogDescription>La unidad define cómo los socios registran su marca. El % RM en clase solo aplica a kg y lb. Las actividades permiten filtrar en Mi nivel.</DialogDescription>
+            <DialogTitle>{editingPlatform ? "Ejercicio Meowscle" : editId ? "Editar ejercicio" : "Nuevo ejercicio"}</DialogTitle>
+            <DialogDescription>
+              {editingPlatform
+                ? "El contenido lo gestiona la plataforma. Aquí solo puedes vincular actividades del box."
+                : "La unidad define cómo los socios registran su marca. El % RM en clase solo aplica a kg y lb."}
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
-            <label className="text-sm">Nombre<Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Back squat, Pull-up…" /></label>
-            <label className="text-sm">Tipo
-              <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>{EXERCISE_CATS.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent>
-              </Select>
-            </label>
-            <label className="text-sm">Unidad de la marca
-              <Select value={f.unit} onValueChange={(v) => setUnit(v as ExerciseUnit)}>
-                <SelectTrigger className="mt-1" aria-label="Unidad de la marca"><SelectValue /></SelectTrigger>
-                <SelectContent>{EXERCISE_UNITS.map((u) => <SelectItem key={u} value={u}>{UNIT_LABEL[u]}</SelectItem>)}</SelectContent>
-              </Select>
-            </label>
-            <label className="flex items-center justify-between gap-3 text-sm">Usa carga (pesas)<Switch checked={f.uses_load} onCheckedChange={(v) => setF({ ...f, uses_load: v })} /></label>
+            {!editingPlatform && (
+              <>
+                <label className="text-sm">Nombre<Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Back squat, Pull-up…" /></label>
+                <label className="text-sm">Tipo
+                  <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>{EXERCISE_CATS.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </label>
+                <label className="text-sm">Unidad de la marca
+                  <Select value={f.unit} onValueChange={(v) => setUnit(v as ExerciseUnit)}>
+                    <SelectTrigger className="mt-1" aria-label="Unidad de la marca"><SelectValue /></SelectTrigger>
+                    <SelectContent>{EXERCISE_UNITS.map((u) => <SelectItem key={u} value={u}>{UNIT_LABEL[u]}</SelectItem>)}</SelectContent>
+                  </Select>
+                </label>
+                <label className="flex items-center justify-between gap-3 text-sm">Usa carga (pesas)<Switch checked={f.uses_load} onCheckedChange={(v) => setF({ ...f, uses_load: v })} /></label>
+                <label className="text-sm">Explicación
+                  <Textarea className="mt-1" rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="Cómo se ejecuta el movimiento…" />
+                </label>
+                <label className="text-sm">URL de imagen (https)
+                  <Input className="mt-1" type="url" value={f.image_url} onChange={(e) => setF({ ...f, image_url: e.target.value })} placeholder="https://… (vacío = gato Meowscle)" />
+                </label>
+              </>
+            )}
+            {editingPlatform && (
+              <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+                <p className="font-medium">{f.name}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{CAT_LABEL[f.category] ?? f.category} · {UNIT_LABEL[f.unit]}</p>
+                {f.description.trim() && <p className="mt-2 whitespace-pre-line text-muted-foreground">{f.description}</p>}
+              </div>
+            )}
             {activities.length > 0 && (
               <fieldset>
                 <legend className="text-sm">Actividades</legend>
@@ -441,10 +514,10 @@ function Exercises({ tenantId }: { tenantId: string }) {
           </div>
           <DialogFooter className="flex-col gap-2">
             <div className="flex w-full flex-wrap gap-2">
-              <Button className="flex-1" disabled={save.isPending || !f.name.trim()} onClick={() => save.mutate()}>{save.isPending ? "Guardando…" : editId ? "Guardar cambios" : "Crear ejercicio"}</Button>
+              <Button className="flex-1" disabled={save.isPending || (!editingPlatform && !f.name.trim())} onClick={() => save.mutate()}>{save.isPending ? "Guardando…" : editingPlatform || editId ? "Guardar" : "Crear ejercicio"}</Button>
               <Button variant="ghost" onClick={close}>Cancelar</Button>
             </div>
-            {editId && (
+            {editId && !editingPlatform && (
               <Button variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={() => setConfirmDelete(true)}>
                 <Trash2 className="h-4 w-4" />Eliminar ejercicio
               </Button>

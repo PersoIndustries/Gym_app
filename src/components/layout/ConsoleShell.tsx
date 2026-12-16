@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Building2, CalendarDays, Code2, LogOut, Menu, MessageSquareHeart, Ticket } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, Code2, Dumbbell, LogOut, Menu, MessageSquareHeart, Ticket } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { eventInboxQuery } from "@/lib/data/events";
@@ -15,6 +15,7 @@ import { DEFAULT_THEME } from "@/lib/brand/themes";
 
 const ITEMS = [
   { to: "/platform", label: "Gimnasios", icon: Building2, adminOnly: false },
+  { to: "/platform/exercises", label: "Ejercicios", icon: Dumbbell, adminOnly: false },
   { to: "/platform/events", label: "Eventos", icon: CalendarDays, adminOnly: true },
   { to: "/platform/feedback", label: "Feedback", icon: MessageSquareHeart, adminOnly: true },
   { to: "/codes", label: "Códigos", icon: Ticket, adminOnly: true },

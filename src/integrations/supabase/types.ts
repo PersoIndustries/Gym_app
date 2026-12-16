@@ -836,10 +836,12 @@ export type Database = {
         Row: {
           category: string
           created_at: string
+          description: string | null
           id: string
+          image_url: string | null
           name: string
           rm_lift: string | null
-          tenant_id: string
+          tenant_id: string | null
           unit: string
           updated_at: string
           uses_load: boolean
@@ -848,10 +850,12 @@ export type Database = {
         Insert: {
           category?: string
           created_at?: string
+          description?: string | null
           id?: string
+          image_url?: string | null
           name: string
           rm_lift?: string | null
-          tenant_id: string
+          tenant_id?: string | null
           unit?: string
           updated_at?: string
           uses_load?: boolean
@@ -859,10 +863,12 @@ export type Database = {
         Update: {
           category?: string
           created_at?: string
+          description?: string | null
           id?: string
+          image_url?: string | null
           name?: string
           rm_lift?: string | null
-          tenant_id?: string
+          tenant_id?: string | null
           unit?: string
           updated_at?: string
           uses_load?: boolean
@@ -870,6 +876,40 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "exercises_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_hidden_exercises: {
+        Row: {
+          created_at: string
+          exercise_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exercise_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          exercise_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_hidden_exercises_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_hidden_exercises_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
