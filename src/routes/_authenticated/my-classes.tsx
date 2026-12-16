@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { clearParticipation, myEventsQuery, setParticipation } from "@/lib/data/events";
@@ -8,6 +8,7 @@ import { EVENT_INTENT_LABEL, type EventIntent } from "@/lib/access/events";
 import { cn } from "@/lib/utils";
 import { AppShell } from "@/components/layout/AppShell";
 import { ActivityMark } from "@/components/ActivityMark";
+import { AthleteLevelPanel } from "@/components/AthleteLevelPanel";
 import { ClassCard } from "@/components/ClassCard";
 import { Button } from "@/components/ui/button";
 import { EMPTY_COUNTS, classesAheadQuery, classesQuery } from "@/lib/data/box";
@@ -37,7 +38,7 @@ function MyClasses() {
   const monthUsage = useMonthUsage(new Date(), new Date(Date.now() + 10 * 86400000));
   const p = useQuery(classesQuery(tenantId, -1));
   const { data: myEvents = [] } = useQuery(myEventsQuery(user?.id, tenantId));
-  const [tab, setTab] = useState<"next" | "history">("next");
+  const [tab, setTab] = useState<"next" | "history" | "level">("next");
   const eventIntent = useMutation({
     mutationFn: async (v: { id: string; intent: EventIntent; looking_for_partner: boolean; category: string | null; note: string | null }) => {
       if (!tenantId || !user) throw new Error("Inicia sesión");
@@ -58,10 +59,21 @@ function MyClasses() {
   const all = (ahead.data?.classes ?? [])
     .filter((c) => isUpcomingEnrollment(c, ahead.data?.mine[c.id]))
     .map((c) => ({ c, d: ahead.data! }));
+  const myActivityIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const d of [ahead.data, week.data, p.data]) {
+      if (!d) continue;
+      for (const c of d.classes) {
+        if (c.activity_type_id && isMyClass(d.mine[c.id])) ids.add(c.activity_type_id);
+      }
+    }
+    for (const id of plan?.allowed_activity_type_ids ?? []) ids.add(id);
+    return [...ids];
+  }, [ahead.data, week.data, p.data, plan?.allowed_activity_type_ids]);
   return (
     <AppShell title="Mi actividad">
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">{([["next","Próximas"],["history","Historial"]] as const).map(([k,l]) => <button key={k} onClick={() => setTab(k)} className={cn("rounded-md py-2 text-sm font-medium", tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>)}</div>
-      {tab === "history" ? (history.length ? <div className="space-y-2">{history.map(c => {
+      <div className="mb-4 grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">{([["next","Próximas"],["history","Historial"],["level","Mi nivel"]] as const).map(([k,l]) => <button key={k} onClick={() => setTab(k)} className={cn("rounded-md py-2 text-sm font-medium", tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>)}</div>
+      {tab === "level" ? <AthleteLevelPanel myActivityIds={myActivityIds} /> : tab === "history" ? (history.length ? <div className="space-y-2">{history.map(c => {
         const activity = activities.find((a) => a.id === c.activity_type_id);
         return (
           <Link key={c.id} to="/class/$classId" params={{ classId: c.id }} className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 hover:border-primary">

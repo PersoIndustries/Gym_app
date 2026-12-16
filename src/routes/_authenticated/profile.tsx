@@ -10,9 +10,7 @@ import { myPlanQuery, saveProfile, healthNoteQuery, saveHealthNote } from "@/lib
 import { useMonthUsage } from "@/lib/data/use-month-usage";
 import type { FacilityWindow } from "@/lib/access/membership";
 import { WEEKDAYS } from "@/lib/data/box";
-import { myRmsQuery, saveRm, myProfileQuery, setAttendancePrivacy, setShowAlias, settingsQuery, exercisesQuery, type Exercise } from "@/lib/data/box";
-import { levelsQuery, setPreferredLevel, myExerciseLevelsQuery, setExerciseLevel } from "@/lib/data/levels";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { myProfileQuery, setAttendancePrivacy, setShowAlias, settingsQuery } from "@/lib/data/box";
 import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -31,7 +29,6 @@ import { useRef } from "react";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { draftFromMark, parseMarkInput, UNIT_LABEL, type ExerciseUnit, unitSupportsPercentRm } from "@/lib/training/units";
 import { cn } from "@/lib/utils";
 
 function SignOutButton() {
@@ -40,46 +37,26 @@ function SignOutButton() {
   return <section className="mt-5 rounded-xl border border-border bg-card p-5"><p className="text-sm text-muted-foreground">Conectado como <b className="text-foreground">{user?.email}</b></p><Button variant="destructive" className="mt-3" onClick={out}><LogOut className="h-4 w-4" />Cerrar sesión</Button></section>;
 }
 
-export const Route = createFileRoute("/_authenticated/profile")({ head: pageHead("Perfil", "Tu ficha, tus RMs y tu privacidad."), component: Profile });
+export const Route = createFileRoute("/_authenticated/profile")({ head: pageHead("Perfil", "Tu ficha y tu privacidad."), component: Profile });
 
 function Profile() {
   const { user, tenantId, tenantName, role, platformRole, memberships } = useSession();
   const { data: plan } = useQuery(myPlanQuery(tenantId,user?.id));
   const { data: settings } = useQuery(settingsQuery(tenantId));
   const qc = useQueryClient();
-  const { data: rms = {} } = useQuery(myRmsQuery());
   const { data: prof } = useQuery(myProfileQuery(user?.id));
   const showPrice = settings?.plan_prices_visible !== false;
   const privacy = useMutation({ mutationFn: async (hidden: boolean) => { if (!user) throw new Error("Inicia sesión"); await setAttendancePrivacy(user.id, hidden); }, onSuccess: () => { qc.invalidateQueries({ queryKey: ["profile"] }); qc.invalidateQueries({ queryKey: ["class"] }); }, onError: () => toast.error("No se pudo guardar tu privacidad") });
   const alias = useMutation({ mutationFn: async (v: boolean) => { if (!user) throw new Error("Inicia sesión"); await setShowAlias(user.id, v); }, onSuccess: () => { qc.invalidateQueries({ queryKey: ["profile"] }); qc.invalidateQueries({ queryKey: ["class"] }); }, onError: () => toast.error("No se pudo guardar") });
-  const { data: levels = [] } = useQuery(levelsQuery(tenantId));
-  const level = useMutation({ mutationFn: (v: string) => setPreferredLevel(user!.id, v === "none" ? null : v), onSuccess: () => { qc.invalidateQueries({ queryKey: ["profile"] }); toast.success("Nivel guardado"); }, onError: () => toast.error("No se pudo guardar el nivel") });
-  const { data: exercises = [] } = useQuery(exercisesQuery(tenantId));
-  const { data: exLevels = {} } = useQuery(myExerciseLevelsQuery(tenantId, user?.id));
-  const exLevel = useMutation({ mutationFn: (v: { ex: string; level: string }) => setExerciseLevel(tenantId!, user!.id, v.ex, v.level === "default" ? null : v.level), onSuccess: () => { qc.invalidateQueries({ queryKey: ["exercise-levels"] }); toast.success("Nivel guardado"); }, onError: () => toast.error("No se pudo guardar el nivel") });
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const [exQuery, setExQuery] = useState("");
-  useEffect(() => {
-    setDraft(Object.fromEntries(exercises.map((e) => [e.id, draftFromMark(rms[e.id], e.unit || "kg")])));
-  }, [rms, exercises]);
-  const saveMark = useMutation({ mutationFn: (v: { id: string; value: number | null }) => saveRm(v.id, v.value, tenantId), onSuccess: () => { toast.success("Marca guardada"); qc.invalidateQueries({ queryKey: ["rms"] }); }, onError: () => toast.error("No se pudo guardar") });
-  const commitMark = (ex: Exercise) => {
-    const raw = draft[ex.id] ?? "";
-    const value = raw.trim() === "" ? null : parseMarkInput(raw, ex.unit || "kg");
-    if (raw.trim() !== "" && value === null) return;
-    if ((rms[ex.id] ?? null) !== value) saveMark.mutate({ id: ex.id, value });
-  };
   const monthUsage = useMonthUsage(new Date(), new Date());
   const [planOpen, setPlanOpen] = useState(false);
   const staff = isBoxStaff(role);
   const canSwitchContext = memberships.length + (platformRole ? 1 : 0) >= 2;
-  const CATS: Record<string, string> = { weightlifting: "Halterofilia/fuerza", gymnastics: "Gimnásticos", metcon: "Metcon", monostructural: "Cardio" };
-  const shownExercises = exercises.filter((e) => e.name.toLowerCase().includes(exQuery.toLowerCase()));
   return (
     <AppShell title="Perfil">
       <Tabs defaultValue="me">
         <TabsList className="mb-5 flex h-auto w-full flex-wrap justify-start">
-          <TabsTrigger value="me">Mi perfil</TabsTrigger><TabsTrigger value="health">Salud</TabsTrigger><TabsTrigger value="level">Mi nivel</TabsTrigger><TabsTrigger value="notices">Notificaciones</TabsTrigger><TabsTrigger value="privacy">Privacidad y cuenta</TabsTrigger>{staff && <TabsTrigger value="stats">Mis datos</TabsTrigger>}{platformRole && <TabsTrigger value="dev">Dev</TabsTrigger>}
+          <TabsTrigger value="me">Mi perfil</TabsTrigger><TabsTrigger value="health">Salud</TabsTrigger><TabsTrigger value="notices">Notificaciones</TabsTrigger><TabsTrigger value="privacy">Privacidad y cuenta</TabsTrigger>{staff && <TabsTrigger value="stats">Mis datos</TabsTrigger>}{platformRole && <TabsTrigger value="dev">Dev</TabsTrigger>}
         </TabsList>
         <TabsContent value="me"><AccountForm prof={prof} />
       <section className="rounded-xl border border-border bg-card p-5">
@@ -108,30 +85,6 @@ function Profile() {
       </section>
         </TabsContent>
         <TabsContent value="health"><HealthForm /></TabsContent>
-        <TabsContent value="level">
-      {levels.length > 0 && <label className="mb-5 flex items-center justify-between gap-4 border-b border-border pb-4"><span><span className="block">Mi nivel en los WOD</span><span className="text-xs text-muted-foreground">Se usa cuando un ejercicio no tiene nivel propio.</span></span><Select value={prof?.preferred_level_name ?? "none"} onValueChange={v => level.mutate(v)}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Sin preferencia</SelectItem>{levels.map(l => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select></label>}
-      <div className="mb-3 flex items-center gap-1"><h2 className="font-semibold">Ejercicios del gimnasio</h2><InfoHelp label="Nivel y marca">Cada ejercicio del catálogo de tu gym puede tener un nivel (RX, Scaled…) y tu marca personal en la unidad que definió el equipo. En kg y lb esa marca se usa para calcular el % del WOD.</InfoHelp></div>
-      {!exercises.length ? <p className="text-sm text-muted-foreground">Tu gimnasio aún no ha publicado ejercicios.</p> : <>
-        <Input className="mb-3" placeholder="Buscar ejercicio…" value={exQuery} onChange={(e) => setExQuery(e.target.value)} aria-label="Buscar ejercicio" />
-        <div className="space-y-2">
-          {shownExercises.map((e) => {
-            const unit = (e.unit || "kg") as ExerciseUnit;
-            const placeholder = unit === "time" ? "m:ss" : "—";
-            return <div key={e.id} className="rounded-lg border border-border bg-card px-3 py-3">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0"><p className="font-medium break-words">{e.name}</p><p className="text-xs text-muted-foreground">{CATS[e.category] ?? e.category} · {UNIT_LABEL[unit]}{unitSupportsPercentRm(unit) ? " · % RM" : ""}</p></div>
-                {levels.length > 0 && <Select value={exLevels[e.id] ?? "default"} onValueChange={v => exLevel.mutate({ ex: e.id, level: v })}><SelectTrigger className="h-9 w-36 shrink-0" aria-label={`Nivel en ${e.name}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="default">General</SelectItem>{levels.map(l => <SelectItem key={l.id} value={l.name}>{l.name}</SelectItem>)}</SelectContent></Select>}
-              </div>
-              <label className="mt-2 flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">Mi marca</span>
-                <span className="flex items-center gap-1.5"><Input inputMode={unit === "time" ? "text" : "decimal"} className="w-28 text-right font-display text-lg" placeholder={placeholder} aria-label={`Marca de ${e.name}`} value={draft[e.id] ?? ""}
-                  onChange={(ev) => setDraft({ ...draft, [e.id]: unit === "time" ? ev.target.value : ev.target.value.replace(/[^0-9.,]/g, "") })} onBlur={() => commitMark(e)} /><span className="w-8 text-xs text-muted-foreground">{unit === "time" ? "" : UNIT_LABEL[unit]}</span></span>
-              </label>
-            </div>;
-          })}
-          {!shownExercises.length && <p className="py-4 text-sm text-muted-foreground">Ningún ejercicio coincide con la búsqueda.</p>}
-        </div>
-      </>}
-        </TabsContent>
         <TabsContent value="notices"><NotificationSettings /></TabsContent>
         <TabsContent value="privacy">
       {!platformRole && canSwitchContext && <ContextSwitcher />}

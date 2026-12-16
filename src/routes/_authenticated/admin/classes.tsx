@@ -14,7 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, normalizeWeekStartsOn, settingsQuery, templatesQuery, weekRange, type Exercise } from "@/lib/data/box";
+import { EMPTY_COUNTS, WEEKDAYS, classesQuery, exercisesQuery, normalizeWeekStartsOn, setExerciseActivities, settingsQuery, templatesQuery, weekRange, type Exercise } from "@/lib/data/box";
 import { cn } from "@/lib/utils";
 import { confirmed, occupied } from "@/lib/access/attendance";
 import { newClassError, weekPlan } from "@/lib/access/class-state";
@@ -313,33 +313,44 @@ const EXERCISE_CATS: { id: string; label: string }[] = [
 ];
 const CAT_LABEL = Object.fromEntries(EXERCISE_CATS.map((c) => [c.id, c.label]));
 
-type ExerciseForm = { name: string; category: string; uses_load: boolean; unit: ExerciseUnit };
-const blankExercise = (): ExerciseForm => ({ name: "", category: "weightlifting", uses_load: true, unit: "kg" });
+type ExerciseForm = { name: string; category: string; uses_load: boolean; unit: ExerciseUnit; activity_type_ids: string[] };
+const blankExercise = (): ExerciseForm => ({ name: "", category: "weightlifting", uses_load: true, unit: "kg", activity_type_ids: [] });
 
 function Exercises({ tenantId }: { tenantId: string }) {
   const qc = useQueryClient();
   const { data = [] } = useQuery(exercisesQuery(tenantId));
+  const { data: activities = [] } = useQuery(activitiesQuery(tenantId));
   const [f, setF] = useState<ExerciseForm>(blankExercise);
   const [editId, setEditId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("all");
+  const [actFilter, setActFilter] = useState<string>("all");
   const inv = () => qc.invalidateQueries({ queryKey: ["exercises"] });
   const setUnit = (unit: ExerciseUnit) => setF({ ...f, unit, uses_load: unitSupportsPercentRm(unit) ? f.uses_load || true : false });
   const close = () => { setOpen(false); setEditId(null); setF(blankExercise()); setConfirmDelete(false); };
   const openCreate = () => { setEditId(null); setF(blankExercise()); setOpen(true); };
   const openEdit = (e: Exercise) => {
     setEditId(e.id);
-    setF({ name: e.name, category: e.category, uses_load: e.uses_load, unit: (e.unit as ExerciseUnit) || "kg" });
+    setF({ name: e.name, category: e.category, uses_load: e.uses_load, unit: (e.unit as ExerciseUnit) || "kg", activity_type_ids: e.activity_type_ids });
     setOpen(true);
   };
+  const toggleAct = (id: string) => setF((prev) => ({
+    ...prev,
+    activity_type_ids: prev.activity_type_ids.includes(id) ? prev.activity_type_ids.filter((x) => x !== id) : [...prev.activity_type_ids, id],
+  }));
   const save = useMutation({
     mutationFn: async () => {
       if (!f.name.trim()) throw new Error("Pon un nombre");
       const row = { name: f.name.trim(), category: f.category, uses_load: f.uses_load, unit: f.unit, rm_lift: null };
-      if (editId) return ok(await supabase.from("exercises").update(row).eq("id", editId).eq("tenant_id", tenantId));
-      return ok(await supabase.from("exercises").insert({ tenant_id: tenantId, ...row }));
+      let id = editId;
+      if (editId) ok(await supabase.from("exercises").update(row).eq("id", editId).eq("tenant_id", tenantId));
+      else {
+        const created = ok<{ id: string }>(await supabase.from("exercises").insert({ tenant_id: tenantId, ...row }).select("id").single());
+        id = created.id;
+      }
+      await setExerciseActivities(tenantId, id!, f.activity_type_ids);
     },
     onSuccess: () => { const editing = !!editId; close(); inv(); toast.success(editing ? "Ejercicio actualizado" : "Ejercicio añadido"); },
     onError: err,
@@ -349,15 +360,17 @@ function Exercises({ tenantId }: { tenantId: string }) {
     onSuccess: () => { close(); inv(); toast.success("Ejercicio eliminado"); },
     onError: err,
   });
+  const actName = (ids: string[]) => ids.map((id) => activities.find((a) => a.id === id)?.name).filter(Boolean).join(", ");
   const filtered = data.filter((e) => {
     if (cat !== "all" && e.category !== cat) return false;
+    if (actFilter !== "all" && !e.activity_type_ids.includes(actFilter)) return false;
     if (q.trim() && !e.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
     return true;
   });
   return (
     <div className="mt-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">Biblioteca del box. El tipo ayuda a filtrar al programar según la actividad.</p>
+        <p className="text-sm text-muted-foreground">Biblioteca del box. Vincula cada ejercicio a las actividades para que los socios filtren por las clases a las que van.</p>
         <Button size="sm" className="shrink-0" onClick={openCreate}><Plus className="h-4 w-4" />Añadir</Button>
       </div>
       <Input placeholder="Buscar ejercicio…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar ejercicio" />
@@ -367,13 +380,21 @@ function Exercises({ tenantId }: { tenantId: string }) {
           <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", cat === c.id ? "border-border bg-muted text-foreground" : "border-dashed border-border text-muted-foreground")}>{c.label}</button>
         ))}
       </div>
+      {activities.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por actividad">
+          <button type="button" aria-pressed={actFilter === "all"} onClick={() => setActFilter("all")} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", actFilter === "all" ? "border-border bg-muted text-foreground" : "border-dashed border-border text-muted-foreground")}>Cualquier actividad</button>
+          {activities.map((a) => (
+            <button key={a.id} type="button" aria-pressed={actFilter === a.id} onClick={() => setActFilter(a.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", actFilter === a.id ? "border-border bg-muted text-foreground" : "border-dashed border-border text-muted-foreground")}>{a.name}</button>
+          ))}
+        </div>
+      )}
       {!filtered.length && <p className="py-6 text-center text-sm text-muted-foreground">{data.length ? "Ningún ejercicio coincide con la búsqueda o el filtro." : "Aún no hay ejercicios. Pulsa Añadir para crear el primero."}</p>}
       <div className="space-y-2">
         {filtered.map((e) => (
           <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
             <div className="min-w-0">
               <p className="truncate font-medium">{e.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{CAT_LABEL[e.category] ?? e.category} · marca en {UNIT_LABEL[(e.unit as ExerciseUnit)] ?? e.unit}{e.uses_load ? " · usa carga" : ""}</p>
+              <p className="truncate text-xs text-muted-foreground">{CAT_LABEL[e.category] ?? e.category} · marca en {UNIT_LABEL[(e.unit as ExerciseUnit)] ?? e.unit}{e.uses_load ? " · usa carga" : ""}{e.activity_type_ids.length ? ` · ${actName(e.activity_type_ids)}` : ""}</p>
             </div>
             <Button size="icon" variant="ghost" aria-label={`Editar ${e.name}`} onClick={() => openEdit(e)}><Pencil className="h-4 w-4" /></Button>
           </div>
@@ -384,7 +405,7 @@ function Exercises({ tenantId }: { tenantId: string }) {
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editId ? "Editar ejercicio" : "Nuevo ejercicio"}</DialogTitle>
-            <DialogDescription>La unidad define cómo los socios registran su marca. El % RM en clase solo aplica a kg y lb.</DialogDescription>
+            <DialogDescription>La unidad define cómo los socios registran su marca. El % RM en clase solo aplica a kg y lb. Las actividades permiten filtrar en Mi nivel.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <label className="text-sm">Nombre<Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Back squat, Pull-up…" /></label>
@@ -401,6 +422,22 @@ function Exercises({ tenantId }: { tenantId: string }) {
               </Select>
             </label>
             <label className="flex items-center justify-between gap-3 text-sm">Usa carga (pesas)<Switch checked={f.uses_load} onCheckedChange={(v) => setF({ ...f, uses_load: v })} /></label>
+            {activities.length > 0 && (
+              <fieldset>
+                <legend className="text-sm">Actividades</legend>
+                <p className="mb-2 text-xs text-muted-foreground">Marca en qué actividades del box se usa este ejercicio.</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {activities.map((a) => {
+                    const on = f.activity_type_ids.includes(a.id);
+                    return (
+                      <button key={a.id} type="button" aria-pressed={on} onClick={() => toggleAct(a.id)} className={cn("rounded-full border px-2.5 py-0.5 text-xs transition-colors", on ? "border-primary bg-primary/10 text-foreground" : "border-dashed border-border text-muted-foreground")}>
+                        {a.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
           </div>
           <DialogFooter className="flex-col gap-2">
             <div className="flex w-full flex-wrap gap-2">

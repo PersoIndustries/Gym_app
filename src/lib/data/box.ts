@@ -15,7 +15,7 @@ export interface BoxClass { id: string; tenant_id: string; title: string; coach_
 export interface ClassSession { subtitle?: string; distance_km?: number | null; pace?: string; duration?: string; route_url?: string; focus?: string; equipment?: string; description?: string; published?: boolean }
 export interface MyEnrollment { class_id: string; intent: Intent; status: string }
 export interface WodItem { id: string; class_id: string; block: string; position: number; exercise_id: string | null; label: string | null; sets: number | null; reps: string | null; percent_rm: number | null; notes: string | null; alternatives: string | null; alternative_to: string | null; group_key?: string | null }
-export interface Exercise { id: string; name: string; category: string; uses_load: boolean; unit: string; rm_lift?: string | null }
+export interface Exercise { id: string; name: string; category: string; uses_load: boolean; unit: string; rm_lift?: string | null; activity_type_ids: string[] }
 
 export const EMPTY_COUNTS: Counts = { going: 0, maybe: 0, not_going: 0, waitlist: 0 };
 const must = <T,>(r: { data: unknown; error: unknown }) => { if (r.error) throw r.error; return r.data as T; };
@@ -78,8 +78,27 @@ export const classDetailQuery = (classId: string) => queryOptions({
 
 export const exercisesQuery = (tenantId: string | null) => queryOptions({
   queryKey: ["exercises", tenantId], enabled: !!tenantId,
-  queryFn: async () => tenantId ? must<Exercise[]>(await supabase.from("exercises").select("id, name, category, uses_load, unit, rm_lift").eq("tenant_id", tenantId).order("name")) : [],
+  queryFn: async () => {
+    if (!tenantId) return [];
+    const rows = must<{ id: string; name: string; category: string; uses_load: boolean; unit: string; rm_lift: string | null }[]>(
+      await supabase.from("exercises").select("id, name, category, uses_load, unit, rm_lift").eq("tenant_id", tenantId).order("name"),
+    );
+    const links = must<{ exercise_id: string; activity_type_id: string }[]>(
+      await supabase.from("exercise_activity_types").select("exercise_id, activity_type_id").eq("tenant_id", tenantId),
+    );
+    const byEx: Record<string, string[]> = {};
+    for (const l of links) (byEx[l.exercise_id] ??= []).push(l.activity_type_id);
+    return rows.map((e) => ({ ...e, activity_type_ids: byEx[e.id] ?? [] })) as Exercise[];
+  },
 });
+
+/** Sustituye los vínculos ejercicio↔actividad del box (mismo tenant). */
+export async function setExerciseActivities(tenantId: string, exerciseId: string, activityTypeIds: string[]) {
+  const unique = [...new Set(activityTypeIds)];
+  must(await supabase.from("exercise_activity_types").delete().eq("tenant_id", tenantId).eq("exercise_id", exerciseId));
+  if (!unique.length) return;
+  must(await supabase.from("exercise_activity_types").insert(unique.map((activity_type_id) => ({ tenant_id: tenantId, exercise_id: exerciseId, activity_type_id }))));
+}
 
 export const settingsQuery = (tenantId: string | null) => queryOptions({
   queryKey: ["settings", tenantId], enabled: !!tenantId,

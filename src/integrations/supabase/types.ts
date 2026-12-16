@@ -877,6 +877,53 @@ export type Database = {
           },
         ]
       }
+      exercise_activity_types: {
+        Row: {
+          activity_type_id: string
+          created_at: string
+          exercise_id: string
+          id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_type_id: string
+          created_at?: string
+          exercise_id: string
+          id?: string
+          tenant_id: string
+        }
+        Update: {
+          activity_type_id?: string
+          created_at?: string
+          exercise_id?: string
+          id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_activity_types_activity_type_id_fkey"
+            columns: ["activity_type_id"]
+            isOneToOne: false
+            referencedRelation: "activity_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exercise_activity_types_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exercise_activity_types_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       facilities: {
         Row: {
           active: boolean

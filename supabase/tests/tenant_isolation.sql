@@ -13,6 +13,7 @@ declare
   ab uuid := gen_random_uuid();
   eb uuid := gen_random_uuid(); pb uuid := gen_random_uuid(); xb uuid := gen_random_uuid(); fb uuid := gen_random_uuid(); rb uuid := gen_random_uuid();
   evb uuid := gen_random_uuid(); evc uuid := gen_random_uuid(); lb uuid := gen_random_uuid(); la uuid := gen_random_uuid(); wa uuid := gen_random_uuid(); fa uuid := gen_random_uuid();
+  atb uuid := gen_random_uuid(); xatb uuid := gen_random_uuid();
 begin
   insert into auth.users(id, email, raw_user_meta_data, aud, role) values
     (a_ath, 'a_ath@iso.test', '{"full_name":"A Ath"}', 'authenticated', 'authenticated'),
@@ -25,7 +26,7 @@ begin
   insert into public.user_memberships(tenant_id,user_id,plan_id,starts_on,status) values(tb,b_ath,pb,current_date,'active');
   insert into public.membership_plans(tenant_id,name,price_cents,allowed_weekdays) values(ta,'Cuota A',1000,array[0,1,2,3,4,5,6]);
   insert into public.user_memberships(tenant_id,user_id,plan_id,starts_on,status) select ta,a_ath,id,current_date,'active' from public.membership_plans where tenant_id=ta;
-  insert into public.activity_types(tenant_id,name,logo_url) values(tb,'Tipo B','https://example.com/b.webp');
+  insert into public.activity_types(id,tenant_id,name,logo_url) values(atb,tb,'Tipo B','https://example.com/b.webp');
   insert into storage.objects(bucket_id,name) values('gym-logos',tb::text||'/isolation.webp');
   insert into public.classes(id, tenant_id, title, starts_at, ends_at, capacity) values
     (ca, ta, 'Clase A', now() + interval '2 day', now() + interval '2 day 1 hour', 10),
@@ -36,6 +37,7 @@ begin
   insert into public.tenant_settings(tenant_id) values (tb) on conflict do nothing;
   insert into public.gym_events(id,tenant_id,title,starts_at,ends_at,blocks_classes) values(eb,tb,'Vacaciones B',now()+interval '30 day',now()+interval '31 day',false);
   insert into public.exercises(id,tenant_id,name) values(xb,tb,'Ejercicio B');
+  insert into public.exercise_activity_types(id,tenant_id,exercise_id,activity_type_id) values(xatb,tb,xb,atb);
   insert into public.facilities(id,tenant_id,name,kind) values(fb,tb,'Sauna B','sauna');
   insert into public.facility_reservations(id,tenant_id,facility_id,user_id,starts_at,ends_at,status) values(rb,tb,fb,b_adm,now()+interval '1 day',now()+interval '1 day 1 hour','cancelled');
 
@@ -89,12 +91,13 @@ begin
     checks:=checks+9;
 
     select count(*) into n from public.activity_types where tenant_id=tb; if n<>0 then raise exception 'FAIL lee logos de tipos B'; end if;
+    select count(*) into n from public.exercise_activity_types where tenant_id=tb; if n<>0 then raise exception 'FAIL lee vínculos ejercicio-actividad B'; end if;
     update public.activity_types set logo_url='https://example.com/hack.webp' where tenant_id=tb; get diagnostics n=row_count; if n<>0 then raise exception 'FAIL modifica logos de tipos B'; end if;
     select count(*) into n from storage.objects where bucket_id='gym-logos' and name=tb::text||'/isolation.webp'; if n<>0 then raise exception 'FAIL lee archivo logo B'; end if;
     blocked:=false; begin insert into storage.objects(bucket_id,name) values('gym-logos',tb::text||'/hack.webp'); exception when insufficient_privilege then blocked:=true; end; if not blocked then raise exception 'FAIL sube logo en B'; end if;
     -- Storage also rejects direct deletion before RLS; both denial paths are safe.
     blocked:=false; begin delete from storage.objects where bucket_id='gym-logos' and name=tb::text||'/isolation.webp'; get diagnostics n=row_count; if n<>0 then raise exception 'FAIL borra archivo logo B'; end if; exception when insufficient_privilege then blocked:=true; end;
-    checks:=checks+5;
+    checks:=checks+6;
 
     -- ESCRITURA: updates/deletes afectan 0 filas
     update public.classes set title = 'hack' where id = cb; get diagnostics n = row_count; if n <> 0 then raise exception 'FAIL % edita clase B', u; end if;
