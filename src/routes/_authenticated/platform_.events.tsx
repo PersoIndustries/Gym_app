@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Eye, EyeOff, Mail, Phone, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,8 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { deleteEvent, deleteProposal, eventInboxQuery, moderateEvent, platformEventsQuery, proposalsQuery, reviewProposal } from "@/lib/data/events";
-import { EVENT_FORMAT_LABEL, EVENT_KIND_LABEL, EVENT_STATUS_LABEL, filterEvents } from "@/lib/access/events";
+import { deleteEvent, deleteProposal, eventInboxQuery, moderateEvent, platformEventsQuery, proposalsQuery, reviewProposal, type EventProposal, type ProposalPublishPatch } from "@/lib/data/events";
+import { EVENT_FORMAT_LABEL, EVENT_KIND_LABEL, EVENT_STATUS_LABEL, filterEvents, proposalError } from "@/lib/access/events";
 import { useSession } from "@/lib/auth/session";
 import { pageHead } from "@/lib/seo";
 
@@ -142,17 +142,118 @@ function EventsTab() {
   </>;
 }
 
+const localDt = (iso: string) => {
+  const d = new Date(iso);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+};
+
+type ApproveForm = Omit<ProposalPublishPatch, "notify">;
+
+function ApproveProposalDialog({
+  proposal,
+  pending,
+  onClose,
+  onPublish,
+}: {
+  proposal: EventProposal | null;
+  pending: boolean;
+  onClose: () => void;
+  onPublish: (patch: ProposalPublishPatch) => void;
+}) {
+  const [f, setF] = useState<ApproveForm | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const open = proposal !== null;
+
+  useEffect(() => {
+    if (!proposal) { setF(null); setFormError(null); return; }
+    setF({
+      title: proposal.title,
+      kind: proposal.kind,
+      format: proposal.format,
+      starts_at: localDt(proposal.starts_at),
+      ends_at: localDt(proposal.ends_at),
+      location: proposal.location,
+      url: proposal.url ?? "",
+      description: proposal.description ?? "",
+    });
+    setFormError(null);
+  }, [proposal]);
+
+  const publish = (notify: boolean) => {
+    if (!proposal || !f) return;
+    const problem = proposalError({
+      ...f,
+      organization: proposal.organization ?? "",
+      contact_name: proposal.contact_name,
+      contact_email: proposal.contact_email,
+      contact_phone: proposal.contact_phone ?? "",
+    }, new Date());
+    if (problem) { setFormError(problem); return; }
+    setFormError(null);
+    onPublish({ ...f, notify });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader><DialogTitle className="break-words">Revisar y publicar</DialogTitle></DialogHeader>
+        {proposal && f && (
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">Puedes corregir el evento antes de publicarlo. El contacto del organizador no se publica.</p>
+            <label className="block text-sm">Título<Input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm">Tipo<Select value={f.kind} onValueChange={(kind) => setF({ ...f, kind })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(EVENT_KIND_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent></Select></label>
+              <label className="block text-sm">Formato<Select value={f.format} onValueChange={(format) => setF({ ...f, format })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(EVENT_FORMAT_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent></Select></label>
+              <label className="block text-sm">Inicio<Input type="datetime-local" value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} /></label>
+              <label className="block text-sm">Fin<Input type="datetime-local" value={f.ends_at} onChange={(e) => setF({ ...f, ends_at: e.target.value })} /></label>
+            </div>
+            <label className="block text-sm">Lugar<Input value={f.location} maxLength={200} onChange={(e) => setF({ ...f, location: e.target.value })} /></label>
+            <label className="block text-sm">Enlace (https)<Input type="url" value={f.url} maxLength={500} onChange={(e) => setF({ ...f, url: e.target.value })} /></label>
+            <label className="block text-sm">Descripción<Textarea rows={4} value={f.description} maxLength={5000} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
+            <div className="rounded-lg bg-muted/50 p-3 text-sm">
+              <p className="font-medium">{proposal.contact_name}{proposal.organization ? ` · ${proposal.organization}` : ""}</p>
+              <p className="text-xs text-muted-foreground">{proposal.contact_email}{proposal.contact_phone ? ` · ${proposal.contact_phone}` : ""}</p>
+            </div>
+            {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
+            <p className="text-xs text-muted-foreground">Al publicar, ¿avisamos a toda la comunidad en la campanita?</p>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={pending} onClick={() => publish(true)}>Publicar y avisar</Button>
+              <Button variant="outline" disabled={pending} onClick={() => publish(false)}>Publicar sin avisar</Button>
+              <Button variant="ghost" disabled={pending} onClick={onClose}>Cancelar</Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function ProposalsTab() {
   const qc = useQueryClient();
   const { data = [], isLoading, isError } = useQuery(proposalsQuery());
   const [reject, setReject] = useState<{ id: string; title: string } | null>(null);
   const [remove, setRemove] = useState<{ id: string; title: string } | null>(null);
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["community-events"] });
-  const review = useMutation({ mutationFn: (v: { id: string; approve: boolean; note: string | null }) => reviewProposal(v.id, v.approve, v.note), onSuccess: (_d, v) => { refresh(); setReject(null); toast.success(v.approve ? "Publicado en el calendario de la comunidad" : "Propuesta rechazada"); }, onError: err });
+  const [approve, setApprove] = useState<EventProposal | null>(null);
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["community-events"] }); void qc.invalidateQueries({ queryKey: ["community-event"] }); };
+  const review = useMutation({
+    mutationFn: (v: { id: string; approve: boolean; note: string | null; patch?: ProposalPublishPatch }) => reviewProposal(v.id, v.approve, v.note, v.patch),
+    onSuccess: (_d, v) => {
+      refresh();
+      setReject(null);
+      setApprove(null);
+      toast.success(
+        v.approve
+          ? (v.patch?.notify === false ? "Publicado sin avisar a la comunidad" : "Publicado y avisada la comunidad")
+          : "Propuesta rechazada",
+      );
+    },
+    onError: err,
+  });
   const del = useMutation({ mutationFn: deleteProposal, onSuccess: () => { refresh(); setRemove(null); toast.success("Propuesta eliminada"); }, onError: err });
   const rows = [...data].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
   return <>
-    <p className="mb-4 text-sm text-muted-foreground">Llegan desde el formulario público del calendario. Al aprobar una, se publica como evento externo para toda la comunidad.</p>
+    <p className="mb-4 text-sm text-muted-foreground">Llegan desde el formulario público del calendario. Al aprobar puedes editar el evento y elegir si avisar a la comunidad.</p>
     {isError && <p role="alert" className="text-sm text-destructive">No se pudieron cargar las propuestas.</p>}
     {isLoading && <p className="text-sm text-muted-foreground">Cargando…</p>}
     {!isLoading && !isError && !rows.length && <p className="text-sm text-muted-foreground">Todavía no ha llegado ninguna propuesta.</p>}
@@ -176,11 +277,17 @@ function ProposalsTab() {
       </div>
       {p.status === "rejected" && p.review_note && <p className="mt-2 break-words text-xs text-destructive">Motivo: {p.review_note}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {p.status === "pending" && <><Button size="sm" disabled={review.isPending} onClick={() => review.mutate({ id: p.id, approve: true, note: null })}>Aprobar y publicar</Button><Button size="sm" variant="secondary" onClick={() => setReject({ id: p.id, title: p.title })}>Rechazar</Button></>}
+        {p.status === "pending" && <><Button size="sm" disabled={review.isPending} onClick={() => setApprove(p)}>Revisar y publicar</Button><Button size="sm" variant="secondary" onClick={() => setReject({ id: p.id, title: p.title })}>Rechazar</Button></>}
         {p.event_id && <Button asChild size="sm" variant="outline"><Link to="/events/$eventId" params={{ eventId: p.event_id }}>Ver evento</Link></Button>}
         <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRemove({ id: p.id, title: p.title })}><Trash2 className="mr-1 h-4 w-4" />Eliminar</Button>
       </div>
     </li>)}</ul>
+    <ApproveProposalDialog
+      proposal={approve}
+      pending={review.isPending}
+      onClose={() => setApprove(null)}
+      onPublish={(patch) => approve && review.mutate({ id: approve.id, approve: true, note: null, patch })}
+    />
     <RejectDialog title={reject?.title ?? null} hint="El motivo queda guardado para tu referencia; no se envía ningún correo al organizador." pending={review.isPending} onClose={() => setReject(null)} onReject={note => reject && review.mutate({ id: reject.id, approve: false, note })} />
     <ConfirmDelete title={remove?.title ?? null} text="Se borra la propuesta y sus datos de contacto. Si ya se publicó, el evento se mantiene." pending={del.isPending} onClose={() => setRemove(null)} onConfirm={() => remove && del.mutate(remove.id)} />
   </>;

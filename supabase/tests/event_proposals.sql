@@ -1,5 +1,5 @@
 -- External organizer proposals and platform event management; the final exception rolls back all fixtures.
--- Expected: EVENT_PROPOSALS_OK: 20 checks.
+-- Expected: EVENT_PROPOSALS_OK: 23 checks.
 DO $test$
 DECLARE
   sa uuid := gen_random_uuid(); ath uuid := gen_random_uuid(); t uuid := gen_random_uuid();
@@ -72,6 +72,23 @@ BEGIN
   IF p.status <> 'rejected' OR p.review_note <> 'Falta información' OR p.event_id IS NOT NULL THEN RAISE EXCEPTION 'FAIL rejected proposal: %', to_jsonb(p); END IF; checks := checks + 1;
   DELETE FROM public.event_proposals WHERE id IN (pid, pid2); GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 2 THEN RAISE EXCEPTION 'FAIL super admin could not delete proposals'; END IF; checks := checks + 1;
+
+  -- Approve with edited fields and without notifying the community.
+  pid := public.submit_event_proposal('Prop Draft','meetup','teams',now()+interval '50 days',now()+interval '50 days','Sevilla','https://prop.example/a','Borrador','Prop Org','Ana Prop','ana@prop.test','');
+  DELETE FROM public.notifications WHERE kind = 'event_new';
+  ev := public.review_event_proposal(pid, true, null, false, 'Prop Edited', 'seminar', 'individual', now()+interval '51 days', now()+interval '52 days', 'Bilbao', 'https://prop.example/b', 'Texto final');
+  SELECT * INTO e FROM public.community_events WHERE id = ev;
+  IF e.title <> 'Prop Edited' OR e.kind <> 'seminar' OR e.format <> 'individual' OR e.location <> 'Bilbao' OR e.url <> 'https://prop.example/b' OR e.description <> 'Texto final' OR e.notify_on_publish IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'FAIL edited approve: %', to_jsonb(e);
+  END IF; checks := checks + 1;
+  SELECT count(*) INTO n FROM public.notifications WHERE kind = 'event_new' AND url = '/events/' || ev;
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL silent publish still notified: %', n; END IF; checks := checks + 1;
+  DELETE FROM public.community_events WHERE id = ev;
+  pid2 := public.submit_event_proposal('Prop Loud','race','individual',now()+interval '60 days',now()+interval '60 days','Zaragoza','','','','Luis Prop','luis@prop.test','');
+  DELETE FROM public.notifications WHERE kind = 'event_new';
+  ev := public.review_event_proposal(pid2, true, null, true);
+  SELECT count(*) INTO n FROM public.notifications WHERE kind = 'event_new' AND url = '/events/' || ev;
+  IF n < 1 THEN RAISE EXCEPTION 'FAIL notify publish skipped notices: %', n; END IF; checks := checks + 1;
 
   RAISE EXCEPTION 'EVENT_PROPOSALS_OK: % checks', checks;
 END $test$;

@@ -2988,7 +2988,20 @@ export type Database = {
         Returns: undefined
       }
       review_event_proposal: {
-        Args: { _approve: boolean; _note?: string; _proposal: string }
+        Args: {
+          _approve: boolean
+          _description?: string
+          _ends?: string
+          _format?: string
+          _kind?: string
+          _location?: string
+          _note?: string
+          _notify?: boolean
+          _proposal: string
+          _starts?: string
+          _title?: string
+          _url?: string
+        }
         Returns: string
       }
       review_join_request: {

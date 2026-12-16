@@ -25,7 +25,39 @@ export const proposalsQuery = () => queryOptions({ queryKey: ["community-events"
 export async function submitProposal(p: ProposalInput) {
   assertOk(await supabase.rpc("submit_event_proposal", { _title: p.title, _kind: p.kind, _format: p.format, _starts: new Date(p.starts_at).toISOString(), _ends: new Date(p.ends_at).toISOString(), _location: p.location, _url: p.url, _description: p.description, _organization: p.organization, _contact_name: p.contact_name, _contact_email: p.contact_email, _contact_phone: p.contact_phone }));
 }
-export async function reviewProposal(id: string, approve: boolean, note: string | null) { assertOk(await supabase.rpc("review_event_proposal", { _proposal: id, _approve: approve, ...(note ? { _note: note } : {}) })); }
+export type ProposalPublishPatch = {
+  title: string;
+  kind: string;
+  format: string;
+  starts_at: string;
+  ends_at: string;
+  location: string;
+  url: string;
+  description: string;
+  notify: boolean;
+};
+
+/** Aprobar/rechazar propuesta. Al aprobar se pueden editar campos del evento y elegir si avisar. */
+export async function reviewProposal(id: string, approve: boolean, note: string | null, patch?: ProposalPublishPatch) {
+  assertOk(await supabase.rpc("review_event_proposal", {
+    _proposal: id,
+    _approve: approve,
+    ...(note ? { _note: note } : {}),
+    ...(approve && patch
+      ? {
+          _notify: patch.notify,
+          _title: patch.title,
+          _kind: patch.kind,
+          _format: patch.format,
+          _starts: new Date(patch.starts_at).toISOString(),
+          _ends: new Date(patch.ends_at).toISOString(),
+          _location: patch.location,
+          _url: patch.url,
+          _description: patch.description,
+        }
+      : {}),
+  }));
+}
 export async function deleteProposal(id: string) { assertOk(await supabase.from("event_proposals").delete().eq("id", id)); }
 export const eventQuery = (id: string) => queryOptions({ queryKey: ["community-event", id], queryFn: async () => { const r = await supabase.from("community_events").select("*, tenants(name)").eq("id", id).maybeSingle(); if (r.error) throw r.error; return r.data; } });
 export const eventAttendeesQuery = (event: string, tenant: string | null) => queryOptions({ queryKey: ["event-attendees", event, tenant], enabled: !!tenant, queryFn: async () => tenant ? result(await supabase.rpc("event_attendees", { _event: event, _tenant: tenant })) : [] });
