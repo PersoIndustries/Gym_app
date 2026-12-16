@@ -56,7 +56,7 @@ export function PlansPanel() {
       {isLoading && <p className="text-muted-foreground">Cargando cuotas…</p>}
       {isError && <p role="alert" className="text-destructive">No se pudieron cargar las cuotas.</p>}
       {!isLoading && !plans.length && <p className="py-8 text-muted-foreground">Aún no hay cuotas configuradas.</p>}
-      <div className="grid gap-3 md:grid-cols-2">{plans.map((p) => (
+      <div className="grid gap-3">{plans.map((p) => (
         <article key={p.id} className="rounded-lg border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="min-w-0 break-words text-xl font-bold">{p.name}</h2>
