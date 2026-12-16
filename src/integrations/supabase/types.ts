@@ -2944,12 +2944,24 @@ export type Database = {
           id: string
         }[]
       }
+      platform_delete_user: { Args: { _user: string }; Returns: undefined }
       platform_event_inbox: {
         Args: Record<PropertyKey, never>
         Returns: {
           claims: number
           proposals: number
           review: number
+        }[]
+      }
+      platform_list_users: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string | null
+          gyms: Json
+          id: string
+          last_sign_in_at: string | null
         }[]
       }
       platform_metrics: {

@@ -61,6 +61,7 @@ use the editor.
 
 - Activity `mode` comes from SQL `activity_catalog()` reading `platform_activity_catalog` (CRUD in `/platform/activities`; `brand/activities.ts` keeps modes/helpers + fallback); non-WOD programming lives in `classes.session`; why: each discipline shows only its fields and the default list is editable without redeploy.
 - Platform release notes live in `platform_changelog` (consola `/platform/changelog`); roadmap `/dev` stays internal backlog; why: semver history is not the same as task tracking.
+- Platform users: Super Admin lists via `platform_list_users` and may remove memberships or `platform_delete_user` (blocks self and sole active box admin); why: account hygiene without giving developers auth.users access.
 - Member status (`tenant_members.status` active|suspended) is admin-managed; suspension is enforced by SQL triggers on bookings, and a guard trigger forbids self role/status changes and removing the last active admin; why: blocking must hold outside the UI.
 - Spaces live in `facilities` with `reservable` (synced to legacy `internal = NOT reservable`); any space can host classes; member booking only when `reservable` and classes block overlapping slots in `facility_availability` / `validate_facility_booking`; conflicts in `access/rooms.ts`; why: dual-use courts without double-booking.
 - «Busco pareja» is gated in SQL by event format and `event_activities.allow_partner` (mirrors in `access/events.ts`); why: only where pairs apply.

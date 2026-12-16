@@ -197,6 +197,72 @@ export async function deletePlatformTenant(id: string) {
   if (!r.data?.length) throw new Error("No se pudo eliminar el gimnasio");
 }
 
+export type PlatformUserGym = {
+  member_id: string;
+  tenant_id: string;
+  tenant_name: string;
+  role: TenantRole;
+  status: string;
+};
+
+export type PlatformUser = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  gyms: PlatformUserGym[];
+};
+
+/** Usuarios globales (perfil + email + boxes). Solo Super Admin vía RPC. */
+export const platformUsersQuery = () =>
+  queryOptions({
+    queryKey: ["platform", "users"],
+    queryFn: async (): Promise<PlatformUser[]> => {
+      const r = await supabase.rpc("platform_list_users");
+      if (r.error) throw r.error;
+      return (r.data ?? []).map((row) => {
+        const gymsRaw = Array.isArray(row.gyms) ? row.gyms : [];
+        const gyms: PlatformUserGym[] = gymsRaw
+          .map((g) => {
+            if (!g || typeof g !== "object") return null;
+            const o = g as Record<string, unknown>;
+            const role = o["role"];
+            if (role !== "athlete" && role !== "coach" && role !== "admin") return null;
+            return {
+              member_id: String(o["member_id"] ?? ""),
+              tenant_id: String(o["tenant_id"] ?? ""),
+              tenant_name: String(o["tenant_name"] ?? "Box"),
+              role,
+              status: String(o["status"] ?? "active"),
+            };
+          })
+          .filter((x): x is PlatformUserGym => !!x && !!x.member_id);
+        return {
+          id: row.id,
+          full_name: row.full_name,
+          email: row.email,
+          created_at: row.created_at,
+          last_sign_in_at: row.last_sign_in_at,
+          gyms,
+        };
+      });
+    },
+  });
+
+/** Quitar socio de un box (RLS: Super Admin). Falla si es el único admin activo. */
+export async function platformRemoveMembership(memberId: string) {
+  const r = await supabase.from("tenant_members").delete().eq("id", memberId).select("id");
+  if (r.error) throw new Error(r.error.message || "No se pudo quitar del gimnasio");
+  if (!r.data?.length) throw new Error("No se pudo quitar del gimnasio");
+}
+
+/** Borra la cuenta (auth + perfil en cascada). Solo Super Admin. */
+export async function platformDeleteUser(userId: string) {
+  const r = await supabase.rpc("platform_delete_user", { _user: userId });
+  if (r.error) throw new Error(r.error.message || "No se pudo eliminar el usuario");
+}
+
 const PRIO_TO_N: Record<TaskPriority, number> = { low: 1, medium: 2, high: 3, urgent: 4 };
 const N_TO_PRIO = (n: number): TaskPriority => (n >= 4 ? "urgent" : n === 3 ? "high" : n === 1 ? "low" : "medium");
 

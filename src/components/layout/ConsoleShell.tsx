@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Building2, CalendarDays, Code2, Dumbbell, Layers, LogOut, Menu, MessageSquareHeart, Newspaper, Ticket, type LucideIcon } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, Code2, Dumbbell, Layers, LogOut, Menu, MessageSquareHeart, Newspaper, Ticket, Users, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { eventInboxQuery } from "@/lib/data/events";
@@ -22,6 +22,7 @@ const GROUPS: NavGroup[] = [
     label: "Operar",
     items: [
       { to: "/platform", label: "Inicio", icon: Building2, exact: true },
+      { to: "/platform/users", label: "Usuarios", icon: Users, adminOnly: true },
       { to: "/platform/events", label: "Eventos", icon: CalendarDays, adminOnly: true },
       { to: "/platform/feedback", label: "Feedback", icon: MessageSquareHeart, adminOnly: true },
     ],

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Dumbbell, Layers, MessageSquareHeart, Newspaper } from "lucide-react";
+import { CalendarDays, Dumbbell, Layers, MessageSquareHeart, Newspaper, Users } from "lucide-react";
 import { toast } from "sonner";
 import { CreateTenantButton } from "@/components/platform/RealTenants";
 import { ConsoleShell } from "@/components/layout/ConsoleShell";
@@ -51,6 +51,7 @@ function Platform() {
 
   const shortcuts = [
     ...(isAdmin ? [
+      { to: "/platform/users" as const, label: "Usuarios", hint: "Cuentas y boxes", icon: Users },
       { to: "/platform/events" as const, label: "Eventos", hint: pendingEvents ? `${pendingEvents} pendientes` : "Moderación", icon: CalendarDays },
       { to: "/platform/feedback" as const, label: "Feedback", hint: newFeedback ? `${newFeedback} nuevos` : "Ideas y fallos", icon: MessageSquareHeart },
     ] : []),
@@ -83,7 +84,7 @@ function Platform() {
         </>
       }
     >
-      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {shortcuts.map(({ to, label, hint, icon: Icon }) => (
           <Link key={to} to={to} className="rounded-xl border border-border bg-card p-3 transition-colors hover:bg-accent/40">
             <Icon className="mb-2 h-4 w-4 text-muted-foreground" />
