@@ -27,7 +27,7 @@ function AdminHome() {
     { to: "/admin/agenda", t: "Agenda", d: "Clases por espacio", icon: LayoutGrid, show: (c) => c("rooms.view") || c("rooms.manage") },
     { to: "/admin/notifications", t: "Notificaciones", d: "Comunicados a socios", icon: Megaphone, show: (c) => c("announcements.send") },
     { to: "/admin/settings", t: "Ajustes", d: "Marca, actividades, roles y cuotas", icon: Settings, show: (c) => c("settings.manage") || c("levels.manage") || c("brand.manage") || c("activities.manage") || c("roles.manage") || c("plans.manage") },
-    { to: "/admin/metrics", t: "Métricas", d: "Actividad del box", icon: BarChart3, show: (c) => c("settings.manage") || role === "admin" },
+    { to: "/admin/metrics", t: "Métricas", d: "Asistencia y socios", icon: BarChart3, show: (c) => c("members.view_metrics") },
     { to: "/admin/gamification", t: "Gamificación", d: "Retos y recompensas", icon: Sparkles, show: (c) => c("settings.manage") || role === "admin" },
   ];
   const items = all.filter((i) => i.show(can, facilitiesOn));

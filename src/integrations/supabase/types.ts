@@ -2882,6 +2882,7 @@ export type Database = {
         Args: { _tenant: string; _week_start: string }
         Returns: number
       }
+      gym_metrics: { Args: { _month?: string; _tenant: string }; Returns: Json }
       has_box_content_access: { Args: { _tenant: string }; Returns: boolean }
       has_tenant_permission: {
         Args: { _perm: string; _tenant: string; _uid: string }
@@ -2970,6 +2971,7 @@ export type Database = {
         Args: { _days?: number; _tenant?: string }
         Returns: Json
       }
+      platform_ops_now: { Args: Record<PropertyKey, never>; Returns: Json }
       promote_waitlist: { Args: { _class: string }; Returns: undefined }
       remove_class_guest: { Args: { _id: string }; Returns: undefined }
       request_event_ownership: {

@@ -140,7 +140,17 @@ function Metrics() {
                   <UsageBar label="Usuarios con sesión en 30 días" used={t.users_signed_30d} max={REFERENCE_LIMITS.monthlyUsers} note={`${n(t.users_signed_month)} este mes · ${n(t.users_total)} cuentas en total`} />
                   <UsageBar label="Base de datos" used={t.db_bytes} max={REFERENCE_LIMITS.dbBytes} format={fmtBytes} />
                   <UsageBar label="Archivos (logos)" used={t.storage_bytes} max={REFERENCE_LIMITS.storageBytes} format={fmtBytes} note={`${n(t.storage_objects)} archivos`} />
-                  <UsageBar label="Conexiones a la base de datos" used={t.connections} max={t.max_connections} note="ahora mismo" />
+                  {usageLevel(t.connections, t.max_connections) === "ok" ? (
+                    <div className="min-w-0">
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm">
+                        <span className="min-w-0 truncate">Conexiones trabajando ahora</span>
+                        <span className="shrink-0 font-medium tabular-nums">{n(t.connections_active)}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">En reposo: {n(Math.max(t.connections - t.connections_active, 0))} de {n(t.max_connections)}. Las mantiene abiertas el propio servicio; no son personas conectadas.</p>
+                    </div>
+                  ) : (
+                    <UsageBar label="Conexiones a la base de datos" used={t.connections} max={t.max_connections} note={`${n(t.connections_active)} trabajando ahora`} />
+                  )}
                 </>
               ) : <p className="text-sm text-muted-foreground">Cargando…</p>}
             </section>
@@ -149,7 +159,8 @@ function Metrics() {
               {t ? (
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                   <Fact label="Móviles con avisos" value={n(t.push_devices)} sub={`${n(t.push_users)} personas`} />
-                  <Fact label="Avisos en cola" value={n(t.notices_pending)} sub="Pendientes de enviar" />
+                  <Fact label="Avisos en cola" value={n(t.notices_queued)} sub="Aún pueden salir al móvil" />
+                  <Fact label="Caducados sin enviar" value={n(t.notices_expired_7d)} sub="En 7 días · siguen en la campanita" />
                   <Fact label="Avisos en 24 h" value={n(t.notices_24h)} />
                   <Fact label="Avisos en 7 días" value={n(t.notices_7d)} />
                   {Object.entries(t.providers).map(([k, v]) => <Fact key={k} label={`Cuentas con ${PROVIDER[k] ?? k}`} value={n(v)} />)}

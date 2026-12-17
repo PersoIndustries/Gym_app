@@ -19,7 +19,7 @@ export interface MetricTotals {
   logins_today: number; logins_month: number; logins_30d: number;
   users_total: number; users_signed_30d: number; users_signed_month: number; providers: Record<string, number>;
   db_bytes: number; storage_bytes: number; storage_objects: number; push_devices: number; push_users: number;
-  notices_pending: number; notices_24h: number; notices_7d: number; connections: number; max_connections: number;
+  notices_pending: number; notices_queued: number; notices_expired_7d: number; connections_active: number; notices_24h: number; notices_7d: number; connections: number; max_connections: number;
 }
 export interface PlatformMetrics { days: MetricDay[]; hours: MetricHour[]; tenants: MetricTenant[]; totals: MetricTotals }
 
@@ -36,7 +36,10 @@ export const platformMetricsQuery = (days: MetricPeriod, tenantId: string | null
     queryFn: async (): Promise<PlatformMetrics> => {
       const r = await supabase.rpc("platform_metrics", tenantId ? { _days: days, _tenant: tenantId } : { _days: days });
       if (r.error) throw new Error(r.error.message || "No se pudieron cargar las métricas");
-      return r.data as unknown as PlatformMetrics;
+      const ops = await supabase.rpc("platform_ops_now");
+      if (ops.error) throw new Error(ops.error.message || "No se pudieron cargar las métricas");
+      const data = r.data as unknown as PlatformMetrics;
+      return { ...data, totals: { ...data.totals, ...(ops.data as unknown as Pick<MetricTotals, "connections_active" | "notices_queued" | "notices_expired_7d">) } };
     },
   });
 

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { MembershipPlan } from "@/lib/domain/types";
 import type { UsageRow } from "@/lib/access/usage";
+import type { GymMetrics } from "@/lib/access/gym-metrics";
 
 export type GymEvent = Database["public"]["Tables"]["gym_events"]["Row"];
 export const result = <T,>(r: { data: T | null; error: unknown }): T => { if (r.error) throw r.error; if (r.data === null) throw new Error("No se encontraron datos"); return r.data; };
@@ -93,3 +94,14 @@ export async function saveHealthNote(user: string, notes: string) {
   if (!text) assertOk(await supabase.from("member_health_notes").delete().eq("user_id", user));
   else assertOk(await supabase.from("member_health_notes").upsert({ user_id: user, notes: text }));
 }
+
+/** Métricas mensuales del gimnasio (RPC `gym_metrics`, exige «Ver métricas y marcas»). `month` es «2026-12». */
+export const gymMetricsQuery = (tenant: string | null, month: string, enabled: boolean) => queryOptions({
+  queryKey: ["gym-metrics", tenant, month], enabled: enabled && !!tenant, staleTime: 60_000,
+  queryFn: async (): Promise<GymMetrics | null> => {
+    if (!tenant) return null;
+    const r = await supabase.rpc("gym_metrics", { _tenant: tenant, _month: `${month}-01` });
+    if (r.error) throw new Error(r.error.message || "No se pudieron cargar las métricas");
+    return r.data as unknown as GymMetrics;
+  },
+});
