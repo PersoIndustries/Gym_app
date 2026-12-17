@@ -832,6 +832,80 @@ export type Database = {
           },
         ]
       }
+      exercise_activity_types: {
+        Row: {
+          activity_type_id: string
+          created_at: string
+          exercise_id: string
+          id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_type_id: string
+          created_at?: string
+          exercise_id: string
+          id?: string
+          tenant_id: string
+        }
+        Update: {
+          activity_type_id?: string
+          created_at?: string
+          exercise_id?: string
+          id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_activity_types_activity_type_id_fkey"
+            columns: ["activity_type_id"]
+            isOneToOne: false
+            referencedRelation: "activity_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exercise_activity_types_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exercise_activity_types_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exercise_catalog_activities: {
+        Row: {
+          activity_name: string
+          created_at: string
+          exercise_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_name: string
+          created_at?: string
+          exercise_id: string
+        }
+        Update: {
+          activity_name?: string
+          created_at?: string
+          exercise_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercise_catalog_activities_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exercises: {
         Row: {
           category: string
@@ -876,114 +950,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "exercises_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      tenant_hidden_exercises: {
-        Row: {
-          created_at: string
-          exercise_id: string
-          tenant_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          exercise_id: string
-          tenant_id: string
-        }
-        Update: {
-          created_at?: string
-          exercise_id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "tenant_hidden_exercises_exercise_id_fkey"
-            columns: ["exercise_id"]
-            isOneToOne: false
-            referencedRelation: "exercises"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tenant_hidden_exercises_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      exercise_catalog_activities: {
-        Row: {
-          activity_name: string
-          created_at: string
-          exercise_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          activity_name: string
-          created_at?: string
-          exercise_id: string
-        }
-        Update: {
-          activity_name?: string
-          created_at?: string
-          exercise_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "exercise_catalog_activities_exercise_id_fkey"
-            columns: ["exercise_id"]
-            isOneToOne: false
-            referencedRelation: "exercises"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      exercise_activity_types: {
-        Row: {
-          activity_type_id: string
-          created_at: string
-          exercise_id: string
-          id: string
-          tenant_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          activity_type_id: string
-          created_at?: string
-          exercise_id: string
-          id?: string
-          tenant_id: string
-        }
-        Update: {
-          activity_type_id?: string
-          created_at?: string
-          exercise_id?: string
-          id?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "exercise_activity_types_activity_type_id_fkey"
-            columns: ["activity_type_id"]
-            isOneToOne: false
-            referencedRelation: "activity_types"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "exercise_activity_types_exercise_id_fkey"
-            columns: ["exercise_id"]
-            isOneToOne: false
-            referencedRelation: "exercises"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "exercise_activity_types_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -1464,6 +1430,74 @@ export type Database = {
           },
         ]
       }
+      platform_activity_catalog: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          mode: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          mode: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          mode?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      platform_changelog: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          published: boolean
+          released_on: string
+          title: string
+          updated_at: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          published?: boolean
+          released_on?: string
+          title: string
+          updated_at?: string
+          version: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          published?: boolean
+          released_on?: string
+          title?: string
+          updated_at?: string
+          version?: string
+        }
+        Relationships: []
+      }
       platform_roles: {
         Row: {
           created_at: string
@@ -1523,72 +1557,6 @@ export type Database = {
           preferred_level_name?: string | null
           show_alias?: boolean
           updated_at?: string
-        }
-        Relationships: []
-      }
-      platform_activity_catalog: {
-        Row: {
-          active: boolean
-          created_at: string
-          id: string
-          mode: string
-          name: string
-          sort_order: number
-          updated_at: string
-        }
-        Insert: {
-          active?: boolean
-          created_at?: string
-          id?: string
-          mode: string
-          name: string
-          sort_order?: number
-          updated_at?: string
-        }
-        Update: {
-          active?: boolean
-          created_at?: string
-          id?: string
-          mode?: string
-          name?: string
-          sort_order?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      platform_changelog: {
-        Row: {
-          body: string
-          created_at: string
-          created_by: string | null
-          id: string
-          published: boolean
-          released_on: string
-          title: string
-          updated_at: string
-          version: string
-        }
-        Insert: {
-          body?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          published?: boolean
-          released_on?: string
-          title: string
-          updated_at?: string
-          version: string
-        }
-        Update: {
-          body?: string
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          published?: boolean
-          released_on?: string
-          title?: string
-          updated_at?: string
-          version?: string
         }
         Relationships: []
       }
@@ -1862,6 +1830,40 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "tenant_custom_roles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_hidden_exercises: {
+        Row: {
+          created_at: string
+          exercise_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exercise_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          exercise_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_hidden_exercises_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_hidden_exercises_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -2958,10 +2960,10 @@ export type Database = {
         Returns: {
           created_at: string
           email: string
-          full_name: string | null
+          full_name: string
           gyms: Json
           id: string
-          last_sign_in_at: string | null
+          last_sign_in_at: string
         }[]
       }
       platform_metrics: {
