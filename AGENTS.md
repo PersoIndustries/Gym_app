@@ -30,8 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Class deletion uses the existing permission-protected delete with a database trigger to retire stale notices and notify upcoming attendees; custom class notices use authenticated SQL with class management checks, a serialized rate guard and a distinct preference; why: confirmations are presentation, not authorization, and attendees must receive the same state on every surface.
-- Connection status is read after hydration through `useConnectionStatus`; the root shell shows network notices and the error boundary offers retry without caching private data offline; why: recover from connectivity failures without hydration mismatch or changing PWA storage.
+- Class deletion uses the existing permission-protected delete with a database trigger to retire stale notices and notify upcoming attendees; custom class notices use authenticated SQL with class management checks, a serialized rate guard and a distinct preference; why: confirmations are presentation, not authorization.
+- Connection status is read after hydration via `useConnectionStatus`; the root shell shows network notices and a retry, caching no private data offline; why: recover from connectivity failures without hydration mismatch.
 - Every tenant-owned table carries `tenant_id` and is protected by RLS via `is_tenant_member`/`has_tenant_role`; why: real multi-tenancy from day one.
 - Tenant roles live in `tenant_members`, platform roles in `platform_roles`, never on profiles; why: prevents privilege escalation.
 - Screens read data only through `src/lib/data/*`; box data (classes, WODs, exercises, RMs, members) is real Supabase via `box.ts`, platform ops/billing still mock; why: swapping must not touch UI.
@@ -53,7 +53,7 @@ use the editor.
 
 - Minimum-attendance cancellation uses a SQL-only pg_cron job; why: timed transitions require no external HTTP callbacks or scheduler secrets.
 - Uploaded logos use tenant-prefixed storage paths with admin-write/member-read policies and renewable signed URLs; why: preserve tenant isolation while the workspace blocks public buckets.
-- Auth intent, invitation code, selected SaaS plan and the return page (`next`, in-app paths only via `safeNext`, applied by `authReturnPath` only to people with a real role) travel as validated same-origin URL context through email/OAuth callbacks; shared flow helpers choose destinations from real membership roles, and the view picker stays out of onboarding; why: cross-tab/device returns must not confuse gym creators with invited athletes.
+- Auth intent, invitation code, selected SaaS plan and the return page (`next`, via `safeNext`/`authReturnPath`) travel as validated same-origin URL context through email/OAuth callbacks; shared flow helpers choose destinations from real membership roles, and the view picker stays out of onboarding; why: cross-tab/device returns must not confuse gym creators with invited athletes.
 - Participation triggers enforce membership on direct writes and RPCs regardless of staff role; invitation-linked membership is assigned atomically on joining or approval; why: UI and staff privileges cannot bypass athlete access rules.
 - Athlete content is gated by AppShell and restrictive quota read policies, including attendance RPCs; staff management remains accessible; why: waiting users cannot bypass the screen through direct reads.
 - Multiple active memberships: access if any one allows, each keeps its own limits; quotas separate facility windows, reservation permission, weekly classes and total trial allowance; SQL locks the member and membership during participation checks, and trials count non-cancelled enrollments from the membership start date; why: concurrent reservations cannot bypass allowances.

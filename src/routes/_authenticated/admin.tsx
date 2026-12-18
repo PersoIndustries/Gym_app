@@ -16,7 +16,7 @@ const ROUTE_PERMS: { path: string; check: (can: (p: Permission) => boolean) => b
   { path: "/admin/rooms", check: (can) => can("rooms.view") || can("rooms.manage") },
   { path: "/admin/spaces", check: (can) => can("rooms.view") || can("rooms.manage") || can("facilities.manage") || can("facilities.approve") },
   { path: "/admin/agenda", check: (can) => can("rooms.view") || can("rooms.manage") },
-  { path: "/admin/metrics", check: (can) => can("settings.manage") },
+  { path: "/admin/metrics", check: (can) => can("members.view_metrics") },
   { path: "/admin/gamification", check: (can) => can("settings.manage") },
   { path: "/admin/classes", check: (can) => hasClassManagement(can) || can("class_templates.manage") || can("settings.manage") },
   { path: "/admin/members", check: (can) => can("members.view") },

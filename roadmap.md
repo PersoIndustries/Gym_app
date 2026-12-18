@@ -61,6 +61,11 @@
 - [x] Usuarios de plataforma, catálogo de actividades/ejercicios y novedades editables.
 - [ ] Correo al Super Admin cuando llega una propuesta (dominio/SMTP).
 
+# Métricas
+- [x] Consola: actividad, uso y límites, negocio; conexiones activas y avisos en cola/caducados; PLATFORM_METRICS_OK.
+- [x] Gestión > Métricas: resumen mensual, actividades, socios, horarios y exportación Excel/PDF; GYM_METRICS_OK.
+- [ ] Probar Gestión > Métricas y sus descargas con sesión real en móvil.
+
 # Enlaces compartidos
 - [x] Retorno al destino tras login y evento público sin sesión / ficha correcta si ya eres socio.
 

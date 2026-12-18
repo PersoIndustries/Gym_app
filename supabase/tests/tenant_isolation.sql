@@ -195,6 +195,15 @@ begin
     if not blocked then raise exception 'FAIL % se nombra encargado de actividad B',u; end if;
     checks:=checks+12;
 
+    -- Métricas: las del gimnasio B y el registro de uso de la plataforma no son legibles desde A
+    blocked:=false; begin perform public.gym_metrics(tb); exception when insufficient_privilege then blocked:=true; end;
+    if not blocked then raise exception 'FAIL % lee métricas de B',u; end if;
+    blocked:=false; begin perform public.platform_metrics(7, tb); exception when insufficient_privilege then blocked:=true; end;
+    if not blocked then raise exception 'FAIL % lee métricas de plataforma',u; end if;
+    select count(*) into n from public.user_activity; if n<>0 then raise exception 'FAIL % lee registro de uso',u; end if;
+    select count(*) into n from public.user_logins; if n<>0 then raise exception 'FAIL % lee registro de accesos',u; end if;
+    checks:=checks+4;
+
     execute 'reset role';
   end loop;
 
