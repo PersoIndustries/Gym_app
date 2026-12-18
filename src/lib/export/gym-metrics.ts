@@ -5,7 +5,7 @@ import { exportSheets, monthLabel, type GymMetrics } from "@/lib/access/gym-metr
 export const gymMetricsFileName = (month: string, ext: "pdf" | "xlsx") => `metricas-${month}.${ext}`;
 
 export async function gymMetricsXlsx(m: GymMetrics): Promise<Blob> {
-  const { default: writeXlsxFile } = await import(/* @vite-ignore */ "write-excel-file/browser");
+  const { default: writeXlsxFile } = await import("write-excel-file/browser");
   const sheets = exportSheets(m).map((s) => ({
     sheet: s.name,
     data: [s.head.map((value) => ({ value, fontWeight: "bold" as const })), ...s.rows.map((r) => r.map((value) => ({ value })))],
@@ -18,7 +18,7 @@ export async function gymMetricsXlsx(m: GymMetrics): Promise<Blob> {
 const latin = (s: string) => s.replace(/[^\x00-\xFF]/g, "").trim();
 
 export async function gymMetricsPdf(m: GymMetrics, gym: string): Promise<Blob> {
-  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import(/* @vite-ignore */ "jspdf"), import(/* @vite-ignore */ "jspdf-autotable")]);
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF({ orientation: "landscape" });
   doc.setFontSize(15);
   doc.text(latin(`${gym} · Métricas de ${monthLabel(m.totals.month.slice(0, 7))}`), 14, 16);

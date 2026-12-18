@@ -14,8 +14,7 @@ export const answersFileName = (title: string, ext: "pdf" | "xlsx") =>
   `respuestas-${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "actividad"}.${ext}`;
 
 export async function answersXlsx({ title, question, rows }: Sheet): Promise<Blob> {
-  // @vite-ignore: el paquete puede faltar en installs parciales; no debe tumbar la página del evento.
-  const { default: writeXlsxFile } = await import(/* @vite-ignore */ "write-excel-file/browser");
+  const { default: writeXlsxFile } = await import("write-excel-file/browser");
   const data = [
     [{ value: title, fontWeight: "bold" as const }],
     [{ value: question }],
@@ -31,8 +30,8 @@ const latin = (s: string) => s.replace(/[^\x00-\xFF]/g, "").trim();
 
 export async function answersPdf({ title, question, rows }: Sheet): Promise<Blob> {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([
-    import(/* @vite-ignore */ "jspdf"),
-    import(/* @vite-ignore */ "jspdf-autotable"),
+    import("jspdf"),
+    import("jspdf-autotable"),
   ]);
   const doc = new jsPDF();
   doc.setFontSize(15);
