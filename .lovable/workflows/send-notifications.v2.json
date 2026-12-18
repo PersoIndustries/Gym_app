@@ -1,6 +1,6 @@
 {
   "manifestVersion": 1,
-  "sdkVersion": "0.0.0-dev.76",
+  "sdkVersion": "0.0.0-dev.78",
   "workflowId": "send-notifications",
   "description": "Prepara los avisos que tocan por hora para socios y profesores y los envía a sus teléfonos.",
   "workflowVersion": "v2",
