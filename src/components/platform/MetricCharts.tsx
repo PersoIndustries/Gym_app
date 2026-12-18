@@ -15,10 +15,10 @@ export function SeriesChart({ title, hint, data, xKey, series, empty }: { title:
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
       {hasData ? (
         <ChartContainer config={config} className="mt-3 aspect-auto h-56 w-full">
-          <ComposedChart data={data} margin={{ left: -20, right: 4, top: 4 }}>
+          <ComposedChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
             <CartesianGrid vertical={false} />
-            <XAxis dataKey={xKey} tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={48} />
+            <XAxis dataKey={xKey} tickLine={false} axisLine={false} tickMargin={8} minTickGap={20} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
             <ChartTooltip content={<ChartTooltipContent />} />
             <ChartLegend content={<ChartLegendContent />} />
             {series.map((s) =>
@@ -39,10 +39,10 @@ export function SeriesChart({ title, hint, data, xKey, series, empty }: { title:
 
 export function Kpi({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate font-display text-xl font-bold sm:text-2xl">{value}</p>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+    <div className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-5">
+      <p className="text-sm leading-snug text-muted-foreground">{label}</p>
+      <p className="mt-1 font-display text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
+      {sub && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{sub}</p>}
     </div>
   );
 }

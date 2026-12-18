@@ -29,6 +29,8 @@ import { useRef } from "react";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { CoachStats } from "@/components/profile/CoachStats";
+import { DataExport } from "@/components/profile/DataExport";
 import { cn } from "@/lib/utils";
 
 function SignOutButton() {
@@ -87,10 +89,23 @@ function Profile() {
         <TabsContent value="health"><HealthForm /></TabsContent>
         <TabsContent value="notices"><NotificationSettings /></TabsContent>
         <TabsContent value="privacy">
-      {!platformRole && canSwitchContext && <ContextSwitcher />}
-      <div className="my-5 flex items-center justify-between gap-4 border-y border-border py-4"><div className="flex items-center gap-1"><span>Ocultar mi asistencia</span><InfoHelp label="Privacidad de asistencia">Seguirás apareciendo en la lista, pero los demás verán Anónimo y un icono de interrogación en lugar de tu nombre y foto.</InfoHelp></div><Switch aria-label="Ocultar mi asistencia" checked={prof?.hide_attendance ?? false} disabled={!prof || privacy.isPending} onCheckedChange={v => privacy.mutate(v)} /></div>
-          <div className="mb-5 flex items-center justify-between gap-4 border-b border-border pb-4"><div className="flex items-center gap-1"><span>Mostrar mi alias en lugar del nombre</span><InfoHelp label="Alias o nombre">Los demás atletas verán tu alias, también en las clases que impartas. Profesores y administradores verán tu alias junto a tu nombre completo.</InfoHelp></div><Switch aria-label="Mostrar mi alias" checked={prof?.show_alias ?? false} disabled={!prof || !prof.alias || alias.isPending} onCheckedChange={v => alias.mutate(v)} /></div>
-          <PasswordForm /><HelpForm /><SignOutButton />
+          <Tabs defaultValue="privacy-settings">
+            <TabsList className="mb-4 grid h-auto w-full grid-cols-3">
+              <TabsTrigger value="privacy-settings" className="px-1 text-xs">Privacidad</TabsTrigger>
+              <TabsTrigger value="password" className="px-1 text-xs">Contraseña</TabsTrigger>
+              <TabsTrigger value="account" className="px-1 text-xs">Cuenta</TabsTrigger>
+            </TabsList>
+            <TabsContent value="privacy-settings">
+              <div className="mb-5 flex items-center justify-between gap-4 border-b border-border pb-4"><div className="flex items-center gap-1"><span>Ocultar mi asistencia</span><InfoHelp label="Privacidad de asistencia">Seguirás apareciendo en la lista, pero los demás verán Anónimo y un icono de interrogación en lugar de tu nombre y foto.</InfoHelp></div><Switch aria-label="Ocultar mi asistencia" checked={prof?.hide_attendance ?? false} disabled={!prof || privacy.isPending} onCheckedChange={v => privacy.mutate(v)} /></div>
+              <div className="mb-5 flex items-center justify-between gap-4 border-b border-border pb-4"><div className="flex items-center gap-1"><span>Mostrar mi alias en lugar del nombre</span><InfoHelp label="Alias o nombre">Los demás atletas verán tu alias, también en las clases que impartas. Profesores y administradores verán tu alias junto a tu nombre completo.</InfoHelp></div><Switch aria-label="Mostrar mi alias" checked={prof?.show_alias ?? false} disabled={!prof || !prof.alias || alias.isPending} onCheckedChange={v => alias.mutate(v)} /></div>
+              <DataExport />
+            </TabsContent>
+            <TabsContent value="password"><PasswordForm /></TabsContent>
+            <TabsContent value="account">
+              {!platformRole && canSwitchContext && <ContextSwitcher />}
+              <HelpForm /><SignOutButton />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
         {staff && <TabsContent value="stats"><CoachStats /></TabsContent>}
         {platformRole && <TabsContent value="dev"><DevPanel platformRole={platformRole} /></TabsContent>}
@@ -169,23 +184,11 @@ function HealthForm() {
 function PasswordForm() {
   const [current, setCurrent] = useState(""); const [a, setA] = useState(""); const [b, setB] = useState("");
   const save = useMutation({ mutationFn: () => changePassword(a, b, current), onSuccess: () => { setCurrent(""); setA(""); setB(""); toast.success("Contraseña cambiada"); }, onError: (e) => toast.error(e && typeof e === "object" && "message" in e ? String(e.message) : "No se pudo cambiar la contraseña") });
-  return <section className="mb-5 border-y border-border py-5"><h2 className="mb-3 font-semibold">Cambiar contraseña</h2><form className="space-y-3" onSubmit={e => { e.preventDefault(); save.mutate(); }}><Label htmlFor="current-password">Contraseña actual</Label><Input id="current-password" type="password" autoComplete="current-password" required value={current} onChange={e => setCurrent(e.target.value)}/><div className="grid gap-3 sm:grid-cols-2"><div><Label htmlFor="profile-new-password">Nueva contraseña</Label><Input id="profile-new-password" type="password" autoComplete="new-password" minLength={8} required value={a} onChange={e => setA(e.target.value)}/></div><div><Label htmlFor="profile-confirm-password">Repetir contraseña</Label><Input id="profile-confirm-password" type="password" autoComplete="new-password" required value={b} onChange={e => setB(e.target.value)}/></div></div><Button disabled={save.isPending}>Cambiar contraseña</Button></form></section>;
+  return <section className="rounded-xl border border-border bg-card p-5"><h2 className="mb-3 font-semibold">Cambiar contraseña</h2><form className="space-y-3" onSubmit={e => { e.preventDefault(); save.mutate(); }}><Label htmlFor="current-password">Contraseña actual</Label><Input id="current-password" type="password" autoComplete="current-password" required value={current} onChange={e => setCurrent(e.target.value)}/><div className="grid gap-3"><div><Label htmlFor="profile-new-password">Nueva contraseña</Label><Input id="profile-new-password" type="password" autoComplete="new-password" minLength={8} required value={a} onChange={e => setA(e.target.value)}/></div><div><Label htmlFor="profile-confirm-password">Repetir contraseña</Label><Input id="profile-confirm-password" type="password" autoComplete="new-password" required value={b} onChange={e => setB(e.target.value)}/></div></div><Button disabled={save.isPending}>Cambiar contraseña</Button></form></section>;
 }
 function HelpForm() {
   const { user, tenantId, tenantName } = useSession(); const [subject, setSubject] = useState(""); const [message, setMessage] = useState("");
   const send = useMutation({ mutationFn: async () => { const r = await supabase.from("help_requests").insert({ tenant_id: tenantId!, user_id: user!.id, subject: subject.trim(), message: message.trim() }); if (r.error) throw r.error; }, onSuccess: () => { setSubject(""); setMessage(""); toast.success("Solicitud enviada al gimnasio"); }, onError: (e) => toast.error(e instanceof Error ? e.message : String(e)) });
   if (!tenantId) return null;
   return <section className="rounded-xl border border-border bg-card p-5"><h2 className="font-semibold">Solicitar ayuda a {tenantName ?? "tu gimnasio"}</h2><p className="mb-3 text-sm text-muted-foreground">Le llega al admin del box.</p><Input placeholder="Asunto" value={subject} onChange={(e) => setSubject(e.target.value)} /><Textarea className="mt-2" placeholder="Cuéntanos qué necesitas" value={message} onChange={(e) => setMessage(e.target.value)} /><Button className="mt-3" disabled={!subject.trim() || !message.trim() || send.isPending} onClick={() => send.mutate()}>Enviar</Button></section>;
-}
-const monthRange = (offset: number) => { const d = new Date(); const from = new Date(d.getFullYear(), d.getMonth() + offset, 1); const to = new Date(d.getFullYear(), d.getMonth() + offset + 1, 1); return { from, to }; };
-function CoachStats() {
-  const { tenantId } = useSession();
-  const { data = [], isError } = useQuery({ queryKey: ["coach-stats", tenantId], enabled: !!tenantId, queryFn: async () => Promise.all([0, -1, -2, -3, -4, -5].map(async (o) => { const { from, to } = monthRange(o); const r = await supabase.rpc("coach_stats", { _tenant: tenantId!, _from: from.toISOString(), _to: to.toISOString() }); if (r.error) throw r.error; return { from, ...(r.data?.[0] ?? { done: 0, pending: 0, attendees: 0, capacity: 0 }) }; })) });
-  const cur = data[0];
-  if (isError) return <p role="alert" className="text-destructive">No se pudieron cargar tus datos.</p>;
-  if (!cur) return <p className="text-sm text-muted-foreground">Cargando…</p>;
-  const avg = cur.done ? Math.round((cur.attendees / cur.done) * 10) / 10 : 0; const occ = cur.capacity ? Math.round((cur.attendees / cur.capacity) * 100) : 0;
-  return <div><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[["Clases impartidas este mes", cur.done], ["Pendientes este mes", cur.pending], ["Media de asistentes", avg], ["Ocupación", `${occ}%`]].map(([l, v]) => <div key={l} className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{l}</p><p className="mt-1 font-display text-2xl font-bold">{v}</p></div>)}</div>
-    <h2 className="mt-6 mb-2 font-semibold">Histórico</h2><ul className="divide-y divide-border rounded-xl border border-border bg-card">{data.map((m) => <li key={m.from.toISOString()} className="flex justify-between px-4 py-2 text-sm"><span className="capitalize">{m.from.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</span><span className="text-muted-foreground">{m.done} clases · {m.attendees} asistentes</span></li>)}</ul>
-    <p className="mt-2 text-xs text-muted-foreground">Cuenta las clases donde eres el profesor asignado.</p></div>;
 }
